@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.bluemoon.controller.PaymentController"
+            stylesheets="@../../../css/style.css, @../../../css/datlk-payment.css" styleClass="module-root">
+    <top>
+        <VBox spacing="4" styleClass="module-header">
+            <padding><Insets top="18" right="22" bottom="14" left="22"/></padding>
+            <Label text="Thu phí &amp; biên lai" styleClass="title-label"/>
+            <Label text="Chọn hóa đơn, nhập số tiền thực nhận, xác nhận và in biên lai." styleClass="subtitle-label"/>
+            <Label text="BẢN DEMO ĐỘC LẬP: chọn người thu không phải xác thực; môi trường thật dùng người dùng đã đăng nhập." styleClass="demo-banner"/>
+        </VBox>
+    </top>
+    <center>
+        <TabPane tabClosingPolicy="UNAVAILABLE" styleClass="module-tabs">
+            <tabs>
+                <Tab text="Thu phí">
+                    <content>
+                        <VBox spacing="12">
+                            <padding><Insets top="16" right="18" bottom="16" left="18"/></padding>
+                            <HBox spacing="10" alignment="CENTER_LEFT" styleClass="filter-bar">
+                                <Label text="Tìm căn hộ"/>
+                                <TextField fx:id="keywordField" promptText="Số phòng / từ khóa" prefWidth="180"/>
+                                <Label text="Kỳ phí"/>
+                                <ComboBox fx:id="periodCombo" promptText="Tất cả kỳ" prefWidth="160"/>
+                                <CheckBox fx:id="debtOnlyCheckBox" text="Chỉ còn nợ"/>
+                                <Button fx:id="searchButton" text="Lọc" onAction="#searchBills"/>
+                                <Button text="Làm mới" onAction="#refreshData" styleClass="button-secondary"/>
+                            </HBox>
+                            <Label fx:id="statusLabel" text="Sẵn sàng" styleClass="status-label" wrapText="true"/>
+                            <SplitPane orientation="VERTICAL" dividerPositions="0.36" VBox.vgrow="ALWAYS">
+                                <items>
+                                    <TableView fx:id="billTable" prefHeight="300" styleClass="data-table">
+                                        <columns>
+                                            <TableColumn fx:id="roomColumn" text="Phòng" prefWidth="100"/>
+                                            <TableColumn fx:id="periodColumn" text="Kỳ phí" prefWidth="150"/>
+                                            <TableColumn fx:id="dueDateColumn" text="Hạn nộp" prefWidth="110"/>
+                                            <TableColumn fx:id="totalColumn" text="Tổng tiền" prefWidth="125"/>
+                                            <TableColumn fx:id="paidColumn" text="Đã thu" prefWidth="125"/>
+                                            <TableColumn fx:id="debtColumn" text="Còn nợ" prefWidth="125"/>
+                                            <TableColumn fx:id="billStatusColumn" text="Trạng thái" prefWidth="110"/>
+                                        </columns>
+                                        <placeholder><Label text="Chưa có hóa đơn phù hợp"/></placeholder>
+                                    </TableView>
+                                    <ScrollPane fitToWidth="true" hbarPolicy="AS_NEEDED"><content>
+                                    <HBox spacing="14" styleClass="payment-workspace">
+                                        <VBox spacing="8" prefWidth="300" styleClass="form-card">
+                                            <Label text="Ghi nhận thanh toán" styleClass="section-title"/>
+                                            <Label fx:id="debtLabel" text="Còn nợ: —" styleClass="amount-emphasis"/>
+                                            <Label text="Người thu"/>
+                                            <ComboBox fx:id="collectorCombo" promptText="Người thu (bản demo)" maxWidth="1.7976931348623157E308"/>
+                                            <Label text="Số tiền thực nhận"/>
+                                            <TextField fx:id="tenderedField" promptText="0.00"/>
+                                            <Label text="Phương thức"/>
+                                            <ComboBox fx:id="paymentMethodCombo" maxWidth="1.7976931348623157E308"/>
+                                            <Label text="Ngày thu"/>
+                                            <DatePicker fx:id="paymentDatePicker" maxWidth="1.7976931348623157E308"/>
+                                            <Label text="Ghi chú"/>
+                                            <TextArea fx:id="notesArea" promptText="Ghi chú tùy chọn" prefRowCount="3" wrapText="true"/>
+                                            <Label fx:id="recordAmountLabel" text="Ghi nhận: —" styleClass="calculation-label"/>
+                                            <Label fx:id="changeLabel" text="Tiền thừa: —" styleClass="calculation-label"/>
+                                            <HBox spacing="8">
+                                                <Button fx:id="recordButton" text="Xác nhận thu" onAction="#recordPayment"/>
+                                                <Button fx:id="retryButton" text="Thử lại đúng nội dung đã gửi" onAction="#retryPayment" styleClass="button-warning"/>
+                                            </HBox>
+                                        </VBox>
+                                        <VBox spacing="8" HBox.hgrow="ALWAYS" styleClass="form-card">
+                                            <Label text="Lịch sử biên lai" styleClass="section-title"/>
+                                            <TableView fx:id="receiptTable" VBox.vgrow="ALWAYS">
+                                                <columns>
+                                                    <TableColumn fx:id="receiptCodeColumn" text="Mã biên lai" prefWidth="170"/>
+                                                    <TableColumn fx:id="receiptDateColumn" text="Ngày" prefWidth="110"/>
+                                                    <TableColumn fx:id="receiptAmountColumn" text="Số tiền" prefWidth="130"/>
+                                                    <TableColumn fx:id="receiptMethodColumn" text="Phương thức" prefWidth="150"/>
+                                                </columns>
+                                                <placeholder><Label text="Chọn hóa đơn để xem biên lai"/></placeholder>
+                                            </TableView>
+                                            <HBox spacing="8" alignment="CENTER_RIGHT">
+                                                <Button fx:id="previewButton" text="Xem biên lai" onAction="#previewReceipt" styleClass="button-secondary"/>
+                                                <Button fx:id="printButton" text="In biên lai" onAction="#printReceipt"/>
+                                            </HBox>
+                                        </VBox>
+                                    </HBox>
+                                    </content></ScrollPane>
+                                </items>
+                            </SplitPane>
+                        </VBox>
+                    </content>
+                </Tab>
+            </tabs>
+        </TabPane>
+    </center>
+</BorderPane>
