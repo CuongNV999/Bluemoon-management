@@ -1,0 +1,37 @@
+.module-root { -fx-background-color: #f8fafc; }
+.module-header { -fx-background-color: #ffffff; -fx-border-color: #e2e8f0; -fx-border-width: 0 0 1 0; }
+.subtitle-label { -fx-text-fill: #475569; }
+.demo-banner { -fx-background-color: #eff6ff; -fx-text-fill: #1e3a8a; -fx-padding: 6 10; -fx-background-radius: 5; }
+.filter-bar, .dashboard-toolbar { -fx-background-color: #ffffff; -fx-border-color: #dbe4f0; -fx-border-radius: 7; -fx-background-radius: 7; }
+.status-label { -fx-text-fill: #475569; }
+.section-title { -fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #1e3a8a; }
+.form-card, .chart-card { -fx-background-color: #ffffff; -fx-background-radius: 8; -fx-border-color: #dbe4f0; -fx-border-radius: 8; -fx-padding: 14; }
+.amount-emphasis, .calculation-label { -fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #1e3a8a; }
+.button-secondary { -fx-background-color: #e2e8f0; -fx-text-fill: #1e3a8a; }
+.button-secondary:hover { -fx-background-color: #cbd5e1; }
+.button-warning { -fx-background-color: #d97706; -fx-text-fill: #ffffff; }
+.button-warning:hover { -fx-background-color: #b45309; }
+.data-table .table-cell, .data-table .label { -fx-alignment: CENTER-LEFT; }
+.data-table .table-cell:filled { -fx-padding: 7 9; }
+.summary-cards { -fx-fill-height: true; }
+.metric-card { -fx-background-color: #ffffff; -fx-background-radius: 8; -fx-border-color: #bfdbfe; -fx-border-radius: 8; -fx-padding: 15; }
+.metric-title { -fx-font-weight: bold; -fx-text-fill: #1e3a8a; }
+.metric-value { -fx-font-size: 23px; -fx-font-weight: bold; -fx-text-fill: #2563eb; }
+.metric-caption { -fx-text-fill: #64748b; -fx-font-size: 11px; }
+.receipt-dialog { -fx-background-color: #ffffff; }
+.receipt-brand { -fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #1e3a8a; }
+.receipt-title { -fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #0f172a; }
+.receipt-value { -fx-font-weight: bold; -fx-text-fill: #0f172a; }
+.table-view .table-cell { -fx-alignment: CENTER-LEFT; }
+.table-view .table-cell:filled { -fx-padding: 7 8; }
+
+/* Không thay style.css đóng băng của nhóm. */
+.module-root .table-view .column-header-background,
+.module-root .table-view .column-header,
+.module-root .table-view .filler { -fx-background-color: #1e3a8a; }
+.module-root .table-view .column-header .label { -fx-text-fill: #ffffff; -fx-font-weight: bold; }
+.module-root .table-row-cell:selected .table-cell { -fx-text-fill: #ffffff; }
+.module-root .default-color0.chart-bar { -fx-bar-fill: #2563eb; }
+.module-root .default-color0.chart-pie { -fx-pie-color: #2563eb; }
+.module-root .default-color1.chart-pie { -fx-pie-color: #d97706; }
+.module-root .default-color2.chart-pie { -fx-pie-color: #94a3b8; }
