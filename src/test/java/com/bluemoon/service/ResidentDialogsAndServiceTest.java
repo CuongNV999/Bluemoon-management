@@ -1,0 +1,170 @@
+package com.bluemoon.service;
+
+import com.bluemoon.controller.AddResidentDialogController;
+import com.bluemoon.controller.TemporaryResidenceController;
+import com.bluemoon.dao.ResidentDAO;
+import com.bluemoon.model.DemographicChange;
+import com.bluemoon.model.Resident;
+import javafx.application.Platform;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.DatePicker;
+import javafx.scene.control.Label;
+import javafx.scene.control.TableView;
+import javafx.scene.control.TextField;
+import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.time.LocalDate;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * Kiểm thử nghiệp vụ ResidentService và nạp 2 giao diện dialog/biến động của Module 3.
+ */
+class ResidentDialogsAndServiceTest {
+
+    @BeforeAll
+    static void initJavaFx() throws Exception {
+        Assumptions.assumeTrue(
+                System.getenv("DISPLAY") != null || System.getProperty("os.name").startsWith("Windows"),
+                "Cần môi trường hiển thị để kiểm thử JavaFX"
+        );
+        CountDownLatch latch = new CountDownLatch(1);
+        try {
+            Platform.startup(latch::countDown);
+        } catch (IllegalStateException alreadyStarted) {
+            latch.countDown();
+        }
+        assertTrue(latch.await(15, TimeUnit.SECONDS));
+        Platform.setImplicitExit(false);
+    }
+
+    private void runOnFx(Runnable work) throws Exception {
+        CompletableFuture<Void> done = new CompletableFuture<>();
+        Platform.runLater(() -> {
+            try {
+                work.run();
+                done.complete(null);
+            } catch (Throwable t) {
+                done.completeExceptionally(t);
+            }
+        });
+        done.get(15, TimeUnit.SECONDS);
+    }
+
+    @Test
+    @DisplayName("Service: Kiểm tra validate hồ sơ cư dân và biến động nhân khẩu")
+    void serviceValidatesResidentAndDemographicChange() {
+        ResidentService service = new ResidentService(new ResidentDAO());
+
+        Resident missingName = new Resident(0, 1, "  ", LocalDate.of(1990, 1, 1),
+                "Nam", "001090123456", "Chủ hộ", null, null, null, "Thường trú");
+        assertThrows(IllegalArgumentException.class, () -> service.saveResident(missingName));
+
+        Resident badIdCard = new Resident(0, 1, "Nguyễn Văn B", LocalDate.of(1990, 1, 1),
+                "Nam", "12345", "Chủ hộ", null, null, null, "Thường trú");
+        assertThrows(IllegalArgumentException.class, () -> service.saveResident(badIdCard));
+
+        DemographicChange missingEndDate = new DemographicChange();
+        missingEndDate.setResidentId(1);
+        missingEndDate.setHouseholdId(1);
+        missingEndDate.setChangeType("Tạm vắng");
+        missingEndDate.setStartDate(LocalDate.of(2026, 12, 1));
+        missingEndDate.setReason("Đi công tác");
+        assertThrows(IllegalArgumentException.class, () -> service.registerDemographicChange(missingEndDate));
+
+        DemographicChange endBeforeStart = new DemographicChange();
+        endBeforeStart.setResidentId(1);
+        endBeforeStart.setHouseholdId(1);
+        endBeforeStart.setChangeType("Tạm trú");
+        endBeforeStart.setStartDate(LocalDate.of(2026, 12, 10));
+        endBeforeStart.setEndDate(LocalDate.of(2026, 12, 1));
+        endBeforeStart.setReason("Tạm trú ngắn hạn");
+        assertThrows(IllegalArgumentException.class, () -> service.registerDemographicChange(endBeforeStart));
+    }
+
+    @Test
+    @DisplayName("UI + DB thật: AddResidentDialog.fxml nạp dữ liệu và hiển thị đúng chế độ sửa")
+    @SuppressWarnings("unchecked")
+    void addResidentDialogLoadsAndPopulatesEditMode() throws Exception {
+        Assumptions.assumeTrue(getClass().getResource("/db.properties") != null);
+        Resident sample = new ResidentDAO().getResidentById(37);
+        assertNotNull(sample);
+
+        runOnFx(() -> {
+            try {
+                FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/bluemoon/view/AddResidentDialog.fxml"));
+                Parent root = loader.load();
+                Scene scene = new Scene(root, 640, 620);
+                root.applyCss();
+                root.layout();
+
+                AddResidentDialogController controller = loader.getController();
+                controller.setResident(sample);
+
+                assertEquals("CẬP NHẬT HỒ SƠ CƯ DÂN", ((Label) scene.lookup("#lblTitle")).getText());
+                assertEquals(sample.getFullName(), ((TextField) scene.lookup("#txtFullName")).getText());
+                assertEquals(sample.getIdCard(), ((TextField) scene.lookup("#txtIdCard")).getText());
+                ComboBox<ResidentDAO.HouseholdOption> cbHousehold =
+                        (ComboBox<ResidentDAO.HouseholdOption>) scene.lookup("#cbHousehold");
+                assertTrue(cbHousehold.getItems().size() > 1);
+                assertNotNull(cbHousehold.getValue());
+                assertEquals(sample.getHouseholdId().intValue(), cbHousehold.getValue().householdId());
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+    }
+
+    @Test
+    @DisplayName("UI + DB thật: TemporaryResidenceView.fxml nạp lịch sử biến động và xử lý loại Khai tử")
+    @SuppressWarnings("unchecked")
+    void temporaryResidenceViewLoadsHistoryAndHandlesDeathType() throws Exception {
+        Assumptions.assumeTrue(getClass().getResource("/db.properties") != null);
+        Resident sample = new ResidentDAO().getResidentById(37);
+        assertNotNull(sample);
+
+        runOnFx(() -> {
+            try {
+                FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/bluemoon/view/TemporaryResidenceView.fxml"));
+                Parent root = loader.load();
+                Scene scene = new Scene(root, 1080, 680);
+                root.applyCss();
+                root.layout();
+
+                TemporaryResidenceController controller = loader.getController();
+                controller.setInitialResident(sample);
+
+                ComboBox<Resident> cbResident = (ComboBox<Resident>) scene.lookup("#cbResident");
+                assertNotNull(cbResident.getValue());
+                assertEquals(37, cbResident.getValue().getResidentId());
+
+                Label lblHouseholdInfo = (Label) scene.lookup("#lblHouseholdInfo");
+                assertTrue(lblHouseholdInfo.getText().contains("P402"));
+
+                TableView<DemographicChange> table =
+                        (TableView<DemographicChange>) scene.lookup("#tableDemographicChanges");
+                assertEquals(3, table.getItems().size(), "Dữ liệu mẫu có 3 bản ghi biến động nhân khẩu");
+
+                ComboBox<String> cbChangeType = (ComboBox<String>) scene.lookup("#cbChangeType");
+                DatePicker dpEndDate = (DatePicker) scene.lookup("#dpEndDate");
+                cbChangeType.setValue("Khai tử");
+                assertTrue(dpEndDate.isDisabled());
+                assertNull(dpEndDate.getValue());
+
+                cbChangeType.setValue("Tạm trú");
+                assertFalse(dpEndDate.isDisabled());
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+    }
+}
