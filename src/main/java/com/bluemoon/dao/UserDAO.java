@@ -8,6 +8,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.List;
@@ -67,6 +68,72 @@ public class UserDAO {
             }
         }
         return list;
+    }
+
+    public Optional<User> findById(int userId) throws SQLException {
+        String sql = "SELECT " + COLUMNS + " FROM users WHERE user_id = ?";
+        Connection conn = DatabaseConnection.getInstance().getConnection();
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, userId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? Optional.of(map(rs)) : Optional.empty();
+            }
+        }
+    }
+
+    /** Thêm tài khoản mới. user.passwordHash phải là hash BCrypt đã băm sẵn. Trả về user_id mới. */
+    public int insert(User user) throws SQLException {
+        String sql = "INSERT INTO users (username, password_hash, full_name, role, status) "
+                + "VALUES (?, ?, ?, ?, ?)";
+        Connection conn = DatabaseConnection.getInstance().getConnection();
+        try (PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            ps.setString(1, user.getUsername());
+            ps.setString(2, user.getPasswordHash());
+            ps.setString(3, user.getFullName());
+            ps.setString(4, user.getRole());
+            ps.setString(5, user.getStatus());
+            ps.executeUpdate();
+            try (ResultSet keys = ps.getGeneratedKeys()) {
+                if (keys.next()) {
+                    int id = keys.getInt("user_id");
+                    user.setUserId(id);
+                    return id;
+                }
+            }
+        }
+        return -1;
+    }
+
+    public boolean updateRole(int userId, String role) throws SQLException {
+        String sql = "UPDATE users SET role = ? WHERE user_id = ?";
+        Connection conn = DatabaseConnection.getInstance().getConnection();
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, role);
+            ps.setInt(2, userId);
+            return ps.executeUpdate() > 0;
+        }
+    }
+
+    public boolean updateStatus(int userId, String status) throws SQLException {
+        String sql = "UPDATE users SET status = ? WHERE user_id = ?";
+        Connection conn = DatabaseConnection.getInstance().getConnection();
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, status);
+            ps.setInt(2, userId);
+            return ps.executeUpdate() > 0;
+        }
+    }
+
+    public int countByRoleAndStatus(String role, String status) throws SQLException {
+        String sql = "SELECT COUNT(*) FROM users WHERE role = ? AND status = ?";
+        Connection conn = DatabaseConnection.getInstance().getConnection();
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, role);
+            ps.setString(2, status);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 0;
+            }
+        }
     }
 
     private User map(ResultSet rs) throws SQLException {
