@@ -1,0 +1,36 @@
+/* Giao diện đăng nhập / đổi mật khẩu (Module 1).
+   Dùng kèm style.css (không sửa style.css vì là file dùng chung đã đóng băng). */
+
+.login-root {
+    -fx-background-color: linear-gradient(to bottom right, #1e3a8a, #2563eb);
+}
+
+.login-card {
+    -fx-background-color: #ffffff;
+    -fx-background-radius: 12;
+    -fx-padding: 32 32 32 32;
+    -fx-effect: dropshadow(gaussian, rgba(15, 23, 42, 0.35), 24, 0, 0, 8);
+}
+
+.login-logo {
+    -fx-font-size: 32px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #1e3a8a;
+}
+
+.login-subtitle {
+    -fx-text-fill: #64748b;
+}
+
+.field-label {
+    -fx-text-fill: #1e293b;
+    -fx-font-weight: bold;
+}
+
+.button-secondary {
+    -fx-background-color: #e2e8f0;
+    -fx-text-fill: #1e293b;
+}
+.button-secondary:hover {
+    -fx-background-color: #cbd5e1;
+}
