@@ -1,6 +1,45 @@
-.title { -fx-font-size: 20px; -fx-font-weight: bold; }
-.subtitle { -fx-font-size: 14px; -fx-font-weight: bold; }
-.form { -fx-background-color: #f4f5f7; -fx-padding: 12; -fx-background-radius: 6; }
-.button.primary { -fx-background-color: #2563eb; -fx-text-fill: white; }
-.button.danger { -fx-text-fill: #c62828; }
-.table-column.num { -fx-alignment: CENTER-RIGHT; }
+.title {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #1e3a8a;
+}
+
+.subtitle {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #1e3a8a;
+}
+
+.form {
+    -fx-background-color: #ffffff;
+    -fx-border-color: #cbd5e1;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-padding: 14;
+}
+
+.button.primary {
+    -fx-background-color: #2563eb;
+    -fx-text-fill: #ffffff;
+    -fx-font-weight: bold;
+}
+.button.primary:hover {
+    -fx-background-color: #1e3a8a;
+}
+
+.button.danger {
+    -fx-background-color: #dc2626;
+    -fx-text-fill: #ffffff;
+    -fx-font-weight: bold;
+}
+.button.danger:hover {
+    -fx-background-color: #b91c1c;
+}
+
+.table-column.num {
+    -fx-alignment: CENTER-RIGHT;
+}
+
+.table-column.text-col {
+    -fx-alignment: CENTER-LEFT;
+}

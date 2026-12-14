@@ -4,22 +4,23 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 
-<BorderPane xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="com.bluemoon.controller.BillingListController"
-            stylesheets="@/css/fee.css" prefWidth="1100" prefHeight="650">
-    <padding><Insets top="16" right="16" bottom="16" left="16"/></padding>
+            stylesheets="@/css/style.css, @/css/module-ui.css, @/css/fee.css"
+            styleClass="module-root" prefWidth="1120" prefHeight="660">
+    <padding><Insets top="18" right="20" bottom="18" left="20"/></padding>
 
     <top>
         <VBox spacing="10">
-            <Label text="Bảng kê thu tiền" styleClass="title"/>
-            <HBox spacing="8" alignment="CENTER_LEFT">
-                <Label text="Đợt thu"/>
-                <ComboBox fx:id="periodBox" prefWidth="220"/>
-                <TextField fx:id="searchField" promptText="Tìm số căn hộ / chủ hộ" prefWidth="220"/>
-                <Button text="Tìm" onAction="#handleSearch"/>
-                <Region HBox.hgrow="ALWAYS"/>
-                <Button text="Lập bảng kê" onAction="#handleGenerate" styleClass="primary"/>
-                <Button text="Xuất file" onAction="#handleExport"/>
+            <Label text="BẢNG KÊ THU TIỀN" styleClass="title"/>
+            <HBox spacing="10" alignment="CENTER_LEFT" styleClass="card-panel">
+                <padding><Insets top="10" right="12" bottom="10" left="12"/></padding>
+                <Label text="Đợt thu" styleClass="field-label"/>
+                <ComboBox fx:id="periodBox" prefWidth="230" promptText="Chọn đợt thu phí"/>
+                <TextField fx:id="searchField" promptText="Tìm số căn hộ / chủ hộ" prefWidth="240" HBox.hgrow="ALWAYS"/>
+                <Button text="Tìm" onAction="#handleSearch" styleClass="primary"/>
+                <Button text="Lập bảng kê" onAction="#handleGenerate" styleClass="button-navy"/>
+                <Button text="Xuất file" onAction="#handleExport" styleClass="button-secondary"/>
             </HBox>
         </VBox>
     </top>
@@ -30,15 +31,15 @@
             <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/></columnResizePolicy>
             <placeholder><Label text="Chọn đợt thu rồi bấm Lập bảng kê"/></placeholder>
             <columns>
-                <TableColumn fx:id="colApartment" text="Căn hộ" prefWidth="80"/>
-                <TableColumn fx:id="colOwner" text="Chủ hộ" prefWidth="160"/>
-                <TableColumn fx:id="colArea" text="Diện tích (m²)" prefWidth="100" styleClass="num"/>
-                <TableColumn fx:id="colMotorbikes" text="Xe máy" prefWidth="70" styleClass="num"/>
+                <TableColumn fx:id="colApartment" text="Căn hộ" prefWidth="85" styleClass="text-col"/>
+                <TableColumn fx:id="colOwner" text="Chủ hộ" prefWidth="160" styleClass="text-col"/>
+                <TableColumn fx:id="colArea" text="Diện tích (m²)" prefWidth="125" styleClass="num"/>
+                <TableColumn fx:id="colMotorbikes" text="Xe máy" prefWidth="75" styleClass="num"/>
                 <TableColumn fx:id="colCars" text="Ô tô" prefWidth="70" styleClass="num"/>
-                <TableColumn fx:id="colManagementFee" text="Tiền quản lý" prefWidth="120" styleClass="num"/>
-                <TableColumn fx:id="colServiceFee" text="Tiền dịch vụ" prefWidth="120" styleClass="num"/>
-                <TableColumn fx:id="colTotal" text="Tổng phải nộp" prefWidth="130" styleClass="num"/>
-                <TableColumn fx:id="colStatus" text="Trạng thái" prefWidth="100"/>
+                <TableColumn fx:id="colManagementFee" text="Tiền quản lý" prefWidth="125" styleClass="num"/>
+                <TableColumn fx:id="colServiceFee" text="Tiền dịch vụ" prefWidth="125" styleClass="num"/>
+                <TableColumn fx:id="colTotal" text="Tổng phải nộp" prefWidth="135" styleClass="num"/>
+                <TableColumn fx:id="colStatus" text="Trạng thái" prefWidth="105" styleClass="text-col"/>
             </columns>
         </TableView>
     </center>

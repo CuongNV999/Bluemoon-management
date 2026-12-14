@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import java.net.URL?>
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.ComboBox?>
@@ -8,55 +9,41 @@
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.HBox?>
-<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
-<?import javafx.scene.text.Font?>
 
-<VBox prefHeight="600.0" prefWidth="900.0" spacing="15.0" style="-fx-background-color: #FFFFFF;" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.bluemoon.controller.ApartmentController">
+<VBox prefHeight="640.0" prefWidth="980.0" spacing="14.0" styleClass="module-root"
+      xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.bluemoon.controller.ApartmentController">
+   <stylesheets>
+      <URL value="@/css/style.css" />
+      <URL value="@/css/module-ui.css" />
+   </stylesheets>
    <padding>
-      <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
+      <Insets bottom="18.0" left="20.0" right="20.0" top="18.0" />
    </padding>
    <children>
-      <Label text="QUẢN LÝ CĂN HỘ" textFill="#333333">
-         <font>
-            <Font name="Arial Bold" size="24.0" />
-         </font>
-      </Label>
-      <HBox alignment="CENTER_LEFT" spacing="15.0">
+      <Label styleClass="title-label" text="QUẢN LÝ CĂN HỘ" />
+      <HBox alignment="CENTER_LEFT" spacing="10.0" styleClass="card-panel">
+         <padding>
+            <Insets bottom="10.0" left="12.0" right="12.0" top="10.0" />
+         </padding>
          <children>
-            <TextField fx:id="txtSearch" prefHeight="35.0" prefWidth="300.0" promptText="Nhập số phòng hoặc tầng để tìm kiếm...">
-               <font>
-                  <Font name="Arial" size="14.0" />
-               </font>
-            </TextField>
-            <ComboBox fx:id="cbStatusFilter" prefHeight="35.0" prefWidth="170.0" promptText="Tất cả trạng thái" />
-            <Region HBox.hgrow="ALWAYS" />
-            <Button fx:id="btnAdd" mnemonicParsing="false" onAction="#handleAdd" prefHeight="35.0" style="-fx-background-color: #4CAF50; -fx-text-fill: white; -fx-font-weight: bold;" text="+ Thêm căn hộ">
-               <font>
-                  <Font name="Arial" size="14.0" />
-               </font>
-            </Button>
-            <Button fx:id="btnEdit" mnemonicParsing="false" onAction="#handleEdit" prefHeight="35.0" style="-fx-background-color: #FFC107; -fx-text-fill: black; -fx-font-weight: bold;" text="Sửa thông tin">
-               <font>
-                  <Font name="Arial" size="14.0" />
-               </font>
-            </Button>
-            <Button fx:id="btnDelete" mnemonicParsing="false" onAction="#handleDelete" prefHeight="35.0" style="-fx-background-color: #F44336; -fx-text-fill: white; -fx-font-weight: bold;" text="Xóa">
-               <font>
-                  <Font name="Arial" size="14.0" />
-               </font>
-            </Button>
+            <TextField fx:id="txtSearch" prefHeight="35.0" prefWidth="280.0" promptText="Nhập số phòng hoặc tầng để tìm kiếm..." HBox.hgrow="ALWAYS" />
+            <ComboBox fx:id="cbStatusFilter" prefHeight="35.0" prefWidth="175.0" promptText="Tất cả trạng thái" />
+            <Button fx:id="btnAdd" mnemonicParsing="false" onAction="#handleAdd" prefHeight="35.0" text="+ Thêm căn hộ" />
+            <Button fx:id="btnEdit" mnemonicParsing="false" onAction="#handleEdit" prefHeight="35.0" styleClass="button-navy" text="Sửa thông tin" />
+            <Button fx:id="btnDelete" mnemonicParsing="false" onAction="#handleDelete" prefHeight="35.0" styleClass="button-danger" text="Xóa" />
          </children>
       </HBox>
       <TableView fx:id="tableApartment" prefHeight="200.0" prefWidth="200.0" VBox.vgrow="ALWAYS">
-        <columns>
-          <TableColumn fx:id="colSoPhong" prefWidth="100.0" text="Số phòng" />
-          <TableColumn fx:id="colTang" prefWidth="80.0" style="-fx-alignment: CENTER;" text="Tầng" />
-            <TableColumn fx:id="colDienTich" prefWidth="120.0" style="-fx-alignment: CENTER-RIGHT;" text="Diện tích (m2)" />
-            <TableColumn fx:id="colSoXeMay" prefWidth="120.0" style="-fx-alignment: CENTER;" text="Số xe máy" />
-            <TableColumn fx:id="colSoOTo" prefWidth="120.0" style="-fx-alignment: CENTER;" text="Số ô tô" />
-            <TableColumn fx:id="colTrangThai" prefWidth="150.0" text="Trạng thái" />
-        </columns>
+         <columns>
+            <TableColumn fx:id="colSoPhong" prefWidth="120.0" styleClass="align-left" text="Số phòng" />
+            <TableColumn fx:id="colTang" prefWidth="90.0" styleClass="align-right" text="Tầng" />
+            <TableColumn fx:id="colDienTich" prefWidth="140.0" styleClass="align-right" text="Diện tích (m2)" />
+            <TableColumn fx:id="colSoXeMay" prefWidth="120.0" styleClass="align-right" text="Số xe máy" />
+            <TableColumn fx:id="colSoOTo" prefWidth="120.0" styleClass="align-right" text="Số ô tô" />
+            <TableColumn fx:id="colTrangThai" prefWidth="160.0" styleClass="align-left" text="Trạng thái" />
+         </columns>
          <columnResizePolicy>
             <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
          </columnResizePolicy>

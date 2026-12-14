@@ -22,18 +22,18 @@
 
 <BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="com.bluemoon.controller.TemporaryResidenceController"
-            stylesheets="@../../../css/style.css"
-            prefWidth="1060.0" prefHeight="660.0"
-            style="-fx-background-color: #f8fafc;">
+            stylesheets="@../../../css/style.css, @../../../css/module-ui.css"
+            prefWidth="1080.0" prefHeight="660.0"
+            styleClass="module-root">
     <top>
-        <VBox spacing="4.0" style="-fx-background-color: #ffffff; -fx-border-color: #e2e8f0; -fx-border-width: 0 0 1 0;">
+        <VBox spacing="4.0" styleClass="module-header">
             <padding>
-                <Insets top="18.0" right="22.0" bottom="14.0" left="22.0"/>
+                <Insets top="16.0" right="22.0" bottom="12.0" left="22.0"/>
             </padding>
             <children>
                 <Label text="BIẾN ĐỘNG NHÂN KHẨU (TẠM TRÚ - TẠM VẮNG - KHAI TỬ)" styleClass="title-label"/>
                 <Label text="Ghi nhận đăng ký tạm trú, khai báo tạm vắng hoặc khai tử và theo dõi lịch sử biến động cư dân."
-                       style="-fx-text-fill: #475569; -fx-font-size: 13px;"/>
+                       styleClass="subtitle-label"/>
             </children>
         </VBox>
     </top>

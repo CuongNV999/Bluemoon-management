@@ -7,6 +7,7 @@
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.DatePicker?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.Separator?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.ColumnConstraints?>
@@ -17,137 +18,139 @@
 
 <VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="com.bluemoon.controller.AddResidentDialogController"
-      stylesheets="@../../../css/style.css"
-      prefWidth="620.0" spacing="14.0"
-      style="-fx-background-color: #f8fafc;">
+      stylesheets="@../../../css/style.css, @../../../css/module-ui.css"
+      prefWidth="600.0" prefHeight="580.0" spacing="12.0"
+      styleClass="module-root">
     <padding>
-        <Insets top="20.0" right="24.0" bottom="20.0" left="24.0"/>
+        <Insets top="18.0" right="22.0" bottom="18.0" left="22.0"/>
     </padding>
     <children>
         <VBox spacing="4.0">
             <children>
                 <Label fx:id="lblTitle" text="THÊM HỒ SƠ CƯ DÂN MỚI" styleClass="title-label"/>
                 <Label text="Nhập đầy đủ thông tin nhân khẩu. Các trường có dấu (*) là bắt buộc."
-                       style="-fx-text-fill: #475569; -fx-font-size: 13px;"/>
+                       styleClass="subtitle-label"/>
             </children>
         </VBox>
 
         <Separator/>
 
-        <VBox spacing="12.0"
-              style="-fx-background-color: #ffffff; -fx-border-color: #cbd5e1; -fx-border-radius: 8; -fx-background-radius: 8;">
-            <padding>
-                <Insets top="16.0" right="18.0" bottom="16.0" left="18.0"/>
-            </padding>
-            <children>
-                <GridPane hgap="14.0" vgap="12.0">
-                    <columnConstraints>
-                        <ColumnConstraints minWidth="135.0" prefWidth="145.0"/>
-                        <ColumnConstraints hgrow="ALWAYS" minWidth="180.0" prefWidth="390.0"/>
-                    </columnConstraints>
-                    <rowConstraints>
-                        <RowConstraints minHeight="34.0" prefHeight="36.0"/>
-                        <RowConstraints minHeight="34.0" prefHeight="36.0"/>
-                        <RowConstraints minHeight="34.0" prefHeight="36.0"/>
-                        <RowConstraints minHeight="34.0" prefHeight="36.0"/>
-                        <RowConstraints minHeight="34.0" prefHeight="36.0"/>
-                        <RowConstraints minHeight="34.0" prefHeight="36.0"/>
-                        <RowConstraints minHeight="34.0" prefHeight="36.0"/>
-                        <RowConstraints minHeight="34.0" prefHeight="36.0"/>
-                        <RowConstraints minHeight="34.0" prefHeight="36.0"/>
-                        <RowConstraints minHeight="34.0" prefHeight="36.0"/>
-                    </rowConstraints>
+        <ScrollPane fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS"
+                    style="-fx-background-color: transparent; -fx-background: transparent;">
+            <content>
+                <VBox spacing="10.0" styleClass="card-panel">
+                    <padding>
+                        <Insets top="14.0" right="16.0" bottom="14.0" left="16.0"/>
+                    </padding>
                     <children>
-                        <Label text="Họ và tên (*):" style="-fx-font-weight: bold;" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
-                        <TextField fx:id="txtFullName" promptText="Ví dụ: Nguyễn Văn An"
-                                   GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+                        <GridPane hgap="12.0" vgap="8.0">
+                            <columnConstraints>
+                                <ColumnConstraints minWidth="135.0" prefWidth="145.0"/>
+                                <ColumnConstraints hgrow="ALWAYS" minWidth="180.0" prefWidth="360.0"/>
+                            </columnConstraints>
+                            <rowConstraints>
+                                <RowConstraints minHeight="32.0" prefHeight="33.0"/>
+                                <RowConstraints minHeight="32.0" prefHeight="33.0"/>
+                                <RowConstraints minHeight="32.0" prefHeight="33.0"/>
+                                <RowConstraints minHeight="32.0" prefHeight="33.0"/>
+                                <RowConstraints minHeight="32.0" prefHeight="33.0"/>
+                                <RowConstraints minHeight="32.0" prefHeight="33.0"/>
+                                <RowConstraints minHeight="32.0" prefHeight="33.0"/>
+                                <RowConstraints minHeight="32.0" prefHeight="33.0"/>
+                                <RowConstraints minHeight="32.0" prefHeight="33.0"/>
+                                <RowConstraints minHeight="32.0" prefHeight="33.0"/>
+                            </rowConstraints>
+                            <children>
+                                <Label text="Họ và tên (*):" styleClass="field-label" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                                <TextField fx:id="txtFullName" promptText="Ví dụ: Nguyễn Văn An"
+                                           GridPane.rowIndex="0" GridPane.columnIndex="1"/>
 
-                        <Label text="Số CCCD / CMND:" style="-fx-font-weight: bold;" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
-                        <TextField fx:id="txtIdCard" promptText="12 chữ số (có thể để trống với trẻ em)"
-                                   GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+                                <Label text="Số CCCD / CMND:" styleClass="field-label" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+                                <TextField fx:id="txtIdCard" promptText="12 chữ số (có thể để trống với trẻ em)"
+                                           GridPane.rowIndex="1" GridPane.columnIndex="1"/>
 
-                        <Label text="Ngày sinh (*):" style="-fx-font-weight: bold;" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
-                        <DatePicker fx:id="dpDob" promptText="dd/MM/yyyy" maxWidth="1.7976931348623157E308"
-                                    GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+                                <Label text="Ngày sinh (*):" styleClass="field-label" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+                                <DatePicker fx:id="dpDob" promptText="dd/MM/yyyy" maxWidth="1.7976931348623157E308"
+                                            GridPane.rowIndex="2" GridPane.columnIndex="1"/>
 
-                        <Label text="Giới tính (*):" style="-fx-font-weight: bold;" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
-                        <ComboBox fx:id="cbGender" promptText="Chọn giới tính" maxWidth="1.7976931348623157E308"
-                                  GridPane.rowIndex="3" GridPane.columnIndex="1">
-                            <items>
-                                <FXCollections fx:factory="observableArrayList">
-                                    <String fx:value="Nam"/>
-                                    <String fx:value="Nữ"/>
-                                    <String fx:value="Khác"/>
-                                </FXCollections>
-                            </items>
-                        </ComboBox>
+                                <Label text="Giới tính (*):" styleClass="field-label" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+                                <ComboBox fx:id="cbGender" promptText="Chọn giới tính" maxWidth="1.7976931348623157E308"
+                                          GridPane.rowIndex="3" GridPane.columnIndex="1">
+                                    <items>
+                                        <FXCollections fx:factory="observableArrayList">
+                                            <String fx:value="Nam"/>
+                                            <String fx:value="Nữ"/>
+                                            <String fx:value="Khác"/>
+                                        </FXCollections>
+                                    </items>
+                                </ComboBox>
 
-                        <Label text="Hộ khẩu / Căn hộ:" style="-fx-font-weight: bold;" GridPane.rowIndex="4" GridPane.columnIndex="0"/>
-                        <ComboBox fx:id="cbHousehold" promptText="Chọn sổ hộ khẩu - căn hộ" maxWidth="1.7976931348623157E308"
-                                  GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+                                <Label text="Hộ khẩu / Căn hộ:" styleClass="field-label" GridPane.rowIndex="4" GridPane.columnIndex="0"/>
+                                <ComboBox fx:id="cbHousehold" promptText="Chọn sổ hộ khẩu - căn hộ" maxWidth="1.7976931348623157E308"
+                                          GridPane.rowIndex="4" GridPane.columnIndex="1"/>
 
-                        <Label text="Quan hệ chủ hộ (*):" style="-fx-font-weight: bold;" GridPane.rowIndex="5" GridPane.columnIndex="0"/>
-                        <ComboBox fx:id="cbRelation" editable="true" promptText="Chọn hoặc nhập quan hệ với chủ hộ"
-                                  maxWidth="1.7976931348623157E308"
-                                  GridPane.rowIndex="5" GridPane.columnIndex="1">
-                            <items>
-                                <FXCollections fx:factory="observableArrayList">
-                                    <String fx:value="Chủ hộ"/>
-                                    <String fx:value="Vợ"/>
-                                    <String fx:value="Chồng"/>
-                                    <String fx:value="Con trai"/>
-                                    <String fx:value="Con gái"/>
-                                    <String fx:value="Bố"/>
-                                    <String fx:value="Mẹ"/>
-                                    <String fx:value="Anh"/>
-                                    <String fx:value="Chị"/>
-                                    <String fx:value="Em trai"/>
-                                    <String fx:value="Em gái"/>
-                                    <String fx:value="Cháu"/>
-                                    <String fx:value="Khác"/>
-                                </FXCollections>
-                            </items>
-                        </ComboBox>
+                                <Label text="Quan hệ chủ hộ (*):" styleClass="field-label" GridPane.rowIndex="5" GridPane.columnIndex="0"/>
+                                <ComboBox fx:id="cbRelation" editable="true" promptText="Chọn hoặc nhập quan hệ với chủ hộ"
+                                          maxWidth="1.7976931348623157E308"
+                                          GridPane.rowIndex="5" GridPane.columnIndex="1">
+                                    <items>
+                                        <FXCollections fx:factory="observableArrayList">
+                                            <String fx:value="Chủ hộ"/>
+                                            <String fx:value="Vợ"/>
+                                            <String fx:value="Chồng"/>
+                                            <String fx:value="Con trai"/>
+                                            <String fx:value="Con gái"/>
+                                            <String fx:value="Bố"/>
+                                            <String fx:value="Mẹ"/>
+                                            <String fx:value="Anh"/>
+                                            <String fx:value="Chị"/>
+                                            <String fx:value="Em trai"/>
+                                            <String fx:value="Em gái"/>
+                                            <String fx:value="Cháu"/>
+                                            <String fx:value="Khác"/>
+                                        </FXCollections>
+                                    </items>
+                                </ComboBox>
 
-                        <Label text="Số điện thoại:" style="-fx-font-weight: bold;" GridPane.rowIndex="6" GridPane.columnIndex="0"/>
-                        <TextField fx:id="txtPhone" promptText="Ví dụ: 0912345678"
-                                   GridPane.rowIndex="6" GridPane.columnIndex="1"/>
+                                <Label text="Số điện thoại:" styleClass="field-label" GridPane.rowIndex="6" GridPane.columnIndex="0"/>
+                                <TextField fx:id="txtPhone" promptText="Ví dụ: 0912345678"
+                                           GridPane.rowIndex="6" GridPane.columnIndex="1"/>
 
-                        <Label text="Quê quán:" style="-fx-font-weight: bold;" GridPane.rowIndex="7" GridPane.columnIndex="0"/>
-                        <TextField fx:id="txtHometown" promptText="Tỉnh / Thành phố quê quán"
-                                   GridPane.rowIndex="7" GridPane.columnIndex="1"/>
+                                <Label text="Quê quán:" styleClass="field-label" GridPane.rowIndex="7" GridPane.columnIndex="0"/>
+                                <TextField fx:id="txtHometown" promptText="Tỉnh / Thành phố quê quán"
+                                           GridPane.rowIndex="7" GridPane.columnIndex="1"/>
 
-                        <Label text="Nghề nghiệp:" style="-fx-font-weight: bold;" GridPane.rowIndex="8" GridPane.columnIndex="0"/>
-                        <TextField fx:id="txtOccupation" promptText="Ví dụ: Kỹ sư, Giáo viên, Học sinh..."
-                                   GridPane.rowIndex="8" GridPane.columnIndex="1"/>
+                                <Label text="Nghề nghiệp:" styleClass="field-label" GridPane.rowIndex="8" GridPane.columnIndex="0"/>
+                                <TextField fx:id="txtOccupation" promptText="Ví dụ: Kỹ sư, Giáo viên, Học sinh..."
+                                           GridPane.rowIndex="8" GridPane.columnIndex="1"/>
 
-                        <Label text="Trạng thái (*):" style="-fx-font-weight: bold;" GridPane.rowIndex="9" GridPane.columnIndex="0"/>
-                        <ComboBox fx:id="cbStatus" promptText="Chọn trạng thái cư trú" maxWidth="1.7976931348623157E308"
-                                  GridPane.rowIndex="9" GridPane.columnIndex="1">
-                            <items>
-                                <FXCollections fx:factory="observableArrayList">
-                                    <String fx:value="Thường trú"/>
-                                    <String fx:value="Tạm trú"/>
-                                    <String fx:value="Tạm vắng"/>
-                                    <String fx:value="Đã chuyển đi"/>
-                                    <String fx:value="Đã qua đời"/>
-                                </FXCollections>
-                            </items>
-                        </ComboBox>
+                                <Label text="Trạng thái (*):" styleClass="field-label" GridPane.rowIndex="9" GridPane.columnIndex="0"/>
+                                <ComboBox fx:id="cbStatus" promptText="Chọn trạng thái cư trú" maxWidth="1.7976931348623157E308"
+                                          GridPane.rowIndex="9" GridPane.columnIndex="1">
+                                    <items>
+                                        <FXCollections fx:factory="observableArrayList">
+                                            <String fx:value="Thường trú"/>
+                                            <String fx:value="Tạm trú"/>
+                                            <String fx:value="Tạm vắng"/>
+                                            <String fx:value="Đã chuyển đi"/>
+                                            <String fx:value="Đã qua đời"/>
+                                        </FXCollections>
+                                    </items>
+                                </ComboBox>
+                            </children>
+                        </GridPane>
+
+                        <Label fx:id="lblError" text="" wrapText="true"
+                               style="-fx-text-fill: #dc2626; -fx-font-size: 12.5px;"/>
                     </children>
-                </GridPane>
-
-                <Label fx:id="lblError" text="" wrapText="true"
-                       style="-fx-text-fill: #dc2626; -fx-font-size: 12.5px;"/>
-            </children>
-        </VBox>
+                </VBox>
+            </content>
+        </ScrollPane>
 
         <HBox alignment="CENTER_RIGHT" spacing="10.0">
             <children>
-                <Button fx:id="btnCancel" mnemonicParsing="false" onAction="#handleCancel" prefWidth="100.0" text="Hủy"
-                        style="-fx-background-color: #e2e8f0; -fx-text-fill: #1e3a8a; -fx-font-weight: bold;"/>
-                <Button fx:id="btnSave" mnemonicParsing="false" onAction="#handleSave" prefWidth="130.0" text="Lưu hồ sơ"
-                        style="-fx-background-color: #2563eb; -fx-text-fill: #ffffff; -fx-font-weight: bold;"/>
+                <Button fx:id="btnCancel" mnemonicParsing="false" onAction="#handleCancel" prefWidth="100.0" styleClass="button-secondary" text="Hủy"/>
+                <Button fx:id="btnSave" mnemonicParsing="false" onAction="#handleSave" prefWidth="130.0" text="Lưu hồ sơ"/>
             </children>
         </HBox>
     </children>
