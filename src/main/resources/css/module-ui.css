@@ -1,0 +1,113 @@
+/* Giao diện dùng kèm style.css cho các module (không sửa style.css đã đóng băng). */
+
+.module-root {
+    -fx-background-color: #f8fafc;
+}
+
+.module-header {
+    -fx-background-color: #ffffff;
+    -fx-border-color: #e2e8f0;
+    -fx-border-width: 0 0 1 0;
+}
+
+.subtitle-label {
+    -fx-text-fill: #475569;
+    -fx-font-size: 13px;
+}
+
+.section-title {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #1e3a8a;
+}
+
+.card-panel {
+    -fx-background-color: #ffffff;
+    -fx-border-color: #cbd5e1;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+}
+
+.info-panel {
+    -fx-background-color: #f1f5f9;
+    -fx-border-color: #cbd5e1;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+}
+
+.field-label {
+    -fx-font-weight: bold;
+    -fx-text-fill: #1e293b;
+}
+
+/* Sửa nền header của TableView để đồng bộ chữ trắng trên nền Navy #1e3a8a */
+.table-view {
+    -fx-background-color: #ffffff;
+    -fx-border-color: #cbd5e1;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+}
+
+.table-view .column-header-background,
+.table-view .column-header,
+.table-view .filler {
+    -fx-background-color: #1e3a8a;
+}
+
+.table-view .column-header .label {
+    -fx-text-fill: #ffffff;
+    -fx-font-weight: bold;
+    -fx-padding: 6 4;
+}
+
+.table-view .table-cell:filled {
+    -fx-padding: 6 10;
+}
+
+.table-row-cell:selected {
+    -fx-background-color: #2563eb;
+}
+
+.table-row-cell:selected .table-cell {
+    -fx-text-fill: #ffffff;
+}
+
+.button-navy {
+    -fx-background-color: #1e3a8a;
+    -fx-text-fill: #ffffff;
+    -fx-font-weight: bold;
+}
+.button-navy:hover {
+    -fx-background-color: #172554;
+}
+
+.button-teal {
+    -fx-background-color: #0f766e;
+    -fx-text-fill: #ffffff;
+    -fx-font-weight: bold;
+}
+.button-teal:hover {
+    -fx-background-color: #115e59;
+}
+
+.button-warning {
+    -fx-background-color: #d97706;
+    -fx-text-fill: #ffffff;
+    -fx-font-weight: bold;
+}
+.button-warning:hover {
+    -fx-background-color: #b45309;
+}
+
+.button-secondary {
+    -fx-background-color: #e2e8f0;
+    -fx-text-fill: #1e3a8a;
+    -fx-font-weight: bold;
+}
+.button-secondary:hover {
+    -fx-background-color: #cbd5e1;
+}
+
+.align-center {
+    -fx-alignment: CENTER;
+}
