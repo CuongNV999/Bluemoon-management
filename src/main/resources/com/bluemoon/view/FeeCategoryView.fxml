@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<BorderPane xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
+            fx:controller="com.bluemoon.controller.FeeCategoryController"
+            stylesheets="@/css/fee.css" prefWidth="1100" prefHeight="650">
+    <padding><Insets top="16" right="16" bottom="16" left="16"/></padding>
+
+    <top>
+        <VBox spacing="10">
+            <Label text="Danh mục loại phí" styleClass="title"/>
+            <HBox spacing="8" alignment="CENTER_LEFT">
+                <TextField fx:id="searchField" promptText="Tìm theo mã hoặc tên phí" prefWidth="260"/>
+                <ComboBox fx:id="typeFilter" promptText="Tất cả loại phí" prefWidth="200"/>
+                <Button text="Tìm" onAction="#handleSearch"/>
+            </HBox>
+        </VBox>
+    </top>
+
+    <center>
+        <TableView fx:id="feeTable">
+            <BorderPane.margin><Insets top="12" right="12"/></BorderPane.margin>
+            <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/></columnResizePolicy>
+            <placeholder><Label text="Chưa có loại phí nào"/></placeholder>
+            <columns>
+                <TableColumn fx:id="colCode" text="Mã phí" prefWidth="80"/>
+                <TableColumn fx:id="colName" text="Tên phí" prefWidth="200"/>
+                <TableColumn fx:id="colType" text="Loại phí" prefWidth="160"/>
+                <TableColumn fx:id="colPrice" text="Đơn giá (VNĐ)" prefWidth="120" styleClass="num"/>
+                <TableColumn fx:id="colUnit" text="Đơn vị tính" prefWidth="100"/>
+                <TableColumn fx:id="colCycle" text="Chu kỳ" prefWidth="90"/>
+            </columns>
+        </TableView>
+    </center>
+
+    <right>
+        <VBox spacing="6" prefWidth="290" styleClass="form">
+            <BorderPane.margin><Insets top="12"/></BorderPane.margin>
+            <Label text="Thông tin loại phí" styleClass="subtitle"/>
+            <Label text="Mã phí"/>
+            <TextField fx:id="codeField"/>
+            <Label text="Tên phí"/>
+            <TextField fx:id="nameField"/>
+            <Label text="Loại phí"/>
+            <ComboBox fx:id="typeBox" maxWidth="Infinity"/>
+            <Label text="Đơn giá (VNĐ)"/>
+            <TextField fx:id="priceField" promptText="Để trống nếu là phí tự nguyện"/>
+            <Label text="Đơn vị tính"/>
+            <ComboBox fx:id="unitBox" maxWidth="Infinity"/>
+            <Label text="Chu kỳ áp dụng"/>
+            <ComboBox fx:id="cycleBox" maxWidth="Infinity"/>
+            <Label text="Ghi chú"/>
+            <TextArea fx:id="noteArea" prefRowCount="3" wrapText="true"/>
+            <HBox spacing="8">
+                <Button text="Thêm" onAction="#handleAdd" styleClass="primary"/>
+                <Button text="Cập nhật" onAction="#handleUpdate"/>
+                <Button text="Xóa" onAction="#handleDelete" styleClass="danger"/>
+                <Button text="Làm mới" onAction="#handleClear"/>
+            </HBox>
+        </VBox>
+    </right>
+</BorderPane>
