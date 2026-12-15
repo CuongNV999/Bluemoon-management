@@ -1,0 +1,45 @@
+' =====================================================================
+' TV4 (hustdangnolub06) - Biểu đồ Gói & Kiến trúc MVC 3 tầng (Mục 4.1 & 4.3)
+' Copy dán vào Astah PlantUML View -> bấm [△toAstah] để tạo Package Diagram.
+' =====================================================================
+
+@startuml
+package "Presentation Layer" {
+  package "resources.view (FXML & CSS)" {
+  }
+  package "com.bluemoon.controller" {
+  }
+}
+
+package "Business Logic Layer" {
+  package "com.bluemoon.service" {
+  }
+}
+
+package "Data Access Layer" {
+  package "com.bluemoon.dao" {
+  }
+  package "com.bluemoon.database" {
+  }
+}
+
+package "Shared Domain & Utilities" {
+  package "com.bluemoon.model" {
+  }
+  package "com.bluemoon.util" {
+  }
+}
+
+"com.bluemoon.controller" ..> "resources.view (FXML & CSS)"
+"com.bluemoon.controller" ..> "com.bluemoon.service"
+"com.bluemoon.controller" ..> "com.bluemoon.dao"
+"com.bluemoon.controller" ..> "com.bluemoon.model"
+"com.bluemoon.controller" ..> "com.bluemoon.util"
+
+"com.bluemoon.service" ..> "com.bluemoon.dao"
+"com.bluemoon.service" ..> "com.bluemoon.model"
+"com.bluemoon.service" ..> "com.bluemoon.util"
+
+"com.bluemoon.dao" ..> "com.bluemoon.database"
+"com.bluemoon.dao" ..> "com.bluemoon.model"
+@enduml

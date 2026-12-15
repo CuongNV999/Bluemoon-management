@@ -1,0 +1,127 @@
+' =====================================================================
+' TV4 (hustdangnolub06) - Biểu đồ Trình tự (Sequence Diagram) Mục 3.2
+' Bao gồm các Use Case cốt lõi của Module 1, 2, 3, 5
+' (Module 4 đã có sẵn docs/images/3.2_UC1..UC5.png)
+' Cách dùng trong Astah: Copy từng khối @startuml...@enduml vào PlantUML View
+' -> bấm [△toAstah] để tạo Sequence Diagram trong Astah.
+' =====================================================================
+
+' ---------- M1 - UC001: ĐĂNG NHẬP & PHÂN QUYỀN ----------
+@startuml
+actor "Nguoi dung" as U
+boundary "LoginView" as V
+control "LoginController" as C
+control "AuthService" as S
+entity "UserDAO" as D
+entity "SessionManager" as SM
+
+U -> V : Nhap username, password, bam Dang nhap
+V -> C : handleLogin()
+C -> S : login(username, password)
+S -> D : authenticate(username, password)
+D --> S : Optional<User> (kiem tra BCrypt & ACTIVE)
+alt Hop le
+  S -> SM : login(user)
+  S --> C : user
+  C -> V : onLoginSuccess.accept(user) -> Mo MainDashboardView
+else Sai thong tin / Tai khoan bi khoa
+  S --> C : nem AuthException
+  C -> V : AlertUtils.showWarning(...)
+end
+@enduml
+
+' ---------- M2 - UC007: TÁCH HỘ KHẨU (TRANSACTION) ----------
+@startuml
+actor "Ban quan ly" as BQL
+boundary "SplitHouseholdDialog" as V
+control "SplitHouseholdDialogController" as C
+control "HouseholdService" as S
+entity "HouseholdDAO" as HD
+entity "ApartmentDAO" as AD
+
+BQL -> V : Nhap ma ho moi, chon can ho trong, thanh vien, chu ho moi
+V -> C : handleConfirmSplit()
+C -> S : splitHousehold(newCode, aptId, ownerId, date, memberIds, relationMap)
+S -> HD : insertHousehold(conn, newHousehold)
+S -> HD : updateMemberHousehold(conn, residentId, newHouseholdId, relation)
+S -> HD : assignOwner(conn, newHouseholdId, ownerId)
+S -> AD : updateApartmentStatus(conn, aptId, "OCCUPIED")
+alt Thanh cong
+  S --> C : commit() -> newHouseholdId
+  C -> V : AlertUtils.showInfo("Tach ho thanh cong")
+else Loi nghiep vu / SQL
+  S --> C : rollback() -> nem Exception
+  C -> V : AlertUtils.showError(...)
+end
+@enduml
+
+' ---------- M3 - UC009: ĐĂNG KÝ TẠM TRÚ / TẠM VẮNG ----------
+@startuml
+actor "Ban quan ly" as BQL
+boundary "TemporaryResidenceView" as V
+control "TemporaryResidenceController" as C
+control "ResidentService" as S
+entity "ResidentDAO" as D
+
+BQL -> V : Chon cu dan, loai bien dong (Tam tru/Tam vang/Chuyen di), ngay, ly do
+V -> C : handleSaveChange()
+C -> S : registerDemographicChange(change)
+S -> D : insertDemographicChange(conn, change)
+S -> D : updateResidentStatus(conn, residentId, newStatus)
+alt Hop le
+  S --> C : commit() -> changeId
+  C -> V : Cap nhat bang lich su & AlertUtils.showInfo(...)
+else Thieu thong tin / Ngay khong hop le
+  S --> C : rollback() -> nem IllegalArgumentException
+  C -> V : AlertUtils.showWarning(...)
+end
+@enduml
+
+' ---------- M5 - UC013: GHI NHẬN THANH TOÁN & IN BIÊN LAI ----------
+@startuml
+actor "Ke toan" as KT
+boundary "PaymentView" as V
+control "PaymentController" as C
+control "PaymentService" as S
+entity "PaymentDAO" as D
+
+KT -> V : Chon hoa don con no, nhap so tien, phuong thuc, bam Thu tien
+V -> C : handleRecordPayment()
+C -> S : recordPayment(billId, collectorId, amount, method, date, notes, receiptCode)
+S -> D : createReceipt(receipt)
+note right of D : Transaction + SELECT ... FOR UPDATE tren bills\nKiem tra quyen ADMIN/ACCOUNTANT & idempotency
+alt Thanh cong
+  D --> S : PaymentReceipt da luu
+  S --> C : PaymentReceipt
+  C -> V : Cap nhat bang cong no & mo InvoiceDialog (PDF/In)
+else Vuot cong no / Ky da dong / Loi DB
+  D --> S : rollback() -> nem Exception
+  C -> V : AlertUtils.showWarning/Error(...)
+end
+@enduml
+
+' ---------- M5 - UC014: THỐNG KÊ DOANH THU & XUẤT EXCEL ----------
+@startuml
+actor "Ke toan / BQL" as U
+boundary "StatisticView" as V
+control "StatisticController" as C
+control "StatisticService" as S
+entity "PaymentDAO" as D
+entity "ExcelExporter" as E
+
+U -> V : Chon khoang ngay (from, to) va Granularity (Thang/Quy/Nam)
+V -> C : handleLoadStatistics()
+C -> S : revenue(from, to, granularity)
+S -> D : revenueByDate(from, to)
+D --> S : List<RevenueRow>
+S --> C : List<RevenuePoint>
+C -> V : Ve BarChart doanh thu & PieChart ty le thanh toan
+
+U -> V : Bam nut Xuat bao cao Excel
+V -> C : handleExportExcel()
+C -> S : exportExcel(outputPath, from, to, granularity)
+S -> E : export(outputPath, from, to, granularity, revenue, receipts, debts)
+E --> S : Ghi file .xlsx (BigDecimal an toan cong thuc)
+S --> C : Hoan tat
+C -> V : AlertUtils.showInfo("Xuat Excel thanh cong")
+@enduml
