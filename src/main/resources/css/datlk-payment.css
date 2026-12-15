@@ -1,0 +1,56 @@
+.module-root { -fx-background-color: #f3f6fb; }
+.module-header { -fx-background-color: #ffffff; -fx-border-color: #e2e8f0; -fx-border-width: 0 0 1 0; }
+.subtitle-label { -fx-text-fill: #64748b; }
+.demo-banner { -fx-background-color: #eff6ff; -fx-text-fill: #1e3a8a; -fx-padding: 6 10; -fx-background-radius: 6; }
+.filter-bar, .dashboard-toolbar { -fx-background-color: #ffffff; -fx-border-color: #e2e8f0; -fx-border-radius: 12; -fx-background-radius: 12; }
+.status-label { -fx-text-fill: #475569; -fx-font-size: 12px; }
+.section-title { -fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #0f172a; }
+.form-card, .chart-card { -fx-background-color: #ffffff; -fx-background-radius: 12; -fx-border-color: #e2e8f0; -fx-border-radius: 12; -fx-padding: 14; }
+.debt-highlight-box { -fx-background-color: #eff6ff; -fx-background-radius: 8; -fx-border-color: #bfdbfe; -fx-border-radius: 8; -fx-padding: 9 12; }
+.summary-box { -fx-background-color: #f8fafc; -fx-background-radius: 8; -fx-border-color: #e2e8f0; -fx-border-radius: 8; -fx-padding: 8 12; }
+.amount-emphasis { -fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #1d4ed8; }
+.calculation-label { -fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #1e3a8a; }
+.payment-split, .payment-left-split { -fx-background-color: transparent; -fx-border-color: transparent; -fx-padding: 0; }
+.payment-split > .split-pane-divider { -fx-background-color: transparent; -fx-padding: 0 6 0 6; }
+.payment-left-split > .split-pane-divider { -fx-background-color: transparent; -fx-padding: 6 0 6 0; }
+.button-secondary { -fx-background-color: #e2e8f0; -fx-text-fill: #1e3a8a; }
+.button-secondary:hover { -fx-background-color: #cbd5e1; }
+.button-warning { -fx-background-color: #d97706; -fx-text-fill: #ffffff; }
+.button-warning:hover { -fx-background-color: #b45309; }
+.data-table .table-cell, .data-table .label { -fx-alignment: CENTER-LEFT; }
+.data-table .table-cell:filled { -fx-padding: 6 6; -fx-font-size: 13px; }
+.payment-table-card .table-view .column-header .label { -fx-padding: 9 5; -fx-font-size: 12.5px; }
+.summary-cards { -fx-fill-height: true; }
+.metric-card { -fx-background-color: #ffffff; -fx-background-radius: 12; -fx-border-color: #e2e8f0; -fx-border-radius: 12; -fx-padding: 15; }
+.metric-title { -fx-font-weight: bold; -fx-text-fill: #1e3a8a; }
+.metric-value { -fx-font-size: 23px; -fx-font-weight: bold; -fx-text-fill: #2563eb; }
+.metric-caption { -fx-text-fill: #64748b; -fx-font-size: 11px; }
+.receipt-dialog { -fx-background-color: #ffffff; }
+.receipt-brand { -fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #1e3a8a; }
+.receipt-title { -fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #0f172a; }
+.receipt-value { -fx-font-weight: bold; -fx-text-fill: #0f172a; }
+.table-view .table-cell { -fx-alignment: CENTER-LEFT; }
+.table-view .table-cell:filled { -fx-padding: 7 8; }
+
+/* Không thay style.css đóng băng của nhóm. */
+.module-root .table-view .column-header-background,
+.module-root .table-view .column-header,
+.module-root .table-view .filler { -fx-background-color: #1e3a8a; }
+.module-root .table-view .column-header .label { -fx-text-fill: #ffffff; -fx-font-weight: bold; }
+.module-root .table-view .table-row-cell:filled:selected,
+.module-root .table-view .table-row-cell:filled:odd:selected,
+.module-root .table-view:focused .table-row-cell:filled:selected,
+.module-root .table-view:focused .table-row-cell:filled:odd:selected {
+    -fx-background-color: #2563eb;
+    -fx-background-insets: 0;
+}
+.module-root .table-view .table-row-cell:filled:selected:hover,
+.module-root .table-view:focused .table-row-cell:filled:selected:hover {
+    -fx-background-color: #1d4ed8;
+}
+.module-root .table-row-cell:selected .table-cell,
+.module-root .table-view .table-row-cell:filled:selected .table-cell { -fx-text-fill: #ffffff; }
+.module-root .default-color0.chart-bar { -fx-bar-fill: #2563eb; }
+.module-root .default-color0.chart-pie { -fx-pie-color: #2563eb; }
+.module-root .default-color1.chart-pie { -fx-pie-color: #d97706; }
+.module-root .default-color2.chart-pie { -fx-pie-color: #94a3b8; }

@@ -6,7 +6,7 @@ Hệ thống Phần mềm Quản lý Toàn diện Chung cư Blue Moon – Bài t
 
 ## 📌 Tài liệu Dự án
 
-- **Quy tắc phát triển & Hướng dẫn AI:** [`AGENTS.md`](AGENTS.md) / [`GEMINI.md`](GEMINI.md) *(Kiến trúc Three-Tier MVC, quy ước đặt tên, Anti-Conflict Protocol)*
+
 - **Kế hoạch & Phân công 5 Thành viên:** [`docs/HUONG_DAN_TIEN_HANH_DU_AN.md`](docs/HUONG_DAN_TIEN_HANH_DU_AN.md) *(Bao gồm bảng phân chia 5 Module End-to-End, lộ trình 16 tuần và bảng Use Case)*
 - **Quản lý Task & Tiến độ:** [GitLab Issue Board](https://gitlab.nqtuan0192.me/NguyenCuong/bluemoon-management/-/boards)
 
