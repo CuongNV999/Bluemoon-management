@@ -1,0 +1,33 @@
+' =====================================================================
+' TV4 (hustdangnolub06) - Biểu đồ chuyển đổi màn hình (Mục 4.5.1)
+' Dán vào Astah PlantUML View -> bấm [△toAstah] để tạo State Machine Diagram.
+' =====================================================================
+
+@startuml
+[*] --> LoginView
+LoginView --> MainDashboardView : Dang nhap thanh cong
+
+state MainDashboardView {
+  [*] --> UserManagementView : ADMIN
+  MainDashboardView --> ApartmentView : Quan ly Can ho
+  MainDashboardView --> HouseholdView : Quan ly Ho khau
+  MainDashboardView --> ResidentView : Quan ly Cu dan
+  MainDashboardView --> TemporaryResidenceView : Bien dong Nhan khau
+  MainDashboardView --> FeeCategoryView : Danh muc Loai phi
+  MainDashboardView --> FeePeriodView : Ky thu phi
+  MainDashboardView --> BillingListView : Bang ke Hoa don
+  MainDashboardView --> PaymentView : Thu tien & Cong no
+  MainDashboardView --> StatisticView : Thong ke & Xuat Excel
+  MainDashboardView --> ChangePasswordView : Doi mat khau
+
+  ApartmentView --> ApartmentDialog : Them / Sua can ho
+  HouseholdView --> AddHouseholdDialog : Them ho khau
+  HouseholdView --> HouseholdDetailDialog : Xem thanh vien
+  HouseholdView --> SplitHouseholdDialog : Tach ho khau
+  HouseholdDetailDialog --> MemberDialog : Them / Sua thanh vien
+  ResidentView --> AddResidentDialog : Them / Sua cu dan
+  PaymentView --> InvoiceDialog : Xem / In / Xuat PDF bien lai
+}
+
+MainDashboardView --> LoginView : Dang xuat
+@enduml

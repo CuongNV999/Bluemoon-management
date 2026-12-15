@@ -15,27 +15,45 @@
             <Label text="DANH MỤC LOẠI PHÍ" styleClass="title"/>
             <HBox spacing="10" alignment="CENTER_LEFT" styleClass="card-panel">
                 <padding><Insets top="10" right="12" bottom="10" left="12"/></padding>
-                <TextField fx:id="searchField" promptText="Tìm theo mã hoặc tên phí" prefWidth="280" HBox.hgrow="ALWAYS"/>
-                <ComboBox fx:id="typeFilter" promptText="Tất cả loại phí" prefWidth="220"/>
-                <Button text="Tìm" onAction="#handleSearch" styleClass="primary"/>
+                <TextField fx:id="searchField" promptText="Tìm theo mã phí, tên phí hoặc đơn vị tính..." prefWidth="280" HBox.hgrow="ALWAYS"/>
+                <Button fx:id="btnFilterToggle" text="Bộ lọc" onAction="#toggleFilterPopover" styleClass="filter-funnel-button" minWidth="-Infinity"/>
+                <Button text="Tìm" onAction="#handleSearch" styleClass="primary" minWidth="-Infinity"/>
+                <Button text="Làm mới" onAction="#handleClear" styleClass="button-secondary" minWidth="-Infinity"/>
             </HBox>
         </VBox>
     </top>
 
     <center>
-        <TableView fx:id="feeTable">
+        <StackPane>
             <BorderPane.margin><Insets top="12" right="14"/></BorderPane.margin>
-            <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/></columnResizePolicy>
-            <placeholder><Label text="Chưa có loại phí nào"/></placeholder>
-            <columns>
-                <TableColumn fx:id="colCode" text="Mã phí" prefWidth="90" styleClass="text-col"/>
-                <TableColumn fx:id="colName" text="Tên phí" prefWidth="195" styleClass="text-col"/>
-                <TableColumn fx:id="colType" text="Loại phí" prefWidth="150" styleClass="text-col"/>
-                <TableColumn fx:id="colPrice" text="Đơn giá (VNĐ)" prefWidth="140" styleClass="num"/>
-                <TableColumn fx:id="colUnit" text="Đơn vị tính" prefWidth="120" styleClass="text-col"/>
-                <TableColumn fx:id="colCycle" text="Chu kỳ" prefWidth="90" styleClass="text-col"/>
-            </columns>
-        </TableView>
+            <TableView fx:id="feeTable">
+                <placeholder><Label text="Chưa có loại phí nào"/></placeholder>
+                <columns>
+                    <TableColumn fx:id="colCode" text="Mã phí" prefWidth="120" styleClass="text-col"/>
+                    <TableColumn fx:id="colName" text="Tên phí" prefWidth="220" styleClass="text-col"/>
+                    <TableColumn fx:id="colType" text="Loại phí" prefWidth="105" styleClass="text-col"/>
+                    <TableColumn fx:id="colUnit" text="Đơn vị tính" prefWidth="105" styleClass="text-col"/>
+                    <TableColumn fx:id="colPrice" text="Đơn giá" prefWidth="135" styleClass="num"/>
+                    <TableColumn fx:id="colMandatory" text="Áp dụng" prefWidth="120" styleClass="text-col"/>
+                </columns>
+            </TableView>
+
+            <Pane fx:id="filterBackdrop" styleClass="filter-backdrop" visible="false" managed="false"/>
+
+            <VBox fx:id="filterPopover" spacing="12" maxWidth="280" maxHeight="-Infinity"
+                  visible="false" managed="false" styleClass="filter-popover" StackPane.alignment="TOP_RIGHT">
+                <StackPane.margin><Insets top="2" right="0"/></StackPane.margin>
+                <HBox alignment="CENTER_LEFT" spacing="8">
+                    <Label text="Lọc loại phí" styleClass="section-title"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Button text="Đóng" onAction="#closeFilterPopover" styleClass="button-secondary"/>
+                </HBox>
+                <VBox spacing="4">
+                    <Label text="Phân loại" styleClass="field-label"/>
+                    <ComboBox fx:id="typeFilter" promptText="Tất cả" maxWidth="Infinity"/>
+                </VBox>
+            </VBox>
+        </StackPane>
     </center>
 
     <right>
@@ -45,22 +63,20 @@
             <ScrollPane fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS"
                         style="-fx-background-color: transparent; -fx-background: transparent;">
                 <content>
-                    <VBox spacing="6">
+                    <VBox spacing="8">
                         <padding><Insets right="4"/></padding>
-                        <Label text="Mã phí" styleClass="field-label"/>
+                        <Label text="Mã phí (*)" styleClass="field-label"/>
                         <TextField fx:id="codeField" promptText="VD: FEE_MGMT"/>
-                        <Label text="Tên phí" styleClass="field-label"/>
+                        <Label text="Tên phí (*)" styleClass="field-label"/>
                         <TextField fx:id="nameField" promptText="Nhập tên khoản phí"/>
-                        <Label text="Loại phí" styleClass="field-label"/>
+                        <Label text="Loại phí (*)" styleClass="field-label"/>
                         <ComboBox fx:id="typeBox" maxWidth="Infinity" promptText="Chọn loại phí"/>
-                        <Label text="Đơn giá (VNĐ)" styleClass="field-label"/>
-                        <TextField fx:id="priceField" promptText="Để trống nếu là phí tự nguyện"/>
-                        <Label text="Đơn vị tính" styleClass="field-label"/>
-                        <ComboBox fx:id="unitBox" maxWidth="Infinity" promptText="Chọn đơn vị"/>
-                        <Label text="Chu kỳ áp dụng" styleClass="field-label"/>
-                        <ComboBox fx:id="cycleBox" maxWidth="Infinity" promptText="Chọn chu kỳ"/>
-                        <Label text="Ghi chú" styleClass="field-label"/>
-                        <TextArea fx:id="noteArea" prefRowCount="2" wrapText="true"/>
+                        <Label text="Đơn vị tính (*)" styleClass="field-label"/>
+                        <ComboBox fx:id="unitBox" maxWidth="Infinity" editable="true" promptText="VD: m2/tháng, xe/tháng, hộ/tháng"/>
+                        <Label text="Đơn giá (VNĐ) (*)" styleClass="field-label"/>
+                        <TextField fx:id="priceField" promptText="VD: 12000"/>
+                        <CheckBox fx:id="mandatoryCheck" text="Áp dụng bắt buộc khi lập bảng kê"
+                                  wrapText="true" maxWidth="Infinity" style="-fx-text-fill: #334155;"/>
                     </VBox>
                 </content>
             </ScrollPane>

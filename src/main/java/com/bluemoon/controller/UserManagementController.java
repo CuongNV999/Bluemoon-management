@@ -5,6 +5,7 @@ import com.bluemoon.service.AuthService;
 import com.bluemoon.service.AuthService.AuthException;
 import com.bluemoon.util.AlertUtils;
 import com.bluemoon.util.PermissionUtils;
+import com.bluemoon.util.TableColumnUtils;
 import javafx.application.Platform;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.collections.FXCollections;
@@ -109,6 +110,7 @@ public class UserManagementController {
         cbChangeRole.setConverter(roleConverter);
 
         tableUser.setItems(userList);
+        TableColumnUtils.enableAutoFit(tableUser);
         tableUser.getSelectionModel().selectedItemProperty()
                 .addListener((obs, oldVal, newVal) -> updateToggleButton(newVal));
         txtSearch.textProperty().addListener((obs, oldVal, newVal) -> reloadUsers());

@@ -27,7 +27,9 @@ import java.util.function.Consumer;
 public class MainDashboardController {
 
     @FXML private StackPane contentArea;
+    @FXML private Label lblCurrentSection;
     @FXML private Label lblCurrentPage;
+    @FXML private Label lblAvatarInitial;
     @FXML private Label lblUserFullName;
     @FXML private Label lblUserRole;
 
@@ -69,11 +71,18 @@ public class MainDashboardController {
         this.onLogout = onLogout;
 
         if (this.currentUser != null) {
-            lblUserFullName.setText(this.currentUser.getFullName());
+            String fullName = this.currentUser.getFullName();
+            lblUserFullName.setText(fullName);
             lblUserRole.setText(PermissionUtils.roleDisplayName(this.currentUser.getRole()));
+            if (lblAvatarInitial != null) {
+                lblAvatarInitial.setText(extractInitial(fullName));
+            }
         } else {
             lblUserFullName.setText("Chưa đăng nhập");
             lblUserRole.setText("Khách");
+            if (lblAvatarInitial != null) {
+                lblAvatarInitial.setText("?");
+            }
         }
 
         applyPermissions();
@@ -248,10 +257,35 @@ public class MainDashboardController {
                 postProcessor.accept(view);
             }
             lblCurrentPage.setText(pageTitle);
+            if (lblCurrentSection != null) {
+                lblCurrentSection.setText(sectionTitle(requiredFeature));
+            }
             setActiveButton(activeButton);
         } catch (IOException | RuntimeException e) {
             AlertUtils.showError("Lỗi tải giao diện", "Không thể mở màn hình " + pageTitle + ": " + e.getMessage());
         }
+    }
+
+    private static String sectionTitle(Feature feature) {
+        if (feature == null) {
+            return "Blue Moon Management";
+        }
+        return switch (feature) {
+            case USER_MANAGEMENT -> "Hệ thống  ›  Quản trị tài khoản";
+            case HOUSEHOLD_MANAGEMENT -> "Quản lý Chung cư  ›  Căn hộ & Hộ khẩu";
+            case RESIDENT_MANAGEMENT -> "Quản lý Nhân khẩu  ›  Cư dân & Biến động";
+            case FEE_MANAGEMENT -> "Tài chính  ›  Khoản phí & Bảng kê";
+            case PAYMENT -> "Tài chính  ›  Thu phí & Biên lai";
+            case STATISTICS -> "Báo cáo  ›  Thống kê & Công nợ";
+        };
+    }
+
+    private static String extractInitial(String fullName) {
+        if (fullName == null || fullName.isBlank()) {
+            return "U";
+        }
+        String clean = fullName.trim();
+        return clean.substring(0, 1).toUpperCase();
     }
 
     /**

@@ -46,12 +46,17 @@ class PaymentUiBehaviorTest {
                 var unpaid=new PaymentDAO.BillSummary(3,"P103","Kỳ 10",due,new BigDecimal("200"),BigDecimal.ZERO,new BigDecimal("200"),"Chưa nộp");
                 Method render=controller.getClass().getDeclaredMethod("render",List.class,List.class,List.class);render.setAccessible(true);
                 render.invoke(controller,List.of(new StatisticService.RevenuePoint("2026-10",new BigDecimal("999"))),List.of(partial,unpaid),List.of(paid,partial,unpaid));
+                // Gọi render lần 2 để kiểm tra cập nhật biểu đồ nhiều lần không nhân đôi series hay lỗi nhãn PieChart
+                render.invoke(controller,List.of(new StatisticService.RevenuePoint("2026-10",new BigDecimal("999"))),List.of(partial,unpaid),List.of(paid,partial,unpaid));
                 String expected=new BigDecimal("130").multiply(new BigDecimal("100")).divide(new BigDecimal("400"),2,RoundingMode.HALF_UP).toPlainString()+"%";
                 assertEquals(expected,((Label)scene.lookup("#completionCard")).getText());
+                javafx.scene.chart.BarChart<?,?> bar=(javafx.scene.chart.BarChart<?,?>)scene.lookup("#revenueChart");
+                assertEquals(1,bar.getData().size());
                 PieChart pie=(PieChart)scene.lookup("#statusChart");assertEquals(3,pie.getData().size());
+                assertFalse(pie.getLabelsVisible());
                 assertTrue(pie.getData().stream().allMatch(x -> x.getPieValue()==1));
-                assertEquals("999.00",((Label)scene.lookup("#revenueCard")).getText());
-                assertEquals("270.00",((Label)scene.lookup("#debtCard")).getText());
+                assertEquals("999 VNĐ",((Label)scene.lookup("#revenueCard")).getText());
+                assertEquals("270 VNĐ",((Label)scene.lookup("#debtCard")).getText());
             } catch(Exception e){throw new RuntimeException(e);}
         });
     }
@@ -64,7 +69,7 @@ class PaymentUiBehaviorTest {
                 assertEquals("BL-DEMO-17",((Label)scene.lookup("#receiptCodeLabel")).getText());
                 assertEquals("P104",((Label)scene.lookup("#roomLabel")).getText());
                 assertEquals("Lê Khánh Đạt",((Label)scene.lookup("#collectorLabel")).getText());
-                assertEquals("1770000.00",((Label)scene.lookup("#totalLabel")).getText());
+                assertEquals("1.770.000 VNĐ",((Label)scene.lookup("#totalLabel")).getText());
             } catch(Exception e){throw new RuntimeException(e);}
         });
     }

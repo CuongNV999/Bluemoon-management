@@ -267,6 +267,14 @@ class ResidentFilterTest {
                 Label lblTotalCount = (Label) scene.lookup("#lblTotalCount");
                 Label lblStatus = (Label) scene.lookup("#lblStatus");
                 TableView<Resident> tableResident = (TableView<Resident>) scene.lookup("#tableResident");
+                javafx.scene.control.Button btnFilterToggle = (javafx.scene.control.Button) scene.lookup("#btnFilterToggle");
+                javafx.scene.Node filterPopover = scene.lookup("#filterPopover");
+                assertNotNull(btnFilterToggle);
+                assertNotNull(filterPopover);
+                assertFalse(filterPopover.isVisible());
+
+                btnFilterToggle.fire();
+                assertTrue(filterPopover.isVisible());
 
                 // 1. Khởi tạo: hiển thị đủ 7 cư dân mẫu và 8 cột
                 assertEquals(8, tableResident.getColumns().size());
@@ -313,6 +321,7 @@ class ResidentFilterTest {
                 cbApartmentFilter.setValue("P604");
                 assertEquals(1, tableResident.getItems().size());
                 assertEquals("Nguyễn Hữu Kiên", tableResident.getItems().get(0).getFullName());
+                assertEquals("Bộ lọc (4)", btnFilterToggle.getText());
 
                 // 7. Kiểm tra trạng thái Thường trú khi bỏ các bộ lọc khác
                 cbAgeRangeFilter.setValue("Tất cả độ tuổi");

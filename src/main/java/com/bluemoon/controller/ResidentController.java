@@ -3,6 +3,8 @@ package com.bluemoon.controller;
 import com.bluemoon.dao.ResidentDAO;
 import com.bluemoon.model.Resident;
 import com.bluemoon.util.AlertUtils;
+import com.bluemoon.util.FilterPopoverUtils;
+import com.bluemoon.util.TableColumnUtils;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -10,12 +12,15 @@ import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.Pane;
+import javafx.scene.layout.VBox;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 
@@ -37,6 +42,9 @@ public class ResidentController {
     private static final String CUSTOM_AGE_OPTION = "Tùy chọn";
 
     @FXML private TextField txtSearch;
+    @FXML private Button btnFilterToggle;
+    @FXML private Pane filterBackdrop;
+    @FXML private VBox filterPopover;
     @FXML private ComboBox<String> cbApartmentFilter;
     @FXML private ComboBox<String> cbGenderFilter;
     @FXML private ComboBox<String> cbStatusFilter;
@@ -76,9 +84,11 @@ public class ResidentController {
 
     @FXML
     public void initialize() {
+        FilterPopoverUtils.configurePopover(btnFilterToggle, filterBackdrop, filterPopover);
         configureTableColumns();
         configureFilters();
         tableResident.setItems(residentList);
+        TableColumnUtils.enableAutoFit(tableResident);
         loadFilterMetadata();
         applyFilters(false);
     }
@@ -222,6 +232,29 @@ public class ResidentController {
     }
 
     @FXML
+    private void toggleFilterPopover() {
+        FilterPopoverUtils.togglePopover(filterBackdrop, filterPopover);
+    }
+
+    @FXML
+    private void closeFilterPopover() {
+        FilterPopoverUtils.hidePopover(filterBackdrop, filterPopover);
+    }
+
+    @FXML
+    private void handleResetFilters() {
+        resetFilterCriteria();
+        applyFilters(false);
+    }
+
+    @FXML
+    private void applyFilterAndClose() {
+        if (applyFilters(true)) {
+            closeFilterPopover();
+        }
+    }
+
+    @FXML
     private void handleSearch() {
         applyFilters(true);
     }
@@ -229,17 +262,22 @@ public class ResidentController {
     @FXML
     private void handleRefresh() {
         if (txtSearch != null) txtSearch.clear();
+        resetFilterCriteria();
+        loadFilterMetadata();
+        applyFilters(false);
+        closeFilterPopover();
+    }
+
+    private void resetFilterCriteria() {
         if (cbApartmentFilter != null) cbApartmentFilter.getSelectionModel().selectFirst();
         if (cbGenderFilter != null) cbGenderFilter.getSelectionModel().selectFirst();
         if (cbStatusFilter != null) cbStatusFilter.getSelectionModel().selectFirst();
         if (cbAgeRangeFilter != null) cbAgeRangeFilter.getSelectionModel().selectFirst();
         if (txtMinAge != null) txtMinAge.clear();
         if (txtMaxAge != null) txtMaxAge.clear();
-        loadFilterMetadata();
-        applyFilters(false);
     }
 
-    private void applyFilters(boolean showValidationAlert) {
+    private boolean applyFilters(boolean showValidationAlert) {
         Integer minAge;
         Integer maxAge;
         try {
@@ -251,7 +289,7 @@ public class ResidentController {
             } else if (lblStatus != null) {
                 lblStatus.setText(e.getMessage());
             }
-            return;
+            return false;
         }
 
         if (minAge != null && maxAge != null && minAge > maxAge) {
@@ -261,13 +299,14 @@ public class ResidentController {
             } else if (lblStatus != null) {
                 lblStatus.setText(message);
             }
-            return;
+            return false;
         }
 
         String keyword = txtSearch != null ? txtSearch.getText() : null;
         String roomNumber = cbApartmentFilter != null ? cbApartmentFilter.getValue() : ALL_OPTION;
         String gender = cbGenderFilter != null ? cbGenderFilter.getValue() : ALL_OPTION;
         String status = cbStatusFilter != null ? cbStatusFilter.getValue() : ALL_OPTION;
+        updateFilterBadge(roomNumber, gender, status, minAge, maxAge);
 
         try {
             List<Resident> results = dao().searchResidents(keyword, roomNumber, minAge, maxAge, gender, status);
@@ -278,13 +317,27 @@ public class ResidentController {
             if (lblStatus != null) {
                 lblStatus.setText("Hiển thị " + results.size() + " cư dân phù hợp.");
             }
+            return true;
         } catch (SQLException | RuntimeException e) {
             if (showValidationAlert) {
                 AlertUtils.showError("Lỗi truy vấn dữ liệu", "Không thể tải danh sách cư dân: " + e.getMessage());
             } else if (lblStatus != null) {
                 lblStatus.setText("Lỗi tải dữ liệu cư dân: " + e.getMessage());
             }
+            return false;
         }
+    }
+
+    private void updateFilterBadge(String roomNumber, String gender, String status, Integer minAge, Integer maxAge) {
+        int activeCount = 0;
+        if (roomNumber != null && !ALL_OPTION.equals(roomNumber)) activeCount++;
+        if (gender != null && !ALL_OPTION.equals(gender)) activeCount++;
+        if (status != null && !ALL_OPTION.equals(status)) activeCount++;
+        String ageRange = cbAgeRangeFilter != null ? cbAgeRangeFilter.getValue() : ALL_AGE_OPTION;
+        if (minAge != null || maxAge != null || (ageRange != null && !ALL_AGE_OPTION.equals(ageRange))) {
+            activeCount++;
+        }
+        FilterPopoverUtils.updateFilterBadge(btnFilterToggle, activeCount);
     }
 
     @FXML

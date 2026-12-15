@@ -63,6 +63,36 @@ public class StatisticService {
         return paymentDAO.listBills(keyword, periodId, true);
     }
 
+    /** Returns bills whose fee period falls within the same bucket window used by revenue charts. */
+    public List<PaymentDAO.BillSummary> billsInRange(LocalDate from, LocalDate to, Granularity granularity)
+            throws SQLException {
+        validateRange(from, to, granularity);
+        LocalDate firstBucket = bucketStart(from, granularity);
+        LocalDate lastBucket = bucketStart(to, granularity);
+        return paymentDAO.listBills(null, null, false).stream()
+                .filter(bill -> bill.dueDate() != null)
+                .filter(bill -> {
+                    LocalDate billBucket = bucketStart(bill.dueDate(), granularity);
+                    return !billBucket.isBefore(firstBucket) && !billBucket.isAfter(lastBucket);
+                })
+                .toList();
+    }
+
+    public List<PaymentDAO.BillSummary> debtsInRange(LocalDate from, LocalDate to, Granularity granularity)
+            throws SQLException {
+        return billsInRange(from, to, granularity).stream()
+                .filter(bill -> bill.debtAmount() != null && bill.debtAmount().signum() > 0)
+                .toList();
+    }
+
+    /** Formats the inclusive bucket range label matching revenue series labels. */
+    public static String rangeSummary(LocalDate from, LocalDate to, Granularity granularity) {
+        validateRange(from, to, granularity);
+        String start = label(bucketStart(from, granularity), granularity);
+        String end = label(bucketStart(to, granularity), granularity);
+        return start.equals(end) ? start : start + " → " + end;
+    }
+
     public void exportExcel(Path output, LocalDate from, LocalDate to, Granularity granularity)
             throws SQLException, IOException {
         validateRange(from, to, granularity);

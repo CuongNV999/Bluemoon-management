@@ -3,6 +3,8 @@ package com.bluemoon.controller;
 import com.bluemoon.dao.HouseholdDAO;
 import com.bluemoon.model.Household;
 import com.bluemoon.service.HouseholdService;
+import com.bluemoon.util.FilterPopoverUtils;
+import com.bluemoon.util.TableColumnUtils;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
@@ -17,6 +19,8 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.scene.layout.Pane;
+import javafx.scene.layout.VBox;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.util.StringConverter;
@@ -32,6 +36,15 @@ public class HouseholdController {
 
     @FXML
     private TextField txtSearch;
+
+    @FXML
+    private Button btnFilterToggle;
+
+    @FXML
+    private Pane filterBackdrop;
+
+    @FXML
+    private VBox filterPopover;
 
     @FXML
     private ComboBox<String> cbStatusFilter;
@@ -75,6 +88,7 @@ public class HouseholdController {
 
     @FXML
     public void initialize() {
+        FilterPopoverUtils.configurePopover(btnFilterToggle, filterBackdrop, filterPopover);
         colHouseholdCode.setCellValueFactory(new PropertyValueFactory<>("householdCode"));
         colOwnerName.setCellValueFactory(new PropertyValueFactory<>("ownerName"));
         colRoomNumber.setCellValueFactory(new PropertyValueFactory<>("roomNumber"));
@@ -91,19 +105,40 @@ public class HouseholdController {
         cbStatusFilter.valueProperty().addListener((obs, oldVal, newVal) -> reloadHouseholds());
 
         tableHousehold.setItems(householdList);
+        TableColumnUtils.enableAutoFit(tableHousehold);
         reloadHouseholds();
+    }
+
+    @FXML
+    private void toggleFilterPopover() {
+        FilterPopoverUtils.togglePopover(filterBackdrop, filterPopover);
+    }
+
+    @FXML
+    private void closeFilterPopover() {
+        FilterPopoverUtils.hidePopover(filterBackdrop, filterPopover);
+    }
+
+    @FXML
+    private void resetFilterOptions() {
+        if (cbStatusFilter != null) {
+            cbStatusFilter.getSelectionModel().selectFirst();
+        }
+        closeFilterPopover();
     }
 
     public void reloadHouseholds() {
         String keyword = txtSearch.getText() != null ? txtSearch.getText().trim() : "";
         String selectedStatus = cbStatusFilter.getValue();
+        boolean filteredStatus = selectedStatus != null && !"Tất cả".equals(selectedStatus);
+        FilterPopoverUtils.updateFilterBadge(btnFilterToggle, filteredStatus ? 1 : 0);
 
         try {
             List<Household> results = keyword.isEmpty()
                     ? householdDAO.getAllHouseholds()
                     : householdDAO.searchHouseholds(keyword);
 
-            if (selectedStatus != null && !"Tất cả".equals(selectedStatus)) {
+            if (filteredStatus) {
                 results = results.stream()
                         .filter(h -> selectedStatus.equalsIgnoreCase(h.getStatus()))
                         .collect(Collectors.toList());

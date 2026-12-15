@@ -1,0 +1,138 @@
+' =====================================================================
+' TV3 (NguyenCuong) - Biểu đồ ERD & Logic Schema chuẩn 3NF (10 bảng)
+' Khớp 100% với src/main/resources/sql/init_schema.sql
+' Dùng PlantUML (plantuml.com hoặc VS Code) để xuất PNG sắc nét cho Mục 3.3 & 4.2,
+' hoặc đối chiếu cột/khóa ngoại khi hoàn thiện ER Diagram trong Astah Professional.
+' =====================================================================
+
+@startuml
+hide circle
+skinparam linetype ortho
+
+entity "users" as users {
+  * user_id : SERIAL <<PK>>
+  --
+  * username : VARCHAR(50) <<UK>>
+  * password_hash : VARCHAR(255)
+  * full_name : VARCHAR(100)
+  * role : VARCHAR(50)
+  * status : VARCHAR(50)
+  * created_at : TIMESTAMP
+}
+
+entity "apartments" as apartments {
+  * apartment_id : SERIAL <<PK>>
+  --
+  * room_number : VARCHAR(20) <<UK>>
+  * floor : INT
+  * area_m2 : NUMERIC(10,2)
+  * motorbike_count : INT
+  * car_count : INT
+  * status : VARCHAR(50)
+}
+
+entity "households" as households {
+  * household_id : SERIAL <<PK>>
+  --
+  * household_code : VARCHAR(50) <<UK>>
+  * apartment_id : INT <<FK>>
+    owner_resident_id : INT <<FK>>
+  * date_issued : DATE
+  * status : VARCHAR(50)
+}
+
+entity "residents" as residents {
+  * resident_id : SERIAL <<PK>>
+  --
+    household_id : INT <<FK>>
+  * full_name : VARCHAR(100)
+  * dob : DATE
+  * gender : VARCHAR(10)
+    id_card : VARCHAR(20) <<UK>>
+  * relation_with_owner : VARCHAR(50)
+    phone : VARCHAR(20)
+    hometown : VARCHAR(255)
+    occupation : VARCHAR(100)
+  * status : VARCHAR(50)
+}
+
+entity "demographic_changes" as demographic_changes {
+  * change_id : SERIAL <<PK>>
+  --
+  * resident_id : INT <<FK>>
+  * household_id : INT <<FK>>
+  * change_type : VARCHAR(50)
+  * start_date : DATE
+    end_date : DATE
+    reason : TEXT
+    destination_address : VARCHAR(255)
+  * created_at : TIMESTAMP
+}
+
+entity "fee_periods" as fee_periods {
+  * fee_period_id : SERIAL <<PK>>
+  --
+  * month : INT <<UK>>
+  * year : INT <<UK>>
+  * period_name : VARCHAR(100)
+  * due_date : DATE
+  * status : VARCHAR(50)
+}
+
+entity "fee_types" as fee_types {
+  * fee_type_id : SERIAL <<PK>>
+  --
+  * fee_code : VARCHAR(50) <<UK>>
+  * fee_name : VARCHAR(100)
+  * fee_category : VARCHAR(50)
+  * calculation_unit : VARCHAR(50)
+  * default_unit_price : NUMERIC(15,2)
+  * is_mandatory : BOOLEAN
+}
+
+entity "bills" as bills {
+  * bill_id : SERIAL <<PK>>
+  --
+  * apartment_id : INT <<FK,UK>>
+  * fee_period_id : INT <<FK,UK>>
+  * total_amount : NUMERIC(15,2)
+  * paid_amount : NUMERIC(15,2)
+  * debt_amount : NUMERIC(15,2)
+  * payment_status : VARCHAR(50)
+  * created_at : TIMESTAMP
+}
+
+entity "bill_details" as bill_details {
+  * detail_id : SERIAL <<PK>>
+  --
+  * bill_id : INT <<FK>>
+  * fee_type_id : INT <<FK>>
+  * quantity : NUMERIC(15,2)
+  * unit_price : NUMERIC(15,2)
+  * subtotal : NUMERIC(15,2)
+}
+
+entity "payment_receipts" as payment_receipts {
+  * receipt_id : SERIAL <<PK>>
+  --
+  * receipt_code : VARCHAR(50) <<UK>>
+  * bill_id : INT <<FK>>
+  * collector_user_id : INT <<FK>>
+  * amount_paid : NUMERIC(15,2)
+  * payment_method : VARCHAR(50)
+  * payment_date : DATE
+    notes : TEXT
+}
+
+apartments ||--o{ households : "co"
+households ||--o{ residents : "bao gom"
+residents |o--o| households : "la chu ho"
+residents ||--o{ demographic_changes : "phat sinh"
+households ||--o{ demographic_changes : "lien quan"
+apartments ||--o{ bills : "nhan"
+fee_periods ||--o{ bills : "thuoc"
+bills ||--o{ bill_details : "chua"
+fee_types ||--o{ bill_details : "ap dung"
+bills ||--o{ payment_receipts : "thanh toan"
+users ||--o{ payment_receipts : "thu tien"
+@enduml

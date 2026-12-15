@@ -2,6 +2,8 @@ package com.bluemoon.controller;
 
 import com.bluemoon.dao.ApartmentDAO;
 import com.bluemoon.model.Apartment;
+import com.bluemoon.util.FilterPopoverUtils;
+import com.bluemoon.util.TableColumnUtils;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
@@ -16,6 +18,8 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.scene.layout.Pane;
+import javafx.scene.layout.VBox;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 
@@ -29,6 +33,15 @@ public class ApartmentController {
 
     @FXML
     private TextField txtSearch;
+
+    @FXML
+    private Button btnFilterToggle;
+
+    @FXML
+    private Pane filterBackdrop;
+
+    @FXML
+    private VBox filterPopover;
 
     @FXML
     private ComboBox<String> cbStatusFilter;
@@ -68,6 +81,7 @@ public class ApartmentController {
 
     @FXML
     public void initialize() {
+        FilterPopoverUtils.configurePopover(btnFilterToggle, filterBackdrop, filterPopover);
         colSoPhong.setCellValueFactory(new PropertyValueFactory<>("roomNumber"));
         colTang.setCellValueFactory(new PropertyValueFactory<>("floor"));
         colDienTich.setCellValueFactory(new PropertyValueFactory<>("areaM2"));
@@ -84,7 +98,26 @@ public class ApartmentController {
         cbStatusFilter.valueProperty().addListener((obs, oldVal, newVal) -> reloadApartments());
 
         tableApartment.setItems(apartmentList);
+        TableColumnUtils.enableAutoFit(tableApartment);
         reloadApartments();
+    }
+
+    @FXML
+    private void toggleFilterPopover() {
+        FilterPopoverUtils.togglePopover(filterBackdrop, filterPopover);
+    }
+
+    @FXML
+    private void closeFilterPopover() {
+        FilterPopoverUtils.hidePopover(filterBackdrop, filterPopover);
+    }
+
+    @FXML
+    private void resetFilterOptions() {
+        if (cbStatusFilter != null) {
+            cbStatusFilter.getSelectionModel().selectFirst();
+        }
+        closeFilterPopover();
     }
 
     public void reloadApartments() {
@@ -100,7 +133,9 @@ public class ApartmentController {
             }
 
             String selectedStatus = cbStatusFilter.getValue();
-            if (selectedStatus != null && !"Tất cả".equals(selectedStatus)) {
+            boolean filteredStatus = selectedStatus != null && !"Tất cả".equals(selectedStatus);
+            FilterPopoverUtils.updateFilterBadge(btnFilterToggle, filteredStatus ? 1 : 0);
+            if (filteredStatus) {
                 results = results.stream()
                         .filter(a -> selectedStatus.equalsIgnoreCase(a.getStatus()))
                         .collect(Collectors.toList());
