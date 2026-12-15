@@ -1,7 +1,7 @@
-/* Giao diện dùng kèm style.css cho các module (không sửa style.css đã đóng băng). */
+/* Modern Card & Table Theme (bổ sung cho style.css đã đóng băng) */
 
 .module-root {
-    -fx-background-color: #f8fafc;
+    -fx-background-color: #f3f6fb;
 }
 
 .module-header {
@@ -11,43 +11,67 @@
 }
 
 .subtitle-label {
-    -fx-text-fill: #475569;
+    -fx-text-fill: #64748b;
     -fx-font-size: 13px;
 }
 
 .section-title {
     -fx-font-size: 15px;
     -fx-font-weight: bold;
-    -fx-text-fill: #1e3a8a;
+    -fx-text-fill: #0f172a;
 }
 
 .card-panel {
     -fx-background-color: #ffffff;
-    -fx-border-color: #cbd5e1;
-    -fx-border-radius: 8;
-    -fx-background-radius: 8;
+    -fx-border-color: #e2e8f0;
+    -fx-border-radius: 12;
+    -fx-background-radius: 12;
+    -fx-effect: dropshadow(gaussian, rgba(15, 23, 42, 0.04), 12, 0, 0, 3);
 }
 
 .info-panel {
-    -fx-background-color: #f1f5f9;
-    -fx-border-color: #cbd5e1;
-    -fx-border-radius: 8;
-    -fx-background-radius: 8;
+    -fx-background-color: #ffffff;
+    -fx-border-color: #dbeafe;
+    -fx-border-radius: 12;
+    -fx-background-radius: 12;
+    -fx-effect: dropshadow(gaussian, rgba(37, 99, 235, 0.05), 10, 0, 0, 2);
 }
 
 .field-label {
     -fx-font-weight: bold;
-    -fx-text-fill: #1e293b;
+    -fx-text-fill: #334155;
+    -fx-font-size: 13px;
 }
 
-/* Sửa lỗi viền kép (border lồng border) ở DatePicker và ComboBox editable do style.css áp border lên cả .text-field con */
+/* Inputs đồng nhất, bo góc hiện đại, không viền kép */
+.text-field {
+    -fx-background-color: #f8fafc;
+    -fx-background-radius: 8;
+    -fx-border-color: #cbd5e1;
+    -fx-border-radius: 8;
+    -fx-padding: 7 12 7 12;
+}
+
+.text-field:focused {
+    -fx-background-color: #ffffff;
+    -fx-border-color: #2563eb;
+    -fx-border-width: 1.5;
+}
+
 .date-picker,
 .combo-box-base {
     -fx-padding: 0;
-    -fx-background-color: #ffffff;
-    -fx-background-radius: 6;
+    -fx-background-color: #f8fafc;
+    -fx-background-radius: 8;
     -fx-border-color: #cbd5e1;
-    -fx-border-radius: 6;
+    -fx-border-radius: 8;
+}
+
+.date-picker:focused,
+.combo-box-base:focused,
+.combo-box-base:showing {
+    -fx-background-color: #ffffff;
+    -fx-border-color: #2563eb;
 }
 
 .date-picker > .text-field,
@@ -55,64 +79,126 @@
     -fx-background-color: transparent;
     -fx-border-color: transparent;
     -fx-border-width: 0;
-    -fx-background-radius: 6 0 0 6;
-    -fx-padding: 6 8 6 10;
+    -fx-background-radius: 8 0 0 8;
+    -fx-padding: 7 8 7 12;
 }
 
 .date-picker > .arrow-button,
 .combo-box-base > .arrow-button {
     -fx-background-color: transparent;
-    -fx-background-radius: 0 6 6 0;
-    -fx-padding: 6 10 6 8;
+    -fx-background-radius: 0 8 8 0;
+    -fx-padding: 7 10 7 8;
     -fx-cursor: hand;
 }
 
 .combo-box > .list-cell {
-    -fx-padding: 6 4 6 10;
+    -fx-padding: 7 4 7 12;
 }
 
 .text-area {
-    -fx-background-color: #ffffff;
-    -fx-background-radius: 6;
+    -fx-background-color: #f8fafc;
+    -fx-background-radius: 8;
     -fx-border-color: #cbd5e1;
-    -fx-border-radius: 6;
+    -fx-border-radius: 8;
+}
+
+.text-area:focused {
+    -fx-background-color: #ffffff;
+    -fx-border-color: #2563eb;
 }
 
 .text-area .content {
-    -fx-background-color: #ffffff;
-    -fx-background-radius: 6;
+    -fx-background-color: transparent;
+    -fx-background-radius: 8;
+    -fx-padding: 6 8 6 8;
 }
 
-/* Sửa nền header của TableView để đồng bộ chữ trắng trên nền Navy #1e3a8a */
+/* Modern TableView: thẻ trắng bo tròn, header Navy sắc nét, dòng thoáng không rối mắt */
 .table-view {
     -fx-background-color: #ffffff;
-    -fx-border-color: #cbd5e1;
-    -fx-border-radius: 6;
-    -fx-background-radius: 6;
+    -fx-border-color: #e2e8f0;
+    -fx-border-radius: 12;
+    -fx-background-radius: 12;
+    -fx-padding: 0;
+    -fx-effect: dropshadow(gaussian, rgba(15, 23, 42, 0.04), 12, 0, 0, 3);
 }
 
-.table-view .column-header-background,
+.table-view .column-header-background {
+    -fx-background-color: #1e3a8a;
+    -fx-background-radius: 10 10 0 0;
+}
+
 .table-view .column-header,
 .table-view .filler {
-    -fx-background-color: #1e3a8a;
+    -fx-background-color: transparent;
+    -fx-border-color: rgba(255, 255, 255, 0.12);
+    -fx-border-width: 0 1 0 0;
 }
 
 .table-view .column-header .label {
     -fx-text-fill: #ffffff;
     -fx-font-weight: bold;
-    -fx-padding: 6 4;
+    -fx-font-size: 13px;
+    -fx-padding: 10 8;
+}
+
+.table-view .table-row-cell {
+    -fx-cell-size: 38px;
+    -fx-background-color: #ffffff;
+    -fx-border-color: #f1f5f9;
+    -fx-border-width: 0 0 1 0;
+}
+
+.table-view .table-row-cell:odd {
+    -fx-background-color: #f8fafc;
+}
+
+.table-view .table-row-cell:filled:hover {
+    -fx-background-color: #eff6ff;
 }
 
 .table-view .table-cell:filled {
-    -fx-padding: 6 10;
+    -fx-padding: 6 12;
+    -fx-border-color: transparent;
 }
 
-.table-row-cell:selected {
+.table-view .table-row-cell:filled:selected,
+.table-view .table-row-cell:filled:odd:selected,
+.table-view .table-row-cell:filled:selected:focused,
+.table-view:focused .table-row-cell:filled:selected,
+.table-view:focused .table-row-cell:filled:odd:selected {
     -fx-background-color: #2563eb;
+    -fx-background-insets: 0;
 }
 
-.table-row-cell:selected .table-cell {
+.table-view .table-row-cell:filled:selected:hover,
+.table-view:focused .table-row-cell:filled:selected:hover {
+    -fx-background-color: #1d4ed8;
+    -fx-background-insets: 0;
+}
+
+.table-view .table-row-cell:filled:selected .table-cell,
+.table-view .table-row-cell:filled:selected:hover .table-cell,
+.table-view:focused .table-row-cell:filled:selected .table-cell {
     -fx-text-fill: #ffffff;
+}
+
+/* SplitPane hiện đại không vạch xám dày */
+.split-pane {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+
+.split-pane > .split-pane-divider {
+    -fx-background-color: transparent;
+    -fx-padding: 0 6 0 6;
+}
+
+/* Nút hiện đại bo 8px */
+.button {
+    -fx-background-radius: 8;
+    -fx-font-weight: bold;
+    -fx-padding: 8 16 8 16;
 }
 
 .button-navy {
@@ -143,14 +229,30 @@
 }
 
 .button-secondary {
-    -fx-background-color: #e2e8f0;
-    -fx-text-fill: #1e3a8a;
+    -fx-background-color: #f1f5f9;
+    -fx-text-fill: #1e293b;
+    -fx-border-color: #cbd5e1;
+    -fx-border-radius: 8;
     -fx-font-weight: bold;
 }
 .button-secondary:hover {
-    -fx-background-color: #cbd5e1;
+    -fx-background-color: #e2e8f0;
 }
 
 .align-center {
     -fx-alignment: CENTER;
+}
+
+/* Giữ toolbar của StatisticView không bị cắt chữ (...) khi nhúng trong MainDashboardView */
+.dashboard-toolbar .date-picker {
+    -fx-pref-width: 138;
+    -fx-min-width: 132;
+}
+
+.dashboard-toolbar .combo-box {
+    -fx-pref-width: 122;
+}
+
+.dashboard-toolbar .button {
+    -fx-padding: 7 12 7 12;
 }

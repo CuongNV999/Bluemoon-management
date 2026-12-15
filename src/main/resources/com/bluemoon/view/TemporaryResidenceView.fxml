@@ -60,7 +60,7 @@
                                 <ColumnConstraints hgrow="ALWAYS" minWidth="165.0"/>
                             </columnConstraints>
                             <rowConstraints>
-                                <RowConstraints minHeight="34.0"/>
+                                <RowConstraints minHeight="74.0"/>
                                 <RowConstraints minHeight="28.0"/>
                                 <RowConstraints minHeight="34.0"/>
                                 <RowConstraints minHeight="34.0"/>
@@ -68,9 +68,15 @@
                                 <RowConstraints minHeight="34.0"/>
                             </rowConstraints>
                             <children>
-                                <Label text="Cư dân (*):" style="-fx-font-weight: bold;" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
-                                <ComboBox fx:id="cbResident" promptText="Chọn cư dân..." maxWidth="1.7976931348623157E308"
-                                          GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+                                <Label text="Cư dân (*):" style="-fx-font-weight: bold;" GridPane.rowIndex="0" GridPane.columnIndex="0" GridPane.valignment="TOP">
+                                    <GridPane.margin><Insets top="8.0"/></GridPane.margin>
+                                </Label>
+                                <VBox spacing="6.0" GridPane.rowIndex="0" GridPane.columnIndex="1">
+                                    <children>
+                                        <TextField fx:id="txtResidentSearch" promptText="Tìm tên, CCCD, phòng..."/>
+                                        <ComboBox fx:id="cbResident" promptText="Chọn cư dân..." maxWidth="1.7976931348623157E308"/>
+                                    </children>
+                                </VBox>
 
                                 <Label text="Hộ khẩu / Phòng:" style="-fx-font-weight: bold;" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
                                 <Label fx:id="lblHouseholdInfo" text="—"
@@ -106,7 +112,7 @@
 
                         <Label text="Lý do (*):" style="-fx-font-weight: bold;"/>
                         <TextArea fx:id="txtReason" promptText="Nhập lý do đăng ký tạm trú, tạm vắng hoặc khai tử..."
-                                  prefRowCount="4" wrapText="true" VBox.vgrow="ALWAYS"/>
+                                  prefRowCount="3" wrapText="true" VBox.vgrow="ALWAYS"/>
 
                         <Label fx:id="lblFormNote"
                                text="Lưu ý: Khi xác nhận, trạng thái cư dân sẽ được cập nhật đồng bộ theo loại biến động."

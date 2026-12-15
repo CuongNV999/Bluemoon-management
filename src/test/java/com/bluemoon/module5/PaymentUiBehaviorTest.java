@@ -50,8 +50,8 @@ class PaymentUiBehaviorTest {
                 assertEquals(expected,((Label)scene.lookup("#completionCard")).getText());
                 PieChart pie=(PieChart)scene.lookup("#statusChart");assertEquals(3,pie.getData().size());
                 assertTrue(pie.getData().stream().allMatch(x -> x.getPieValue()==1));
-                assertEquals("999.00",((Label)scene.lookup("#revenueCard")).getText());
-                assertEquals("270.00",((Label)scene.lookup("#debtCard")).getText());
+                assertEquals("999 VNĐ",((Label)scene.lookup("#revenueCard")).getText());
+                assertEquals("270 VNĐ",((Label)scene.lookup("#debtCard")).getText());
             } catch(Exception e){throw new RuntimeException(e);}
         });
     }
@@ -64,7 +64,7 @@ class PaymentUiBehaviorTest {
                 assertEquals("BL-DEMO-17",((Label)scene.lookup("#receiptCodeLabel")).getText());
                 assertEquals("P104",((Label)scene.lookup("#roomLabel")).getText());
                 assertEquals("Lê Khánh Đạt",((Label)scene.lookup("#collectorLabel")).getText());
-                assertEquals("1770000.00",((Label)scene.lookup("#totalLabel")).getText());
+                assertEquals("1.770.000 VNĐ",((Label)scene.lookup("#totalLabel")).getText());
             } catch(Exception e){throw new RuntimeException(e);}
         });
     }

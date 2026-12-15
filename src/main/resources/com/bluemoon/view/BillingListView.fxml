@@ -36,9 +36,9 @@
                 <TableColumn fx:id="colArea" text="Diện tích (m²)" prefWidth="125" styleClass="num"/>
                 <TableColumn fx:id="colMotorbikes" text="Xe máy" prefWidth="75" styleClass="num"/>
                 <TableColumn fx:id="colCars" text="Ô tô" prefWidth="70" styleClass="num"/>
-                <TableColumn fx:id="colManagementFee" text="Tiền quản lý" prefWidth="125" styleClass="num"/>
-                <TableColumn fx:id="colServiceFee" text="Tiền dịch vụ" prefWidth="125" styleClass="num"/>
-                <TableColumn fx:id="colTotal" text="Tổng phải nộp" prefWidth="135" styleClass="num"/>
+                <TableColumn fx:id="colManagementFee" text="Tiền quản lý" prefWidth="135" styleClass="num"/>
+                <TableColumn fx:id="colServiceFee" text="Tiền dịch vụ" prefWidth="135" styleClass="num"/>
+                <TableColumn fx:id="colTotal" text="Tổng phải nộp" prefWidth="145" styleClass="num"/>
                 <TableColumn fx:id="colStatus" text="Trạng thái" prefWidth="105" styleClass="text-col"/>
             </columns>
         </TableView>
@@ -47,9 +47,9 @@
     <bottom>
         <HBox spacing="24" alignment="CENTER_RIGHT" styleClass="form">
             <Label fx:id="countLabel" text="Số căn hộ: 0"/>
-            <Label fx:id="managementSumLabel" text="Tiền quản lý: 0 đ"/>
-            <Label fx:id="serviceSumLabel" text="Tiền dịch vụ: 0 đ"/>
-            <Label fx:id="totalSumLabel" text="Tổng phải thu: 0 đ" styleClass="subtitle"/>
+            <Label fx:id="managementSumLabel" text="Tiền quản lý: 0 VNĐ"/>
+            <Label fx:id="serviceSumLabel" text="Tiền dịch vụ: 0 VNĐ"/>
+            <Label fx:id="totalSumLabel" text="Tổng phải thu: 0 VNĐ" styleClass="subtitle"/>
         </HBox>
     </bottom>
 </BorderPane>

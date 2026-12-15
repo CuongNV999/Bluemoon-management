@@ -5,6 +5,7 @@ import com.bluemoon.dao.BillDAO.BillRow;
 import com.bluemoon.dao.FeeDAO;
 import com.bluemoon.model.FeePeriod;
 import com.bluemoon.service.FeeCalculationService;
+import com.bluemoon.util.CurrencyUtils;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -14,8 +15,6 @@ import javafx.scene.control.*;
 
 import java.math.BigDecimal;
 import java.sql.SQLException;
-import java.text.NumberFormat;
-import java.util.Locale;
 import java.util.function.Function;
 
 public class BillingListController {
@@ -31,20 +30,25 @@ public class BillingListController {
     private final FeeCalculationService service = new FeeCalculationService();
     private final ObservableList<BillRow> rows = FXCollections.observableArrayList();
     private final FilteredList<BillRow> filtered = new FilteredList<>(rows);
-    private final NumberFormat number = NumberFormat.getNumberInstance(Locale.forLanguageTag("vi-VN"));
 
     @FXML
     private void initialize() {
         bind(colApartment, BillRow::roomNumber);
         bind(colOwner, r -> r.ownerName() == null ? "" : r.ownerName());
-        bind(colArea, r -> number.format(r.area()));
+        bind(colArea, r -> CurrencyUtils.formatNumber(r.area()));
         bind(colMotorbikes, r -> String.valueOf(r.motorbikes()));
         bind(colCars, r -> String.valueOf(r.cars()));
-        bind(colManagementFee, r -> number.format(r.managementFee()));
-        bind(colServiceFee, r -> number.format(r.serviceFee()));
-        bind(colTotal, r -> number.format(r.total()));
+        bind(colManagementFee, r -> CurrencyUtils.formatVnd(r.managementFee()));
+        bind(colServiceFee, r -> CurrencyUtils.formatVnd(r.serviceFee()));
+        bind(colTotal, r -> CurrencyUtils.formatVnd(r.total()));
         bind(colStatus, BillRow::status);
         billingTable.setItems(filtered);
+        periodBox.setConverter(new javafx.util.StringConverter<>() {
+            @Override public String toString(FeePeriod item) {
+                return item == null ? "Chọn đợt thu phí" : FeePeriod.shortName(item.getName());
+            }
+            @Override public FeePeriod fromString(String s) { return null; }
+        });
         periodBox.setOnAction(e -> load());
         try {
             periodBox.getItems().setAll(feeDAO.findAllPeriods());
@@ -70,13 +74,13 @@ public class BillingListController {
 
     private void updateSummary() {
         countLabel.setText("Số căn hộ: " + filtered.size());
-        managementSumLabel.setText("Tiền quản lý: " + sum(BillRow::managementFee) + " đ");
-        serviceSumLabel.setText("Tiền dịch vụ: " + sum(BillRow::serviceFee) + " đ");
-        totalSumLabel.setText("Tổng phải thu: " + sum(BillRow::total) + " đ");
+        managementSumLabel.setText("Tiền quản lý: " + sum(BillRow::managementFee));
+        serviceSumLabel.setText("Tiền dịch vụ: " + sum(BillRow::serviceFee));
+        totalSumLabel.setText("Tổng phải thu: " + sum(BillRow::total));
     }
 
     private String sum(Function<BillRow, BigDecimal> value) {
-        return number.format(filtered.stream().map(value).reduce(BigDecimal.ZERO, BigDecimal::add));
+        return CurrencyUtils.formatVnd(filtered.stream().map(value).reduce(BigDecimal.ZERO, BigDecimal::add));
     }
 
     @FXML

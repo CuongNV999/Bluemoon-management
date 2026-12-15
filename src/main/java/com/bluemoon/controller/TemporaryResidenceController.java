@@ -7,6 +7,7 @@ import com.bluemoon.util.AlertUtils;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.collections.transformation.FilteredList;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
@@ -21,9 +22,11 @@ import javafx.stage.Stage;
 import javafx.util.StringConverter;
 
 import java.sql.SQLException;
+import java.text.Normalizer;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 
 /**
@@ -34,6 +37,7 @@ public class TemporaryResidenceController {
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final String ALL_TYPE = "Tất cả";
 
+    @FXML private TextField txtResidentSearch;
     @FXML private ComboBox<Resident> cbResident;
     @FXML private Label lblHouseholdInfo;
     @FXML private ComboBox<String> cbChangeType;
@@ -60,6 +64,8 @@ public class TemporaryResidenceController {
     @FXML private TableColumn<DemographicChange, String> colReason;
 
     private ResidentService residentService;
+    private final ObservableList<Resident> allResidents = FXCollections.observableArrayList();
+    private final FilteredList<Resident> filteredResidents = new FilteredList<>(allResidents, r -> true);
     private final ObservableList<DemographicChange> changeHistory = FXCollections.observableArrayList();
     private boolean dataChanged;
 
@@ -116,6 +122,7 @@ public class TemporaryResidenceController {
     }
 
     private void configureForm() {
+        cbResident.setItems(filteredResidents);
         cbResident.setConverter(new StringConverter<>() {
             @Override
             public String toString(Resident resident) {
@@ -131,6 +138,10 @@ public class TemporaryResidenceController {
                 return null;
             }
         });
+
+        if (txtResidentSearch != null) {
+            txtResidentSearch.textProperty().addListener((obs, oldVal, keyword) -> applyResidentFilter(keyword));
+        }
 
         cbResident.valueProperty().addListener((obs, oldVal, selected) -> updateHouseholdInfo(selected));
         cbChangeType.valueProperty().addListener((obs, oldVal, type) -> applyChangeTypeBehavior(type));
@@ -175,12 +186,61 @@ public class TemporaryResidenceController {
     private void loadResidents() {
         try {
             List<Resident> residents = service().getAllResidents();
-            cbResident.setItems(FXCollections.observableArrayList(residents));
+            allResidents.setAll(residents);
+            if (txtResidentSearch != null) {
+                applyResidentFilter(txtResidentSearch.getText());
+            }
         } catch (SQLException | RuntimeException e) {
             if (lblFormNote != null) {
                 lblFormNote.setText("Không thể tải danh sách cư dân: " + e.getMessage());
             }
         }
+    }
+
+    private void applyResidentFilter(String keyword) {
+        String normalizedQuery = normalizeSearch(keyword);
+        Resident previous = cbResident.getValue();
+        filteredResidents.setPredicate(resident -> normalizedQuery.isEmpty() || matchesResident(resident, normalizedQuery));
+
+        if (previous != null && !filteredResidents.contains(previous)) {
+            cbResident.setValue(null);
+        }
+        if (normalizedQuery.isEmpty()) {
+            cbResident.setPromptText("Chọn cư dân...");
+        } else if (filteredResidents.isEmpty()) {
+            cbResident.setPromptText("Không tìm thấy cư dân khớp");
+        } else {
+            cbResident.setPromptText("Chọn cư dân (" + filteredResidents.size() + " kết quả)...");
+        }
+        if (txtResidentSearch != null && txtResidentSearch.isFocused()
+                && cbResident.getScene() != null && cbResident.getScene().getWindow() != null
+                && cbResident.getScene().getWindow().isShowing() && !filteredResidents.isEmpty()) {
+            cbResident.show();
+        }
+    }
+
+    private static boolean matchesResident(Resident resident, String normalizedQuery) {
+        return containsNormalized(resident.getFullName(), normalizedQuery)
+                || containsNormalized(resident.getIdCard(), normalizedQuery)
+                || containsNormalized(resident.getRoomNumber(), normalizedQuery)
+                || containsNormalized(resident.getPhone(), normalizedQuery)
+                || containsNormalized(resident.getHouseholdCode(), normalizedQuery)
+                || containsNormalized(resident.getStatus(), normalizedQuery);
+    }
+
+    private static boolean containsNormalized(String candidate, String normalizedQuery) {
+        return candidate != null && normalizeSearch(candidate).contains(normalizedQuery);
+    }
+
+    private static String normalizeSearch(String text) {
+        if (text == null) {
+            return "";
+        }
+        String decomposed = Normalizer.normalize(text.trim(), Normalizer.Form.NFD);
+        return decomposed.replaceAll("\\p{M}+", "")
+                .replace('đ', 'd')
+                .replace('Đ', 'D')
+                .toLowerCase(Locale.ROOT);
     }
 
     private void loadHistory() {
@@ -200,7 +260,10 @@ public class TemporaryResidenceController {
         if (resident == null || cbResident == null) {
             return;
         }
-        cbResident.getItems().stream()
+        if (txtResidentSearch != null) {
+            txtResidentSearch.clear();
+        }
+        allResidents.stream()
                 .filter(r -> r.getResidentId() == resident.getResidentId())
                 .findFirst()
                 .ifPresent(cbResident::setValue);

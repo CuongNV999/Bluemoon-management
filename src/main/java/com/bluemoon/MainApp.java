@@ -87,9 +87,9 @@ public final class MainApp {
                 dashboardController.initSession(user, this::showLoginView);
 
                 primaryStage.setTitle("Blue Moon Management — Hệ thống Quản lý Chung cư");
-                primaryStage.setMinWidth(1120);
-                primaryStage.setMinHeight(700);
-                primaryStage.setScene(new Scene(root, 1340, 820));
+                primaryStage.setMinWidth(1160);
+                primaryStage.setMinHeight(720);
+                primaryStage.setScene(new Scene(root, 1360, 820));
                 primaryStage.centerOnScreen();
             } catch (IOException | RuntimeException e) {
                 AlertUtils.showError("Lỗi tải Dashboard", "Không thể mở màn hình chính: " + e.getMessage());

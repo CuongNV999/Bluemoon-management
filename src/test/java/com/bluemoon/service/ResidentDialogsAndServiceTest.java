@@ -141,9 +141,22 @@ class ResidentDialogsAndServiceTest {
                 root.layout();
 
                 TemporaryResidenceController controller = loader.getController();
+                TextField txtResidentSearch = (TextField) scene.lookup("#txtResidentSearch");
+                assertNotNull(txtResidentSearch);
+                ComboBox<Resident> cbResident = (ComboBox<Resident>) scene.lookup("#cbResident");
+                int totalResidents = cbResident.getItems().size();
+                assertTrue(totalResidents >= 5);
+
+                txtResidentSearch.setText("P402");
+                assertFalse(cbResident.getItems().isEmpty());
+                assertTrue(cbResident.getItems().size() < totalResidents);
+                assertTrue(cbResident.getItems().stream().allMatch(r -> "P402".equals(r.getRoomNumber())));
+
+                txtResidentSearch.setText("khai");
+                assertTrue(cbResident.getItems().stream().anyMatch(r -> r.getResidentId() == 37));
+
                 controller.setInitialResident(sample);
 
-                ComboBox<Resident> cbResident = (ComboBox<Resident>) scene.lookup("#cbResident");
                 assertNotNull(cbResident.getValue());
                 assertEquals(37, cbResident.getValue().getResidentId());
 

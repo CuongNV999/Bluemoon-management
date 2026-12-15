@@ -1,10 +1,12 @@
 package com.bluemoon.controller;
 
 import com.bluemoon.dao.PaymentDAO;
+import com.bluemoon.model.FeePeriod;
 import com.bluemoon.model.PaymentReceipt;
 import com.bluemoon.service.PaymentService;
-import com.bluemoon.util.PaymentPdfExporter;
 import com.bluemoon.util.AlertUtils;
+import com.bluemoon.util.CurrencyUtils;
+import com.bluemoon.util.PaymentPdfExporter;
 import javafx.application.Platform;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
@@ -123,7 +125,9 @@ public class PaymentController {
         configureTables();
         configureInputs();
         periodCombo.setConverter(new javafx.util.StringConverter<PaymentDAO.FeePeriodOption>() {
-            public String toString(PaymentDAO.FeePeriodOption item) { return item == null ? "Tất cả kỳ" : item.name(); }
+            public String toString(PaymentDAO.FeePeriodOption item) {
+                return item == null ? "Tất cả kỳ" : FeePeriod.shortName(item.name());
+            }
             public PaymentDAO.FeePeriodOption fromString(String text) { return null; }
         });
         collectorCombo.setConverter(new javafx.util.StringConverter<PaymentDAO.Collector>() {
@@ -148,7 +152,7 @@ public class PaymentController {
 
     private void configureTables() {
         roomColumn.setCellValueFactory(cell -> new ReadOnlyObjectWrapper<>(cell.getValue().roomNumber()));
-        periodColumn.setCellValueFactory(cell -> new ReadOnlyObjectWrapper<>(cell.getValue().periodName()));
+        periodColumn.setCellValueFactory(cell -> new ReadOnlyObjectWrapper<>(FeePeriod.shortName(cell.getValue().periodName())));
         dueDateColumn.setCellValueFactory(cell -> new ReadOnlyObjectWrapper<>(cell.getValue().dueDate()));
         totalColumn.setCellValueFactory(cell -> new ReadOnlyObjectWrapper<>(cell.getValue().totalAmount()));
         paidColumn.setCellValueFactory(cell -> new ReadOnlyObjectWrapper<>(cell.getValue().paidAmount()));
@@ -162,6 +166,13 @@ public class PaymentController {
         receiptAmountColumn.setCellValueFactory(cell -> new ReadOnlyObjectWrapper<>(cell.getValue().amountPaid()));
         receiptMethodColumn.setCellValueFactory(cell -> new ReadOnlyObjectWrapper<>(cell.getValue().paymentMethod()));
         receiptAmountColumn.setStyle("-fx-alignment: CENTER-RIGHT;");
+        receiptAmountColumn.setCellFactory(col -> new TableCell<>() {
+            @Override protected void updateItem(BigDecimal item, boolean empty) {
+                super.updateItem(item, empty);
+                setText(empty || item == null ? "" : formatMoney(item));
+                setStyle("-fx-alignment: CENTER-RIGHT;");
+            }
+        });
         receiptTable.getSelectionModel().selectedItemProperty().addListener((obs, old, next) -> selectedReceipt = next);
     }
 
@@ -497,7 +508,7 @@ public class PaymentController {
     }
 
     private static String formatMoney(BigDecimal value) {
-        return value == null ? "0.00" : value.setScale(2, RoundingMode.HALF_UP).toPlainString();
+        return CurrencyUtils.formatVnd(value);
     }
 
     private interface ThrowingWork { void run() throws SQLException; }
@@ -631,7 +642,7 @@ public class PaymentController {
             });
             granularityCombo.getSelectionModel().select(com.bluemoon.service.StatisticService.Granularity.MONTH);
             debtRoomColumn.setCellValueFactory(cell -> new ReadOnlyObjectWrapper<>(cell.getValue().roomNumber()));
-            debtPeriodColumn.setCellValueFactory(cell -> new ReadOnlyObjectWrapper<>(cell.getValue().periodName()));
+            debtPeriodColumn.setCellValueFactory(cell -> new ReadOnlyObjectWrapper<>(FeePeriod.shortName(cell.getValue().periodName())));
             debtAmountColumn.setCellValueFactory(cell -> new ReadOnlyObjectWrapper<>(cell.getValue().debtAmount()));
             debtAmountColumn.setCellFactory(col -> new TableCell<>() {
                 @Override protected void updateItem(BigDecimal item, boolean empty) {

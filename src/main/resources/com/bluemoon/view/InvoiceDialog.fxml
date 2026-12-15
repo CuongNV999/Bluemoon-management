@@ -24,7 +24,7 @@
         <Label text="Ngày:" GridPane.rowIndex="4" GridPane.columnIndex="0"/>
         <Label fx:id="dateLabel" text="—" GridPane.rowIndex="4" GridPane.columnIndex="1" styleClass="receipt-value"/>
         <Label text="Số tiền ghi nhận:" GridPane.rowIndex="5" GridPane.columnIndex="0"/>
-        <Label fx:id="totalLabel" text="0.00" GridPane.rowIndex="5" GridPane.columnIndex="1" styleClass="receipt-value amount-emphasis"/>
+        <Label fx:id="totalLabel" text="0 VNĐ" GridPane.rowIndex="5" GridPane.columnIndex="1" styleClass="receipt-value amount-emphasis"/>
     </GridPane>
     <Label text="Ghi chú" styleClass="section-title"/>
     <TextArea fx:id="notesLabel" editable="false" wrapText="true" prefRowCount="3"/>
