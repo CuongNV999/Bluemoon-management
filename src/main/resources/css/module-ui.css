@@ -40,6 +40,49 @@
     -fx-text-fill: #1e293b;
 }
 
+/* Sửa lỗi viền kép (border lồng border) ở DatePicker và ComboBox editable do style.css áp border lên cả .text-field con */
+.date-picker,
+.combo-box-base {
+    -fx-padding: 0;
+    -fx-background-color: #ffffff;
+    -fx-background-radius: 6;
+    -fx-border-color: #cbd5e1;
+    -fx-border-radius: 6;
+}
+
+.date-picker > .text-field,
+.combo-box-base > .text-field {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-border-width: 0;
+    -fx-background-radius: 6 0 0 6;
+    -fx-padding: 6 8 6 10;
+}
+
+.date-picker > .arrow-button,
+.combo-box-base > .arrow-button {
+    -fx-background-color: transparent;
+    -fx-background-radius: 0 6 6 0;
+    -fx-padding: 6 10 6 8;
+    -fx-cursor: hand;
+}
+
+.combo-box > .list-cell {
+    -fx-padding: 6 4 6 10;
+}
+
+.text-area {
+    -fx-background-color: #ffffff;
+    -fx-background-radius: 6;
+    -fx-border-color: #cbd5e1;
+    -fx-border-radius: 6;
+}
+
+.text-area .content {
+    -fx-background-color: #ffffff;
+    -fx-background-radius: 6;
+}
+
 /* Sửa nền header của TableView để đồng bộ chữ trắng trên nền Navy #1e3a8a */
 .table-view {
     -fx-background-color: #ffffff;

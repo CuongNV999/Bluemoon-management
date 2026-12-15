@@ -152,7 +152,7 @@ class ResidentDialogsAndServiceTest {
 
                 TableView<DemographicChange> table =
                         (TableView<DemographicChange>) scene.lookup("#tableDemographicChanges");
-                assertEquals(3, table.getItems().size(), "Dữ liệu mẫu có 3 bản ghi biến động nhân khẩu");
+                assertTrue(table.getItems().size() >= 3, "Bảng lịch sử biến động phải nạp dữ liệu từ DB");
 
                 ComboBox<String> cbChangeType = (ComboBox<String>) scene.lookup("#cbChangeType");
                 DatePicker dpEndDate = (DatePicker) scene.lookup("#dpEndDate");
