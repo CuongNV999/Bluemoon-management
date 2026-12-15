@@ -141,8 +141,18 @@ class ResidentDialogsAndServiceTest {
                 root.layout();
 
                 TemporaryResidenceController controller = loader.getController();
+                javafx.scene.control.Button btnResidentFilterToggle =
+                        (javafx.scene.control.Button) scene.lookup("#btnResidentFilterToggle");
+                javafx.scene.Node residentFilterPopover = scene.lookup("#residentFilterPopover");
                 TextField txtResidentSearch = (TextField) scene.lookup("#txtResidentSearch");
+                assertNotNull(btnResidentFilterToggle);
+                assertNotNull(residentFilterPopover);
                 assertNotNull(txtResidentSearch);
+                assertFalse(residentFilterPopover.isVisible());
+
+                btnResidentFilterToggle.fire();
+                assertTrue(residentFilterPopover.isVisible());
+
                 ComboBox<Resident> cbResident = (ComboBox<Resident>) scene.lookup("#cbResident");
                 int totalResidents = cbResident.getItems().size();
                 assertTrue(totalResidents >= 5);
@@ -151,6 +161,7 @@ class ResidentDialogsAndServiceTest {
                 assertFalse(cbResident.getItems().isEmpty());
                 assertTrue(cbResident.getItems().size() < totalResidents);
                 assertTrue(cbResident.getItems().stream().allMatch(r -> "P402".equals(r.getRoomNumber())));
+                assertEquals("Lọc (1)", btnResidentFilterToggle.getText());
 
                 txtResidentSearch.setText("khai");
                 assertTrue(cbResident.getItems().stream().anyMatch(r -> r.getResidentId() == 37));

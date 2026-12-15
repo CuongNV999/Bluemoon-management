@@ -6,7 +6,9 @@ import com.bluemoon.model.PaymentReceipt;
 import com.bluemoon.service.PaymentService;
 import com.bluemoon.util.AlertUtils;
 import com.bluemoon.util.CurrencyUtils;
+import com.bluemoon.util.FilterPopoverUtils;
 import com.bluemoon.util.PaymentPdfExporter;
+import com.bluemoon.util.TableColumnUtils;
 import javafx.application.Platform;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
@@ -22,6 +24,7 @@ import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
@@ -48,6 +51,9 @@ public class PaymentController {
     });
 
     @FXML private TextField keywordField;
+    @FXML private Button btnFilterToggle;
+    @FXML private Pane filterBackdrop;
+    @FXML private VBox filterPopover;
     @FXML private ComboBox<PaymentDAO.FeePeriodOption> periodCombo;
     @FXML private CheckBox debtOnlyCheckBox;
     @FXML private Button searchButton;
@@ -122,6 +128,7 @@ public class PaymentController {
     @FXML
     private void initialize() {
         initialized = true;
+        FilterPopoverUtils.configurePopover(btnFilterToggle, filterBackdrop, filterPopover);
         configureTables();
         configureInputs();
         periodCombo.setConverter(new javafx.util.StringConverter<PaymentDAO.FeePeriodOption>() {
@@ -130,6 +137,10 @@ public class PaymentController {
             }
             public PaymentDAO.FeePeriodOption fromString(String text) { return null; }
         });
+        periodCombo.valueProperty().addListener((obs, old, next) -> updateFilterBadge());
+        if (debtOnlyCheckBox != null) {
+            debtOnlyCheckBox.selectedProperty().addListener((obs, old, next) -> updateFilterBadge());
+        }
         collectorCombo.setConverter(new javafx.util.StringConverter<PaymentDAO.Collector>() {
             public String toString(PaymentDAO.Collector item) { return item == null ? "Chọn người thu" : item.fullName(); }
             public PaymentDAO.Collector fromString(String text) { return null; }
@@ -174,6 +185,8 @@ public class PaymentController {
             }
         });
         receiptTable.getSelectionModel().selectedItemProperty().addListener((obs, old, next) -> selectedReceipt = next);
+        TableColumnUtils.enableAutoFit(billTable);
+        TableColumnUtils.enableAutoFit(receiptTable);
     }
 
     @SafeVarargs
@@ -232,6 +245,38 @@ public class PaymentController {
                 statusLabel.setText("Đã tải " + bills.size() + " hóa đơn.");
             });
         });
+    }
+
+    @FXML
+    private void toggleFilterPopover() {
+        FilterPopoverUtils.togglePopover(filterBackdrop, filterPopover);
+    }
+
+    @FXML
+    private void closeFilterPopover() {
+        FilterPopoverUtils.hidePopover(filterBackdrop, filterPopover);
+    }
+
+    @FXML
+    private void resetFilterOptions() {
+        if (periodCombo != null) periodCombo.setValue(null);
+        if (debtOnlyCheckBox != null) debtOnlyCheckBox.setSelected(false);
+        updateFilterBadge();
+        searchBills();
+        closeFilterPopover();
+    }
+
+    @FXML
+    private void applyFilterAndClose() {
+        searchBills();
+        closeFilterPopover();
+    }
+
+    private void updateFilterBadge() {
+        int active = 0;
+        if (periodCombo != null && periodCombo.getValue() != null) active++;
+        if (debtOnlyCheckBox != null && debtOnlyCheckBox.isSelected()) active++;
+        FilterPopoverUtils.updateFilterBadge(btnFilterToggle, active);
     }
 
     @FXML
@@ -606,6 +651,7 @@ public class PaymentController {
         @FXML private Label debtCard;
         @FXML private Label completionCard;
         @FXML private Label statusLabel;
+        @FXML private Label statusChartScopeLabel;
         @FXML private javafx.scene.chart.BarChart<String, Number> revenueChart;
         @FXML private javafx.scene.chart.PieChart statusChart;
         @FXML private TableView<PaymentDAO.BillSummary> debtTable;
@@ -641,6 +687,7 @@ public class PaymentController {
                 public com.bluemoon.service.StatisticService.Granularity fromString(String text) { return null; }
             });
             granularityCombo.getSelectionModel().select(com.bluemoon.service.StatisticService.Granularity.MONTH);
+            granularityCombo.setOnAction(event -> refresh());
             debtRoomColumn.setCellValueFactory(cell -> new ReadOnlyObjectWrapper<>(cell.getValue().roomNumber()));
             debtPeriodColumn.setCellValueFactory(cell -> new ReadOnlyObjectWrapper<>(FeePeriod.shortName(cell.getValue().periodName())));
             debtAmountColumn.setCellValueFactory(cell -> new ReadOnlyObjectWrapper<>(cell.getValue().debtAmount()));
@@ -649,6 +696,7 @@ public class PaymentController {
                     super.updateItem(item, empty); setText(empty || item == null ? "" : formatMoney(item)); setStyle("-fx-alignment: CENTER-RIGHT;");
                 }
             });
+            TableColumnUtils.enableAutoFit(debtTable);
             if (Boolean.parseBoolean(System.getProperty("bluemoon.module5.autoload", "true"))) refresh();
             else statusLabel.setText("Đã tắt tự tải (chế độ kiểm thử/bản demo). Chọn khoảng thời gian và bấm Cập nhật.");
         }
@@ -676,8 +724,10 @@ public class PaymentController {
             IO_EXECUTOR.submit(() -> {
                 try {
                     List<com.bluemoon.service.StatisticService.RevenuePoint> revenue = service().revenue(from, to, granularity);
-                    List<PaymentDAO.BillSummary> debts = service().debts(null, null);
-                    List<PaymentDAO.BillSummary> allBills = paymentService().listBills(null, null, false);
+                    List<PaymentDAO.BillSummary> allBills = service().billsInRange(from, to, granularity);
+                    List<PaymentDAO.BillSummary> debts = allBills.stream()
+                            .filter(b -> b.debtAmount() != null && b.debtAmount().signum() > 0)
+                            .toList();
                     Platform.runLater(() -> render(revenue, debts, allBills));
                 } catch (SQLException | IllegalArgumentException | IllegalStateException exception) {
                     Platform.runLater(() -> { statusLabel.setText("Không có dữ liệu thống kê: " + safeMessage(exception)); AlertUtils.showError("Thống kê thất bại", actionableMessage(exception)); });
@@ -703,18 +753,54 @@ public class PaymentController {
             completionCard.setText(completion.toPlainString() + "%");
 
             revenueChart.getData().clear();
+            if (revenueChart.getXAxis() instanceof javafx.scene.chart.CategoryAxis xAxis) {
+                xAxis.getCategories().clear();
+            }
             javafx.scene.chart.XYChart.Series<String, Number> series = new javafx.scene.chart.XYChart.Series<>();
             series.setName("Đã thu");
-            for (com.bluemoon.service.StatisticService.RevenuePoint point : revenue) series.getData().add(new javafx.scene.chart.XYChart.Data<>(point.period(), point.amount() == null ? BigDecimal.ZERO : point.amount()));
+            for (com.bluemoon.service.StatisticService.RevenuePoint point : revenue) {
+                series.getData().add(new javafx.scene.chart.XYChart.Data<>(point.period(), point.amount() == null ? BigDecimal.ZERO : point.amount()));
+            }
             revenueChart.getData().add(series);
+            for (javafx.scene.chart.XYChart.Data<String, Number> bar : series.getData()) {
+                BigDecimal val = bar.getYValue() == null ? BigDecimal.ZERO : new BigDecimal(bar.getYValue().toString());
+                if (bar.getNode() != null) {
+                    Tooltip.install(bar.getNode(), new Tooltip(bar.getXValue() + ": " + formatMoney(val)));
+                }
+            }
 
             long paidCount = allBills.stream().filter(b -> "Đã nộp".equalsIgnoreCase(b.paymentStatus())).count();
             long partialCount = allBills.stream().filter(b -> "Còn nợ".equalsIgnoreCase(b.paymentStatus()) && money(b.paidAmount()).signum() > 0).count();
             long unpaidCount = allBills.stream().filter(b -> "Chưa nộp".equalsIgnoreCase(b.paymentStatus())
                     || ("Còn nợ".equalsIgnoreCase(b.paymentStatus()) && money(b.paidAmount()).signum() == 0)).count();
-            statusChart.setData(FXCollections.observableArrayList(new javafx.scene.chart.PieChart.Data("Đã nộp (" + paidCount + ")", paidCount), new javafx.scene.chart.PieChart.Data("Nộp một phần (" + partialCount + ")", partialCount), new javafx.scene.chart.PieChart.Data("Chưa nộp (" + unpaidCount + ")", unpaidCount)));
+            long totalCount = paidCount + partialCount + unpaidCount;
+            statusChart.setLabelsVisible(false);
+            statusChart.getData().setAll(
+                    pieSlice("Đã nộp", paidCount, totalCount),
+                    pieSlice("Nộp một phần", partialCount, totalCount),
+                    pieSlice("Chưa nộp", unpaidCount, totalCount));
+            Platform.runLater(() -> {
+                for (javafx.scene.chart.PieChart.Data slice : statusChart.getData()) {
+                    if (slice.getNode() != null) {
+                        Tooltip.install(slice.getNode(), new Tooltip(slice.getName()));
+                    }
+                }
+            });
             debtTable.setItems(FXCollections.observableArrayList(debts));
-            statusLabel.setText("Đã cập nhật từ " + lastFrom + " đến " + lastTo + ". Tỷ lệ hoàn thành dùng tổng hóa đơn; doanh thu là tiền thu trong kỳ.");
+            String scope = (lastFrom != null && lastTo != null && lastGranularity != null)
+                    ? com.bluemoon.service.StatisticService.rangeSummary(lastFrom, lastTo, lastGranularity)
+                    : "tất cả các kỳ";
+            if (statusChartScopeLabel != null) {
+                statusChartScopeLabel.setText("Phạm vi hóa đơn: " + scope + " (" + allBills.size() + " hóa đơn)");
+            }
+            statusLabel.setText("Đã cập nhật (" + scope + "). Doanh thu, tỷ trọng, tỷ lệ hoàn thành và công nợ đồng bộ theo khoảng kỳ đã chọn.");
+        }
+
+        private javafx.scene.chart.PieChart.Data pieSlice(String label, long count, long totalCount) {
+            String percent = totalCount > 0
+                    ? BigDecimal.valueOf(count * 100.0 / totalCount).setScale(1, RoundingMode.HALF_UP).toPlainString()
+                    : "0.0";
+            return new javafx.scene.chart.PieChart.Data(label + ": " + count + " (" + percent + "%)", count);
         }
 
         @FXML private void exportExcel() {

@@ -69,4 +69,30 @@ class StatisticServiceTest {
     @Test void exportToDirectoryReportsIOException() {
         assertThrows(java.io.IOException.class, () -> new StatisticService(new FakeDAO()).exportExcel(temporary, LocalDate.of(2026,1,1), LocalDate.of(2026,3,31), StatisticService.Granularity.MONTH));
     }
+
+    @Test void billsAndDebtsFilterSynchronizeWithBucketWindow() throws Exception {
+        PaymentDAO multiPeriodDao = new PaymentDAO(() -> { throw new SQLException("Unit test không dùng DB"); }) {
+            @Override public List<BillSummary> listBills(String keyword, Integer periodId, boolean debtOnly) {
+                return List.of(
+                        new BillSummary(1, "P101", "Tháng 09/2026", LocalDate.of(2026, 9, 25),
+                                new BigDecimal("1000"), new BigDecimal("1000"), BigDecimal.ZERO, "Đã nộp"),
+                        new BillSummary(2, "P102", "Tháng 10/2026", LocalDate.of(2026, 10, 25),
+                                new BigDecimal("2000"), new BigDecimal("500"), new BigDecimal("1500"), "Còn nợ"),
+                        new BillSummary(3, "P103", "Tháng 12/2026", LocalDate.of(2026, 12, 25),
+                                new BigDecimal("3000"), BigDecimal.ZERO, new BigDecimal("3000"), "Chưa nộp"));
+            }
+        };
+        StatisticService svc = new StatisticService(multiPeriodDao);
+        // Theo tháng 10/2026: chỉ lấy hóa đơn tháng 10
+        assertEquals(List.of(2), svc.billsInRange(LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 31), StatisticService.Granularity.MONTH)
+                .stream().map(PaymentDAO.BillSummary::billId).toList());
+        // Theo quý với ngày 10/2026 -> cả Quý 4/2026 (tháng 10 + tháng 12)
+        assertEquals(List.of(2, 3), svc.billsInRange(LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 31), StatisticService.Granularity.QUARTER)
+                .stream().map(PaymentDAO.BillSummary::billId).toList());
+        assertEquals(List.of(2, 3), svc.debtsInRange(LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 31), StatisticService.Granularity.QUARTER)
+                .stream().map(PaymentDAO.BillSummary::billId).toList());
+        // Theo năm 2026: lấy cả 3 hóa đơn (9, 10, 12) và 2 công nợ
+        assertEquals(3, svc.billsInRange(LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 15), StatisticService.Granularity.YEAR).size());
+        assertEquals("2026-Q3 → 2026-Q4", StatisticService.rangeSummary(LocalDate.of(2026, 9, 1), LocalDate.of(2026, 10, 31), StatisticService.Granularity.QUARTER));
+    }
 }

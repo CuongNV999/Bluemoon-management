@@ -23,16 +23,17 @@
                 <padding><Insets top="10" right="14" bottom="10" left="14"/></padding>
                 <Label text="Tìm căn hộ"/>
                 <TextField fx:id="keywordField" promptText="Số phòng / từ khóa" HBox.hgrow="ALWAYS" maxWidth="1.7976931348623157E308"/>
-                <Label text="Kỳ phí"/>
-                <ComboBox fx:id="periodCombo" promptText="Tất cả kỳ" prefWidth="170"/>
-                <CheckBox fx:id="debtOnlyCheckBox" text="Chỉ còn nợ"/>
-                <Button fx:id="searchButton" text="Lọc" onAction="#searchBills"/>
-                <Button text="Làm mới" onAction="#refreshData" styleClass="button-secondary"/>
+                <Button fx:id="btnFilterToggle" text="Bộ lọc" onAction="#toggleFilterPopover" styleClass="filter-funnel-button" minWidth="-Infinity"/>
+                <Button fx:id="searchButton" text="Lọc" onAction="#searchBills" minWidth="-Infinity"/>
+                <Button text="Làm mới" onAction="#refreshData" styleClass="button-secondary" minWidth="-Infinity"/>
             </HBox>
 
-            <Label fx:id="statusLabel" text="Sẵn sàng" styleClass="status-label" wrapText="true"/>
+            <StackPane VBox.vgrow="ALWAYS">
+                <children>
+                    <VBox spacing="8">
+                        <Label fx:id="statusLabel" text="Sẵn sàng" styleClass="status-label" wrapText="true"/>
 
-            <SplitPane dividerPositions="0.67" VBox.vgrow="ALWAYS" styleClass="payment-split">
+                        <SplitPane dividerPositions="0.67" VBox.vgrow="ALWAYS" styleClass="payment-split">
                 <items>
                     <SplitPane orientation="VERTICAL" dividerPositions="0.60" styleClass="payment-left-split">
                         <items>
@@ -124,6 +125,30 @@
                     </VBox>
                 </items>
             </SplitPane>
+                    </VBox>
+
+                    <Pane fx:id="filterBackdrop" styleClass="filter-backdrop" visible="false" managed="false"/>
+
+                    <VBox fx:id="filterPopover" spacing="12" maxWidth="350" maxHeight="-Infinity"
+                          visible="false" managed="false" styleClass="filter-popover" StackPane.alignment="TOP_RIGHT">
+                        <StackPane.margin><Insets top="2" right="0"/></StackPane.margin>
+                        <HBox alignment="CENTER_LEFT" spacing="8">
+                            <Label text="Lọc hóa đơn" styleClass="section-title"/>
+                            <Region HBox.hgrow="ALWAYS"/>
+                            <Button text="Đặt lại" onAction="#resetFilterOptions" styleClass="button-secondary"/>
+                            <Button text="Đóng" onAction="#closeFilterPopover" styleClass="button-secondary"/>
+                        </HBox>
+                        <VBox spacing="4">
+                            <Label text="Kỳ phí"/>
+                            <ComboBox fx:id="periodCombo" promptText="Tất cả kỳ" maxWidth="1.7976931348623157E308"/>
+                        </VBox>
+                        <CheckBox fx:id="debtOnlyCheckBox" text="Chỉ hiển thị hóa đơn còn nợ"/>
+                        <HBox alignment="CENTER_RIGHT" spacing="8">
+                            <Button text="Áp dụng lọc" onAction="#applyFilterAndClose"/>
+                        </HBox>
+                    </VBox>
+                </children>
+            </StackPane>
         </VBox>
     </center>
 </BorderPane>

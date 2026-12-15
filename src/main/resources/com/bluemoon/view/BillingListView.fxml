@@ -16,10 +16,11 @@
             <HBox spacing="10" alignment="CENTER_LEFT" styleClass="card-panel">
                 <padding><Insets top="10" right="12" bottom="10" left="12"/></padding>
                 <Label text="Đợt thu" styleClass="field-label"/>
-                <ComboBox fx:id="periodBox" prefWidth="230" promptText="Chọn đợt thu phí"/>
-                <TextField fx:id="searchField" promptText="Tìm số căn hộ / chủ hộ" prefWidth="240" HBox.hgrow="ALWAYS"/>
+                <ComboBox fx:id="periodBox" prefWidth="175" promptText="Chọn đợt thu phí"/>
+                <Label fx:id="periodStatusLabel" text="—" style="-fx-font-weight: bold; -fx-text-fill: #1e3a8a;"/>
+                <TextField fx:id="searchField" promptText="Tìm số căn hộ / chủ hộ" prefWidth="200" HBox.hgrow="ALWAYS"/>
                 <Button text="Tìm" onAction="#handleSearch" styleClass="primary"/>
-                <Button text="Lập bảng kê" onAction="#handleGenerate" styleClass="button-navy"/>
+                <Button fx:id="generateButton" text="Lập bảng kê" onAction="#handleGenerate" styleClass="button-navy"/>
                 <Button text="Xuất file" onAction="#handleExport" styleClass="button-secondary"/>
             </HBox>
         </VBox>

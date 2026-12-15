@@ -7,6 +7,7 @@
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.DatePicker?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
 <?import javafx.scene.control.SplitPane?>
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
@@ -16,8 +17,10 @@
 <?import javafx.scene.layout.ColumnConstraints?>
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Pane?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.RowConstraints?>
+<?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
 <BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
@@ -44,91 +47,132 @@
                 <Insets top="14.0" right="18.0" bottom="14.0" left="18.0"/>
             </padding>
             <items>
-                <!-- Form đăng ký biến động -->
-                <VBox spacing="12.0" minWidth="360.0" prefWidth="390.0"
-                      style="-fx-background-color: #ffffff; -fx-border-color: #cbd5e1; -fx-border-radius: 8; -fx-background-radius: 8;">
-                    <padding>
-                        <Insets top="14.0" right="16.0" bottom="14.0" left="16.0"/>
-                    </padding>
+                <!-- Form đăng ký biến động + cửa sổ phễu tìm cư dân -->
+                <StackPane minWidth="350.0" prefWidth="385.0" maxWidth="400.0">
                     <children>
-                        <Label text="Thông tin đăng ký biến động"
-                               style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #1e3a8a;"/>
-
-                        <GridPane hgap="10.0" vgap="10.0">
-                            <columnConstraints>
-                                <ColumnConstraints minWidth="130.0" prefWidth="138.0"/>
-                                <ColumnConstraints hgrow="ALWAYS" minWidth="165.0"/>
-                            </columnConstraints>
-                            <rowConstraints>
-                                <RowConstraints minHeight="74.0"/>
-                                <RowConstraints minHeight="28.0"/>
-                                <RowConstraints minHeight="34.0"/>
-                                <RowConstraints minHeight="34.0"/>
-                                <RowConstraints minHeight="34.0"/>
-                                <RowConstraints minHeight="34.0"/>
-                            </rowConstraints>
+                        <VBox spacing="12.0"
+                              style="-fx-background-color: #ffffff; -fx-border-color: #cbd5e1; -fx-border-radius: 8; -fx-background-radius: 8;">
+                            <padding>
+                                <Insets top="14.0" right="16.0" bottom="14.0" left="16.0"/>
+                            </padding>
                             <children>
-                                <Label text="Cư dân (*):" style="-fx-font-weight: bold;" GridPane.rowIndex="0" GridPane.columnIndex="0" GridPane.valignment="TOP">
-                                    <GridPane.margin><Insets top="8.0"/></GridPane.margin>
-                                </Label>
-                                <VBox spacing="6.0" GridPane.rowIndex="0" GridPane.columnIndex="1">
+                                <Label text="Thông tin đăng ký biến động"
+                                       style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #1e3a8a;"/>
+
+                                <GridPane hgap="10.0" vgap="10.0">
+                                    <columnConstraints>
+                                        <ColumnConstraints minWidth="116.0" prefWidth="122.0"/>
+                                        <ColumnConstraints hgrow="ALWAYS" minWidth="185.0"/>
+                                    </columnConstraints>
+                                    <rowConstraints>
+                                        <RowConstraints minHeight="36.0"/>
+                                        <RowConstraints minHeight="28.0"/>
+                                        <RowConstraints minHeight="34.0"/>
+                                        <RowConstraints minHeight="34.0"/>
+                                        <RowConstraints minHeight="34.0"/>
+                                        <RowConstraints minHeight="34.0"/>
+                                    </rowConstraints>
                                     <children>
-                                        <TextField fx:id="txtResidentSearch" promptText="Tìm tên, CCCD, phòng..."/>
-                                        <ComboBox fx:id="cbResident" promptText="Chọn cư dân..." maxWidth="1.7976931348623157E308"/>
+                                        <Label text="Cư dân (*):" style="-fx-font-weight: bold;" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                                        <HBox spacing="6.0" alignment="CENTER_LEFT" GridPane.rowIndex="0" GridPane.columnIndex="1">
+                                            <children>
+                                                <ComboBox fx:id="cbResident" promptText="Chọn cư dân..." maxWidth="1.7976931348623157E308" HBox.hgrow="ALWAYS"/>
+                                                <Button fx:id="btnResidentFilterToggle" mnemonicParsing="false" onAction="#toggleResidentFilterPopover"
+                                                        text="Lọc" styleClass="filter-funnel-button" minWidth="-Infinity"/>
+                                            </children>
+                                        </HBox>
+
+                                        <Label text="Hộ khẩu / Phòng:" style="-fx-font-weight: bold;" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+                                        <Label fx:id="lblHouseholdInfo" text="—"
+                                               style="-fx-text-fill: #1e3a8a; -fx-font-weight: bold;"
+                                               GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+
+                                        <Label text="Loại đăng ký (*):" style="-fx-font-weight: bold;" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+                                        <ComboBox fx:id="cbChangeType" promptText="Chọn loại biến động" maxWidth="1.7976931348623157E308"
+                                                  GridPane.rowIndex="2" GridPane.columnIndex="1">
+                                            <items>
+                                                <FXCollections fx:factory="observableArrayList">
+                                                    <String fx:value="Tạm trú"/>
+                                                    <String fx:value="Tạm vắng"/>
+                                                    <String fx:value="Khai tử"/>
+                                                </FXCollections>
+                                            </items>
+                                        </ComboBox>
+
+                                        <Label text="Ngày bắt đầu (*):" style="-fx-font-weight: bold;" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+                                        <DatePicker fx:id="dpStartDate" promptText="dd/MM/yyyy" maxWidth="1.7976931348623157E308"
+                                                    GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+
+                                        <Label text="Ngày kết thúc:" style="-fx-font-weight: bold;" GridPane.rowIndex="4" GridPane.columnIndex="0"/>
+                                        <DatePicker fx:id="dpEndDate" promptText="dd/MM/yyyy (để trống nếu khai tử)"
+                                                    maxWidth="1.7976931348623157E308"
+                                                    GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+
+                                        <Label text="Nơi đến / Địa chỉ:" style="-fx-font-weight: bold;" GridPane.rowIndex="5" GridPane.columnIndex="0"/>
+                                        <TextField fx:id="txtDestinationAddress" promptText="Địa chỉ tạm trú hoặc nơi chuyển đến"
+                                                   GridPane.rowIndex="5" GridPane.columnIndex="1"/>
                                     </children>
-                                </VBox>
+                                </GridPane>
 
-                                <Label text="Hộ khẩu / Phòng:" style="-fx-font-weight: bold;" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
-                                <Label fx:id="lblHouseholdInfo" text="—"
-                                       style="-fx-text-fill: #1e3a8a; -fx-font-weight: bold;"
-                                       GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+                                <Label text="Lý do (*):" style="-fx-font-weight: bold;"/>
+                                <TextArea fx:id="txtReason" promptText="Nhập lý do đăng ký tạm trú, tạm vắng hoặc khai tử..."
+                                          prefRowCount="4" wrapText="true" VBox.vgrow="ALWAYS"/>
 
-                                <Label text="Loại đăng ký (*):" style="-fx-font-weight: bold;" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
-                                <ComboBox fx:id="cbChangeType" promptText="Chọn loại biến động" maxWidth="1.7976931348623157E308"
-                                          GridPane.rowIndex="2" GridPane.columnIndex="1">
-                                    <items>
-                                        <FXCollections fx:factory="observableArrayList">
-                                            <String fx:value="Tạm trú"/>
-                                            <String fx:value="Tạm vắng"/>
-                                            <String fx:value="Khai tử"/>
-                                        </FXCollections>
-                                    </items>
-                                </ComboBox>
+                                <Label fx:id="lblFormNote"
+                                       text="Lưu ý: Khi xác nhận, trạng thái cư dân sẽ được cập nhật đồng bộ theo loại biến động."
+                                       wrapText="true" style="-fx-text-fill: #64748b; -fx-font-size: 12px;"/>
 
-                                <Label text="Ngày bắt đầu (*):" style="-fx-font-weight: bold;" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
-                                <DatePicker fx:id="dpStartDate" promptText="dd/MM/yyyy" maxWidth="1.7976931348623157E308"
-                                            GridPane.rowIndex="3" GridPane.columnIndex="1"/>
-
-                                <Label text="Ngày kết thúc:" style="-fx-font-weight: bold;" GridPane.rowIndex="4" GridPane.columnIndex="0"/>
-                                <DatePicker fx:id="dpEndDate" promptText="dd/MM/yyyy (để trống nếu khai tử)"
-                                            maxWidth="1.7976931348623157E308"
-                                            GridPane.rowIndex="4" GridPane.columnIndex="1"/>
-
-                                <Label text="Nơi đến / Địa chỉ:" style="-fx-font-weight: bold;" GridPane.rowIndex="5" GridPane.columnIndex="0"/>
-                                <TextField fx:id="txtDestinationAddress" promptText="Địa chỉ tạm trú hoặc nơi chuyển đến"
-                                           GridPane.rowIndex="5" GridPane.columnIndex="1"/>
+                                <HBox alignment="CENTER_RIGHT" spacing="10.0">
+                                    <children>
+                                        <Button fx:id="btnClose" mnemonicParsing="false" onAction="#handleClose" text="Đóng"
+                                                styleClass="button-secondary"/>
+                                        <Button fx:id="btnReset" mnemonicParsing="false" onAction="#handleReset" text="Nhập lại"
+                                                styleClass="button-secondary"/>
+                                        <Button fx:id="btnSubmit" mnemonicParsing="false" onAction="#handleSubmit" text="Xác nhận đăng ký"/>
+                                    </children>
+                                </HBox>
                             </children>
-                        </GridPane>
+                        </VBox>
 
-                        <Label text="Lý do (*):" style="-fx-font-weight: bold;"/>
-                        <TextArea fx:id="txtReason" promptText="Nhập lý do đăng ký tạm trú, tạm vắng hoặc khai tử..."
-                                  prefRowCount="3" wrapText="true" VBox.vgrow="ALWAYS"/>
+                        <Pane fx:id="residentFilterBackdrop" styleClass="filter-backdrop" visible="false" managed="false"/>
 
-                        <Label fx:id="lblFormNote"
-                               text="Lưu ý: Khi xác nhận, trạng thái cư dân sẽ được cập nhật đồng bộ theo loại biến động."
-                               wrapText="true" style="-fx-text-fill: #64748b; -fx-font-size: 12px;"/>
-
-                        <HBox alignment="CENTER_RIGHT" spacing="10.0">
+                        <VBox fx:id="residentFilterPopover" spacing="10.0" maxWidth="365.0" maxHeight="-Infinity"
+                              visible="false" managed="false" styleClass="filter-popover" StackPane.alignment="TOP_RIGHT">
+                            <StackPane.margin>
+                                <Insets top="86.0" right="14.0" left="14.0"/>
+                            </StackPane.margin>
                             <children>
-                                <Button fx:id="btnClose" mnemonicParsing="false" onAction="#handleClose" text="Đóng"
-                                        styleClass="button-secondary"/>
-                                <Button fx:id="btnReset" mnemonicParsing="false" onAction="#handleReset" text="Nhập lại"
-                                        styleClass="button-secondary"/>
-                                <Button fx:id="btnSubmit" mnemonicParsing="false" onAction="#handleSubmit" text="Xác nhận đăng ký"/>
+                                <HBox alignment="CENTER_LEFT" spacing="8.0">
+                                    <children>
+                                        <Label text="Tìm &amp; lọc cư dân" styleClass="section-title"/>
+                                        <Region HBox.hgrow="ALWAYS"/>
+                                        <Button mnemonicParsing="false" onAction="#resetResidentFilter" text="Đặt lại" styleClass="button-secondary"/>
+                                        <Button mnemonicParsing="false" onAction="#closeResidentFilterPopover" text="Đóng" styleClass="button-secondary"/>
+                                    </children>
+                                </HBox>
+                                <TextField fx:id="txtResidentSearch" promptText="Tìm tên, CCCD, SĐT hoặc phòng..."/>
+                                <HBox spacing="8.0">
+                                    <children>
+                                        <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                                            <children>
+                                                <Label text="Căn hộ" styleClass="field-label"/>
+                                                <ComboBox fx:id="cbResidentRoomFilter" maxWidth="1.7976931348623157E308" promptText="Tất cả"/>
+                                            </children>
+                                        </VBox>
+                                        <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                                            <children>
+                                                <Label text="Trạng thái" styleClass="field-label"/>
+                                                <ComboBox fx:id="cbResidentStatusFilter" maxWidth="1.7976931348623157E308" promptText="Tất cả"/>
+                                            </children>
+                                        </VBox>
+                                    </children>
+                                </HBox>
+                                <Label fx:id="lblResidentMatchCount" text="Chọn nhanh cư dân từ danh sách:" style="-fx-font-size: 12px; -fx-text-fill: #64748b;"/>
+                                <ListView fx:id="lvResidentMatches" prefHeight="155.0"/>
                             </children>
-                        </HBox>
+                        </VBox>
                     </children>
-                </VBox>
+                </StackPane>
 
                 <!-- Bảng lịch sử biến động nhân khẩu -->
                 <VBox spacing="10.0"
@@ -142,36 +186,65 @@
                         <HBox spacing="10.0" alignment="CENTER_LEFT">
                             <children>
                                 <TextField fx:id="txtSearchHistory" prefWidth="220.0" promptText="Tìm tên cư dân, phòng hoặc lý do..." HBox.hgrow="ALWAYS"/>
-                                <ComboBox fx:id="cbFilterType" prefWidth="150.0" promptText="Tất cả loại">
-                                    <items>
-                                        <FXCollections fx:factory="observableArrayList">
-                                            <String fx:value="Tất cả"/>
-                                            <String fx:value="Tạm trú"/>
-                                            <String fx:value="Tạm vắng"/>
-                                            <String fx:value="Khai tử"/>
-                                        </FXCollections>
-                                    </items>
-                                </ComboBox>
+                                <Button fx:id="btnHistoryFilterToggle" minWidth="-Infinity" mnemonicParsing="false" onAction="#toggleHistoryFilterPopover"
+                                        text="Bộ lọc" styleClass="filter-funnel-button"/>
                                 <Button fx:id="btnRefreshHistory" minWidth="-Infinity" mnemonicParsing="false" onAction="#handleRefreshHistory"
                                         text="Làm mới" styleClass="button-secondary"/>
                             </children>
                         </HBox>
 
-                        <TableView fx:id="tableDemographicChanges" VBox.vgrow="ALWAYS">
-                            <columns>
-                                <TableColumn fx:id="colChangeId" text="ID" prefWidth="50.0" styleClass="align-right"/>
-                                <TableColumn fx:id="colResidentName" text="Họ tên cư dân" prefWidth="145.0" styleClass="align-left"/>
-                                <TableColumn fx:id="colApartment" text="Phòng" prefWidth="70.0" styleClass="align-left"/>
-                                <TableColumn fx:id="colChangeType" text="Loại" prefWidth="95.0" styleClass="align-left"/>
-                                <TableColumn fx:id="colStartDate" text="Bắt đầu" prefWidth="100.0" styleClass="align-left"/>
-                                <TableColumn fx:id="colEndDate" text="Kết thúc" prefWidth="100.0" styleClass="align-left"/>
-                                <TableColumn fx:id="colDestination" text="Nơi đến / Địa chỉ" prefWidth="145.0" styleClass="align-left"/>
-                                <TableColumn fx:id="colReason" text="Lý do" prefWidth="200.0" styleClass="align-left"/>
-                            </columns>
-                            <placeholder>
-                                <Label text="Chưa có dữ liệu biến động nhân khẩu." style="-fx-text-fill: #64748b;"/>
-                            </placeholder>
-                        </TableView>
+                        <StackPane VBox.vgrow="ALWAYS">
+                            <children>
+                                <TableView fx:id="tableDemographicChanges">
+                                    <columns>
+                                        <TableColumn fx:id="colChangeId" text="ID" prefWidth="50.0" styleClass="align-right"/>
+                                        <TableColumn fx:id="colResidentName" text="Họ tên cư dân" prefWidth="145.0" styleClass="align-left"/>
+                                        <TableColumn fx:id="colApartment" text="Phòng" prefWidth="70.0" styleClass="align-left"/>
+                                        <TableColumn fx:id="colChangeType" text="Loại" prefWidth="95.0" styleClass="align-left"/>
+                                        <TableColumn fx:id="colStartDate" text="Bắt đầu" prefWidth="100.0" styleClass="align-left"/>
+                                        <TableColumn fx:id="colEndDate" text="Kết thúc" prefWidth="100.0" styleClass="align-left"/>
+                                        <TableColumn fx:id="colDestination" text="Nơi đến / Địa chỉ" prefWidth="145.0" styleClass="align-left"/>
+                                        <TableColumn fx:id="colReason" text="Lý do" prefWidth="200.0" styleClass="align-left"/>
+                                    </columns>
+                                    <placeholder>
+                                        <Label text="Chưa có dữ liệu biến động nhân khẩu." style="-fx-text-fill: #64748b;"/>
+                                    </placeholder>
+                                </TableView>
+
+                                <Pane fx:id="historyFilterBackdrop" styleClass="filter-backdrop" visible="false" managed="false"/>
+
+                                <VBox fx:id="historyFilterPopover" spacing="12.0" maxWidth="280.0" maxHeight="-Infinity"
+                                      visible="false" managed="false" styleClass="filter-popover" StackPane.alignment="TOP_RIGHT">
+                                    <StackPane.margin>
+                                        <Insets top="2.0" right="0.0"/>
+                                    </StackPane.margin>
+                                    <children>
+                                        <HBox alignment="CENTER_LEFT" spacing="8.0">
+                                            <children>
+                                                <Label text="Lọc lịch sử biến động" styleClass="section-title"/>
+                                                <Region HBox.hgrow="ALWAYS"/>
+                                                <Button mnemonicParsing="false" onAction="#closeHistoryFilterPopover" text="Đóng" styleClass="button-secondary"/>
+                                            </children>
+                                        </HBox>
+                                        <VBox spacing="4.0">
+                                            <children>
+                                                <Label text="Loại biến động" styleClass="field-label"/>
+                                                <ComboBox fx:id="cbFilterType" maxWidth="1.7976931348623157E308" promptText="Tất cả loại">
+                                                    <items>
+                                                        <FXCollections fx:factory="observableArrayList">
+                                                            <String fx:value="Tất cả"/>
+                                                            <String fx:value="Tạm trú"/>
+                                                            <String fx:value="Tạm vắng"/>
+                                                            <String fx:value="Khai tử"/>
+                                                        </FXCollections>
+                                                    </items>
+                                                </ComboBox>
+                                            </children>
+                                        </VBox>
+                                    </children>
+                                </VBox>
+                            </children>
+                        </StackPane>
                     </children>
                 </VBox>
             </items>

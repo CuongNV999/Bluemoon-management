@@ -36,29 +36,37 @@
                             <Label text="Tiền đã thu, không phải số dư hóa đơn" styleClass="metric-caption"/>
                         </VBox>
                         <VBox HBox.hgrow="ALWAYS" styleClass="metric-card">
-                            <Label text="Tổng nợ hiện tại" styleClass="metric-title"/>
+                            <Label text="Tổng nợ trong kỳ" styleClass="metric-title"/>
                             <Label fx:id="debtCard" text="0 VNĐ" styleClass="metric-value"/>
-                            <Label text="Số dư hóa đơn chưa thu" styleClass="metric-caption"/>
+                            <Label text="Số dư hóa đơn chưa thu thuộc kỳ đã chọn" styleClass="metric-caption"/>
                         </VBox>
                         <VBox HBox.hgrow="ALWAYS" styleClass="metric-card">
                             <Label text="Tỷ lệ hoàn thành" styleClass="metric-title"/>
                             <Label fx:id="completionCard" text="0.00%" styleClass="metric-value"/>
-                            <Label text="Số đã trả ÷ tổng giá trị hóa đơn" styleClass="metric-caption"/>
+                            <Label text="Số đã trả ÷ tổng giá trị hóa đơn trong kỳ" styleClass="metric-caption"/>
                         </VBox>
                     </HBox>
-                    <HBox spacing="14" prefHeight="330">
-                        <VBox HBox.hgrow="ALWAYS" styleClass="chart-card">
+                    <GridPane hgap="14" prefHeight="340">
+                        <columnConstraints>
+                            <ColumnConstraints percentWidth="50" hgrow="ALWAYS"/>
+                            <ColumnConstraints percentWidth="50" hgrow="ALWAYS"/>
+                        </columnConstraints>
+                        <rowConstraints>
+                            <RowConstraints vgrow="ALWAYS"/>
+                        </rowConstraints>
+                        <VBox styleClass="chart-card" minWidth="0" GridPane.columnIndex="0" GridPane.rowIndex="0">
                             <Label text="Doanh thu đã thu" styleClass="section-title"/>
                             <BarChart fx:id="revenueChart" animated="false" legendVisible="false" VBox.vgrow="ALWAYS" categoryGap="12">
                                 <xAxis><CategoryAxis label="Kỳ"/></xAxis>
                                 <yAxis><NumberAxis label="Số tiền" forceZeroInRange="true"/></yAxis>
                             </BarChart>
                         </VBox>
-                        <VBox HBox.hgrow="ALWAYS" styleClass="chart-card">
+                        <VBox styleClass="chart-card" minWidth="0" GridPane.columnIndex="1" GridPane.rowIndex="0">
                             <Label text="Tỷ trọng trạng thái thanh toán" styleClass="section-title"/>
-                            <PieChart fx:id="statusChart" animated="false" labelsVisible="true" VBox.vgrow="ALWAYS"/>
+                            <Label fx:id="statusChartScopeLabel" text="Đồng bộ theo khoảng thời gian &amp; nhóm kỳ" styleClass="metric-caption"/>
+                            <PieChart fx:id="statusChart" animated="false" labelsVisible="false" legendSide="BOTTOM" VBox.vgrow="ALWAYS"/>
                         </VBox>
-                    </HBox>
+                    </GridPane>
                     <VBox spacing="8" styleClass="chart-card">
                         <Label text="Danh sách công nợ" styleClass="section-title"/>
                         <TableView fx:id="debtTable" prefHeight="230">

@@ -4,6 +4,8 @@ import com.bluemoon.model.DemographicChange;
 import com.bluemoon.model.Resident;
 import com.bluemoon.service.ResidentService;
 import com.bluemoon.util.AlertUtils;
+import com.bluemoon.util.FilterPopoverUtils;
+import com.bluemoon.util.TableColumnUtils;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -13,11 +15,15 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
+import javafx.scene.control.ListView;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.Pane;
+import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import javafx.util.StringConverter;
 
@@ -37,7 +43,14 @@ public class TemporaryResidenceController {
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final String ALL_TYPE = "Tất cả";
 
+    @FXML private Button btnResidentFilterToggle;
+    @FXML private Pane residentFilterBackdrop;
+    @FXML private VBox residentFilterPopover;
     @FXML private TextField txtResidentSearch;
+    @FXML private ComboBox<String> cbResidentRoomFilter;
+    @FXML private ComboBox<String> cbResidentStatusFilter;
+    @FXML private Label lblResidentMatchCount;
+    @FXML private ListView<Resident> lvResidentMatches;
     @FXML private ComboBox<Resident> cbResident;
     @FXML private Label lblHouseholdInfo;
     @FXML private ComboBox<String> cbChangeType;
@@ -51,6 +64,9 @@ public class TemporaryResidenceController {
     @FXML private Button btnSubmit;
 
     @FXML private TextField txtSearchHistory;
+    @FXML private Button btnHistoryFilterToggle;
+    @FXML private Pane historyFilterBackdrop;
+    @FXML private VBox historyFilterPopover;
     @FXML private ComboBox<String> cbFilterType;
     @FXML private Button btnRefreshHistory;
     @FXML private TableView<DemographicChange> tableDemographicChanges;
@@ -85,6 +101,9 @@ public class TemporaryResidenceController {
 
     @FXML
     public void initialize() {
+        FilterPopoverUtils.configurePopover(btnResidentFilterToggle, residentFilterBackdrop, residentFilterPopover);
+        FilterPopoverUtils.updateFilterBadge(btnResidentFilterToggle, 0, "Lọc");
+        FilterPopoverUtils.configurePopover(btnHistoryFilterToggle, historyFilterBackdrop, historyFilterPopover);
         configureHistoryTable();
         configureForm();
         configureHistoryFilters();
@@ -105,6 +124,7 @@ public class TemporaryResidenceController {
         formatDateColumn(colStartDate);
         formatDateColumn(colEndDate);
         tableDemographicChanges.setItems(changeHistory);
+        TableColumnUtils.enableWrappedColumns(tableDemographicChanges, colDestination, colReason);
     }
 
     private static void formatDateColumn(TableColumn<DemographicChange, LocalDate> column) {
@@ -140,7 +160,42 @@ public class TemporaryResidenceController {
         });
 
         if (txtResidentSearch != null) {
-            txtResidentSearch.textProperty().addListener((obs, oldVal, keyword) -> applyResidentFilter(keyword));
+            txtResidentSearch.textProperty().addListener((obs, oldVal, keyword) -> applyResidentFilter());
+        }
+        if (cbResidentRoomFilter != null) {
+            cbResidentRoomFilter.valueProperty().addListener((obs, oldVal, val) -> applyResidentFilter());
+        }
+        if (cbResidentStatusFilter != null) {
+            cbResidentStatusFilter.setItems(FXCollections.observableArrayList(
+                    ALL_TYPE, "Thường trú", "Tạm trú", "Tạm vắng", "Đã chuyển đi", "Đã qua đời"));
+            cbResidentStatusFilter.getSelectionModel().selectFirst();
+            cbResidentStatusFilter.valueProperty().addListener((obs, oldVal, val) -> applyResidentFilter());
+        }
+        if (lvResidentMatches != null) {
+            lvResidentMatches.setItems(filteredResidents);
+            lvResidentMatches.setCellFactory(listView -> new ListCell<>() {
+                @Override
+                protected void updateItem(Resident resident, boolean empty) {
+                    super.updateItem(resident, empty);
+                    if (empty || resident == null) {
+                        setText(null);
+                    } else {
+                        String room = resident.getRoomNumber() != null ? resident.getRoomNumber() : "Chưa gán";
+                        String identity = resident.getIdCard() != null && !resident.getIdCard().isBlank()
+                                ? resident.getIdCard()
+                                : "#" + resident.getResidentId();
+                        setText(resident.getFullName() + " • " + room + " • " + identity + " (" + resident.getStatus() + ")");
+                        setStyle("-fx-font-size: 12.5px;");
+                    }
+                }
+            });
+            lvResidentMatches.setOnMouseClicked(event -> {
+                Resident picked = lvResidentMatches.getSelectionModel().getSelectedItem();
+                if (picked != null) {
+                    cbResident.setValue(picked);
+                    closeResidentFilterPopover();
+                }
+            });
         }
 
         cbResident.valueProperty().addListener((obs, oldVal, selected) -> updateHouseholdInfo(selected));
@@ -183,13 +238,54 @@ public class TemporaryResidenceController {
         }
     }
 
+    @FXML
+    private void toggleResidentFilterPopover() {
+        FilterPopoverUtils.togglePopover(residentFilterBackdrop, residentFilterPopover);
+        if (residentFilterPopover != null && residentFilterPopover.isVisible() && txtResidentSearch != null) {
+            txtResidentSearch.requestFocus();
+        }
+    }
+
+    @FXML
+    private void closeResidentFilterPopover() {
+        FilterPopoverUtils.hidePopover(residentFilterBackdrop, residentFilterPopover);
+    }
+
+    @FXML
+    private void resetResidentFilter() {
+        if (txtResidentSearch != null) {
+            txtResidentSearch.clear();
+        }
+        if (cbResidentRoomFilter != null && !cbResidentRoomFilter.getItems().isEmpty()) {
+            cbResidentRoomFilter.getSelectionModel().selectFirst();
+        }
+        if (cbResidentStatusFilter != null && !cbResidentStatusFilter.getItems().isEmpty()) {
+            cbResidentStatusFilter.getSelectionModel().selectFirst();
+        }
+        applyResidentFilter();
+    }
+
     private void loadResidents() {
         try {
             List<Resident> residents = service().getAllResidents();
             allResidents.setAll(residents);
-            if (txtResidentSearch != null) {
-                applyResidentFilter(txtResidentSearch.getText());
+            if (cbResidentRoomFilter != null) {
+                String currentRoom = cbResidentRoomFilter.getValue();
+                ObservableList<String> rooms = FXCollections.observableArrayList(ALL_TYPE);
+                residents.stream()
+                        .map(Resident::getRoomNumber)
+                        .filter(r -> r != null && !r.isBlank())
+                        .distinct()
+                        .sorted()
+                        .forEach(rooms::add);
+                cbResidentRoomFilter.setItems(rooms);
+                if (currentRoom != null && rooms.contains(currentRoom)) {
+                    cbResidentRoomFilter.setValue(currentRoom);
+                } else {
+                    cbResidentRoomFilter.getSelectionModel().selectFirst();
+                }
             }
+            applyResidentFilter();
         } catch (SQLException | RuntimeException e) {
             if (lblFormNote != null) {
                 lblFormNote.setText("Không thể tải danh sách cư dân: " + e.getMessage());
@@ -197,25 +293,34 @@ public class TemporaryResidenceController {
         }
     }
 
-    private void applyResidentFilter(String keyword) {
-        String normalizedQuery = normalizeSearch(keyword);
+    private void applyResidentFilter() {
+        String normalizedQuery = normalizeSearch(txtResidentSearch != null ? txtResidentSearch.getText() : null);
+        String roomFilter = cbResidentRoomFilter != null ? cbResidentRoomFilter.getValue() : ALL_TYPE;
+        String statusFilter = cbResidentStatusFilter != null ? cbResidentStatusFilter.getValue() : ALL_TYPE;
+        boolean hasRoom = roomFilter != null && !ALL_TYPE.equals(roomFilter);
+        boolean hasStatus = statusFilter != null && !ALL_TYPE.equals(statusFilter);
+
+        int activeCount = (normalizedQuery.isEmpty() ? 0 : 1) + (hasRoom ? 1 : 0) + (hasStatus ? 1 : 0);
+        FilterPopoverUtils.updateFilterBadge(btnResidentFilterToggle, activeCount, "Lọc");
+
         Resident previous = cbResident.getValue();
-        filteredResidents.setPredicate(resident -> normalizedQuery.isEmpty() || matchesResident(resident, normalizedQuery));
+        filteredResidents.setPredicate(resident ->
+                (normalizedQuery.isEmpty() || matchesResident(resident, normalizedQuery))
+                        && (!hasRoom || roomFilter.equals(resident.getRoomNumber()))
+                        && (!hasStatus || statusFilter.equals(resident.getStatus())));
 
         if (previous != null && !filteredResidents.contains(previous)) {
             cbResident.setValue(null);
         }
-        if (normalizedQuery.isEmpty()) {
+        if (lblResidentMatchCount != null) {
+            lblResidentMatchCount.setText("Tìm thấy " + filteredResidents.size() + " cư dân (bấm để chọn):");
+        }
+        if (activeCount == 0) {
             cbResident.setPromptText("Chọn cư dân...");
         } else if (filteredResidents.isEmpty()) {
             cbResident.setPromptText("Không tìm thấy cư dân khớp");
         } else {
             cbResident.setPromptText("Chọn cư dân (" + filteredResidents.size() + " kết quả)...");
-        }
-        if (txtResidentSearch != null && txtResidentSearch.isFocused()
-                && cbResident.getScene() != null && cbResident.getScene().getWindow() != null
-                && cbResident.getScene().getWindow().isShowing() && !filteredResidents.isEmpty()) {
-            cbResident.show();
         }
     }
 
@@ -246,6 +351,8 @@ public class TemporaryResidenceController {
     private void loadHistory() {
         String keyword = txtSearchHistory != null ? txtSearchHistory.getText() : null;
         String filterType = cbFilterType != null ? cbFilterType.getValue() : ALL_TYPE;
+        boolean filteredType = filterType != null && !ALL_TYPE.equals(filterType);
+        FilterPopoverUtils.updateFilterBadge(btnHistoryFilterToggle, filteredType ? 1 : 0);
         try {
             List<DemographicChange> list = service().searchDemographicChanges(keyword, filterType);
             changeHistory.setAll(list);
@@ -260,9 +367,7 @@ public class TemporaryResidenceController {
         if (resident == null || cbResident == null) {
             return;
         }
-        if (txtResidentSearch != null) {
-            txtResidentSearch.clear();
-        }
+        resetResidentFilter();
         allResidents.stream()
                 .filter(r -> r.getResidentId() == resident.getResidentId())
                 .findFirst()
@@ -326,6 +431,16 @@ public class TemporaryResidenceController {
     }
 
     @FXML
+    private void toggleHistoryFilterPopover() {
+        FilterPopoverUtils.togglePopover(historyFilterBackdrop, historyFilterPopover);
+    }
+
+    @FXML
+    private void closeHistoryFilterPopover() {
+        FilterPopoverUtils.hidePopover(historyFilterBackdrop, historyFilterPopover);
+    }
+
+    @FXML
     private void handleRefreshHistory() {
         if (txtSearchHistory != null) {
             txtSearchHistory.clear();
@@ -333,6 +448,7 @@ public class TemporaryResidenceController {
         if (cbFilterType != null && !cbFilterType.getItems().isEmpty()) {
             cbFilterType.getSelectionModel().selectFirst();
         }
+        closeHistoryFilterPopover();
         loadHistory();
     }
 
