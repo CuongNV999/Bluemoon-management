@@ -244,6 +244,10 @@ public class PaymentDAO {
             if ("CLOSED".equals(bill.periodStatus())) {
                 throw new IllegalStateException("The fee period is closed");
             }
+            if ("PROCESSING".equals(bill.periodStatus())) {
+                throw new IllegalStateException(
+                        "Đợt thu phí đang ở trạng thái Đang xử lý (chờ chốt bảng kê). Hãy chuyển sang Đang mở (OPEN) trước khi thu tiền.");
+            }
             if (requested.paymentDate().isBefore(bill.createdDate())) {
                 throw new IllegalArgumentException("Payment date cannot precede bill creation date");
             }

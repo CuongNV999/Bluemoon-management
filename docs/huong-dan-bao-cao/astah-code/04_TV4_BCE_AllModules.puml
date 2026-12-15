@@ -1,0 +1,110 @@
+' =====================================================================
+' TV4 (hustdangnolub06) - Phân tích lớp BCE cho Module 1, 2, 3, 5 (Mục 3.1)
+' (Lưu ý: Module 4 đã có sẵn docs/images/3.1_BCE.png)
+' Cách dùng trong Astah: Copy từng khối @startuml...@enduml vào PlantUML View
+' rồi bấm [△toAstah] để tạo Class Diagram chuẩn với stereotype <<boundary>>,
+' <<control>>, <<entity>>.
+' =====================================================================
+
+' ---------- BCE MODULE 1: QUẢN TRỊ HỆ THỐNG & NGƯỜI DÙNG ----------
+@startuml
+class LoginView <<boundary>>
+class ChangePasswordView <<boundary>>
+class UserManagementView <<boundary>>
+
+class LoginController <<control>>
+class ChangePasswordController <<control>>
+class UserManagementController <<control>>
+class AuthService <<control>>
+
+class User <<entity>>
+
+LoginView --> LoginController
+ChangePasswordView --> ChangePasswordController
+UserManagementView --> UserManagementController
+LoginController --> AuthService
+ChangePasswordController --> AuthService
+UserManagementController --> AuthService
+AuthService --> User
+@enduml
+
+' ---------- BCE MODULE 2: QUẢN LÝ CĂN HỘ & HỘ KHẨU ----------
+@startuml
+class ApartmentView <<boundary>>
+class HouseholdView <<boundary>>
+class SplitHouseholdDialog <<boundary>>
+
+class ApartmentController <<control>>
+class HouseholdController <<control>>
+class SplitHouseholdDialogController <<control>>
+class HouseholdService <<control>>
+
+class Apartment <<entity>>
+class Household <<entity>>
+class HouseholdMember <<entity>>
+
+ApartmentView --> ApartmentController
+HouseholdView --> HouseholdController
+SplitHouseholdDialog --> SplitHouseholdDialogController
+SplitHouseholdDialogController --> HouseholdService
+HouseholdController --> HouseholdService
+ApartmentController --> Apartment
+HouseholdService --> Household
+HouseholdService --> HouseholdMember
+HouseholdService --> Apartment
+@enduml
+
+' ---------- BCE MODULE 3: QUẢN LÝ CƯ DÂN & BIẾN ĐỘNG NHÂN KHẨU ----------
+@startuml
+class ResidentView <<boundary>>
+class AddResidentDialog <<boundary>>
+class TemporaryResidenceView <<boundary>>
+
+class ResidentController <<control>>
+class AddResidentDialogController <<control>>
+class TemporaryResidenceController <<control>>
+class ResidentService <<control>>
+
+class Resident <<entity>>
+class DemographicChange <<entity>>
+class Household <<entity>>
+
+ResidentView --> ResidentController
+AddResidentDialog --> AddResidentDialogController
+TemporaryResidenceView --> TemporaryResidenceController
+AddResidentDialogController --> ResidentService
+TemporaryResidenceController --> ResidentService
+ResidentController --> Resident
+ResidentService --> Resident
+ResidentService --> DemographicChange
+ResidentService --> Household
+@enduml
+
+' ---------- BCE MODULE 5: THANH TOÁN & THỐNG KÊ BÁO CÁO ----------
+@startuml
+class PaymentView <<boundary>>
+class InvoiceDialog <<boundary>>
+class StatisticView <<boundary>>
+
+class PaymentController <<control>>
+class InvoiceController <<control>>
+class StatisticController <<control>>
+class PaymentService <<control>>
+class StatisticService <<control>>
+
+class PaymentReceipt <<entity>>
+class Bill <<entity>>
+class FeePeriod <<entity>>
+
+PaymentView --> PaymentController
+InvoiceDialog --> InvoiceController
+StatisticView --> StatisticController
+PaymentController --> PaymentService
+InvoiceController --> PaymentService
+StatisticController --> StatisticService
+PaymentService --> PaymentReceipt
+PaymentService --> Bill
+StatisticService --> PaymentReceipt
+StatisticService --> Bill
+StatisticService --> FeePeriod
+@enduml

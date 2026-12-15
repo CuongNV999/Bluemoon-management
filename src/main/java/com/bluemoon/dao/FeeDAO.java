@@ -53,6 +53,33 @@ public class FeeDAO {
         }
     }
 
+    public boolean existsFeeCode(String code, Integer excludeFeeTypeId) throws SQLException {
+        String sql = excludeFeeTypeId == null
+                ? "SELECT 1 FROM fee_types WHERE LOWER(fee_code) = LOWER(?) LIMIT 1"
+                : "SELECT 1 FROM fee_types WHERE LOWER(fee_code) = LOWER(?) AND fee_type_id <> ? LIMIT 1";
+        Connection c = DatabaseConnection.getInstance().getConnection();
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, code.trim());
+            if (excludeFeeTypeId != null) {
+                ps.setInt(2, excludeFeeTypeId);
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        }
+    }
+
+    public boolean isFeeTypeInUse(int feeTypeId) throws SQLException {
+        Connection c = DatabaseConnection.getInstance().getConnection();
+        try (PreparedStatement ps = c.prepareStatement(
+                "SELECT 1 FROM bill_details WHERE fee_type_id = ? LIMIT 1")) {
+            ps.setInt(1, feeTypeId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        }
+    }
+
     public void deleteFeeType(int id) throws SQLException {
         Connection c = DatabaseConnection.getInstance().getConnection();
         try (PreparedStatement ps = c.prepareStatement("DELETE FROM fee_types WHERE fee_type_id = ?")) {
@@ -100,6 +127,38 @@ public class FeeDAO {
             ps.setString(3, p.getName());
             ps.setDate(4, Date.valueOf(p.getDueDate()));
             ps.setString(5, p.getStatus());
+            ps.executeUpdate();
+        }
+    }
+
+    public boolean existsPeriodMonthYear(int month, int year, Integer excludePeriodId) throws SQLException {
+        String sql = excludePeriodId == null
+                ? "SELECT 1 FROM fee_periods WHERE month = ? AND year = ? LIMIT 1"
+                : "SELECT 1 FROM fee_periods WHERE month = ? AND year = ? AND fee_period_id <> ? LIMIT 1";
+        Connection c = DatabaseConnection.getInstance().getConnection();
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setInt(1, month);
+            ps.setInt(2, year);
+            if (excludePeriodId != null) {
+                ps.setInt(3, excludePeriodId);
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        }
+    }
+
+    public void updatePeriod(FeePeriod p) throws SQLException {
+        String sql = "UPDATE fee_periods SET month = ?, year = ?, period_name = ?, due_date = ?, status = ? "
+                + "WHERE fee_period_id = ?";
+        Connection c = DatabaseConnection.getInstance().getConnection();
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setInt(1, p.getMonth());
+            ps.setInt(2, p.getYear());
+            ps.setString(3, p.getName());
+            ps.setDate(4, Date.valueOf(p.getDueDate()));
+            ps.setString(5, p.getStatus());
+            ps.setInt(6, p.getId());
             ps.executeUpdate();
         }
     }

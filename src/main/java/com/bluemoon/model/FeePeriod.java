@@ -24,6 +24,19 @@ public class FeePeriod {
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
 
+    /** Rút gọn tiền tố "Kỳ thu phí " lặp lại để hiển thị gọn trên bảng và hộp chọn. */
+    public static String shortName(String periodName) {
+        if (periodName == null) {
+            return "";
+        }
+        String trimmed = periodName.trim();
+        if (trimmed.regionMatches(true, 0, "Kỳ thu phí ", 0, "Kỳ thu phí ".length())) {
+            String shortened = trimmed.substring("Kỳ thu phí ".length()).trim();
+            return shortened.isEmpty() ? trimmed : shortened;
+        }
+        return trimmed;
+    }
+
     @Override
     public String toString() { return name; }
 }

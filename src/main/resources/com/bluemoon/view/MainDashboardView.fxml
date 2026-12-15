@@ -13,7 +13,7 @@
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
-<BorderPane prefHeight="800.0" prefWidth="1320.0"
+<BorderPane prefHeight="820.0" prefWidth="1360.0" styleClass="dashboard-root"
             xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="com.bluemoon.controller.MainDashboardController">
     <stylesheets>
@@ -22,21 +22,25 @@
         <URL value="@/css/dashboard.css"/>
     </stylesheets>
 
-    <!-- Sidebar điều hướng bên trái -->
+    <!-- Sidebar sáng hiện đại bên trái -->
     <left>
-        <VBox prefWidth="248.0" styleClass="dashboard-sidebar">
+        <VBox prefWidth="246.0" styleClass="dashboard-sidebar">
             <children>
-                <HBox alignment="CENTER_LEFT" spacing="10.0" styleClass="brand-box">
+                <HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="brand-box">
                     <padding>
-                        <Insets bottom="16.0" left="16.0" right="16.0" top="16.0"/>
+                        <Insets bottom="16.0" left="18.0" right="16.0" top="16.0"/>
                     </padding>
                     <children>
-                        <ImageView fitHeight="36.0" fitWidth="36.0" pickOnBounds="true" preserveRatio="true">
-                            <image>
-                                <Image url="@/images/logo.png"/>
-                            </image>
-                        </ImageView>
-                        <VBox spacing="2.0">
+                        <StackPane styleClass="brand-icon-badge">
+                            <children>
+                                <ImageView fitHeight="28.0" fitWidth="28.0" pickOnBounds="true" preserveRatio="true">
+                                    <image>
+                                        <Image url="@/images/logo.png"/>
+                                    </image>
+                                </ImageView>
+                            </children>
+                        </StackPane>
+                        <VBox spacing="1.0">
                             <children>
                                 <Label styleClass="brand-title" text="BLUE MOON"/>
                                 <Label styleClass="brand-subtitle" text="Quản lý Chung cư"/>
@@ -47,9 +51,9 @@
 
                 <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="sidebar-scroll" VBox.vgrow="ALWAYS">
                     <content>
-                        <VBox spacing="4.0">
+                        <VBox spacing="3.0">
                             <padding>
-                                <Insets bottom="12.0" left="10.0" right="10.0" top="10.0"/>
+                                <Insets bottom="14.0" left="12.0" right="12.0" top="10.0"/>
                             </padding>
                             <children>
                                 <!-- Module 1 -->
@@ -93,11 +97,11 @@
 
                 <VBox spacing="8.0" styleClass="sidebar-footer">
                     <padding>
-                        <Insets bottom="14.0" left="12.0" right="12.0" top="12.0"/>
+                        <Insets bottom="14.0" left="14.0" right="14.0" top="12.0"/>
                     </padding>
                     <children>
                         <Button fx:id="btnChangePassword" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
-                                onAction="#handleChangePassword" styleClass="button-navy" text="Đổi mật khẩu"/>
+                                onAction="#handleChangePassword" styleClass="button-secondary" text="Đổi mật khẩu"/>
                         <Button fx:id="btnLogout" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
                                 onAction="#handleLogout" styleClass="button-danger" text="Đăng xuất"/>
                     </children>
@@ -110,15 +114,25 @@
     <center>
         <BorderPane>
             <top>
-                <HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="topbar">
+                <HBox alignment="CENTER_LEFT" spacing="14.0" styleClass="topbar">
                     <padding>
-                        <Insets bottom="12.0" left="20.0" right="20.0" top="12.0"/>
+                        <Insets bottom="14.0" left="22.0" right="22.0" top="14.0"/>
                     </padding>
                     <children>
-                        <Label fx:id="lblCurrentPage" styleClass="topbar-title" text="Bảng điều khiển"/>
+                        <VBox spacing="2.0">
+                            <children>
+                                <Label fx:id="lblCurrentSection" styleClass="topbar-breadcrumb" text="Blue Moon Management"/>
+                                <Label fx:id="lblCurrentPage" styleClass="topbar-title" text="Bảng điều khiển"/>
+                            </children>
+                        </VBox>
                         <Region HBox.hgrow="ALWAYS"/>
-                        <Label fx:id="lblUserFullName" styleClass="user-name-label" text="Người dùng"/>
-                        <Label fx:id="lblUserRole" styleClass="role-badge" text="Vai trò"/>
+                        <HBox alignment="CENTER_LEFT" spacing="10.0" styleClass="user-pill">
+                            <children>
+                                <Label fx:id="lblAvatarInitial" styleClass="avatar-circle" text="U"/>
+                                <Label fx:id="lblUserFullName" styleClass="user-name-label" text="Người dùng"/>
+                                <Label fx:id="lblUserRole" styleClass="role-badge" text="Vai trò"/>
+                            </children>
+                        </HBox>
                     </children>
                 </HBox>
             </top>
