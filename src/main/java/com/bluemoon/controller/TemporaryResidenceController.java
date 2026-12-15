@@ -106,7 +106,11 @@ public class TemporaryResidenceController {
             @Override
             protected void updateItem(LocalDate item, boolean empty) {
                 super.updateItem(item, empty);
-                setText(empty || item == null ? "—" : DATE_FORMATTER.format(item));
+                if (empty) {
+                    setText("");
+                } else {
+                    setText(item == null ? "—" : DATE_FORMATTER.format(item));
+                }
             }
         });
     }

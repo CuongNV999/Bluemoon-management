@@ -241,6 +241,7 @@ public class MainDashboardController {
                 controllerHook.accept(loader);
             }
             contentArea.getChildren().setAll(view);
+            hideEmbeddedRedundantHeaders(view);
             if (postProcessor != null) {
                 contentArea.applyCss();
                 contentArea.layout();
@@ -250,6 +251,18 @@ public class MainDashboardController {
             setActiveButton(activeButton);
         } catch (IOException | RuntimeException e) {
             AlertUtils.showError("Lỗi tải giao diện", "Không thể mở màn hình " + pageTitle + ": " + e.getMessage());
+        }
+    }
+
+    /**
+     * Ẩn tiêu đề trùng lặp và banner demo trong view con khi được nhúng vào shell MainDashboardView,
+     * nhưng vẫn giữ nguyên khi các module chạy độc lập.
+     */
+    private static void hideEmbeddedRedundantHeaders(Parent view) {
+        for (String selector : List.of(".module-header", ".demo-banner", ".title-label", ".title")) {
+            for (Node node : view.lookupAll(selector)) {
+                setVisibleManaged(node, false);
+            }
         }
     }
 

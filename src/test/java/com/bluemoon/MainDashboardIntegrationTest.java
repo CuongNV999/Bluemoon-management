@@ -120,6 +120,12 @@ class MainDashboardIntegrationTest {
                     root.applyCss();
                     root.layout();
 
+                    Parent embedded = (Parent) contentArea.getChildren().get(0);
+                    for (Node dup : embedded.lookupAll(".title-label, .title, .module-header, .demo-banner")) {
+                        assertFalse(dup.isVisible(), "Duplicate header/banner still visible in " + methodName);
+                        assertFalse(dup.isManaged(), "Duplicate header/banner still managed in " + methodName);
+                    }
+
                     if ("openTemporaryResidence".equals(methodName)) {
                         Node closeBtn = contentArea.getChildren().get(0).lookup("#btnClose");
                         assertNotNull(closeBtn);
