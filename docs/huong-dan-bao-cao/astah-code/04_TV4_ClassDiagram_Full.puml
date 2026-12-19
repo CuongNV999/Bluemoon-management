@@ -1,11 +1,9 @@
 ' =====================================================================
 ' TV4 (hustdangnolub06) - Biểu đồ Lớp Chi tiết Toàn Hệ thống (Mục 4.4)
 ' Khớp 100% với mã nguồn Java trong src/main/java/com/bluemoon/
-' Mẹo trong Astah:
-' - Cách 1: Copy từng khối (Model / Service & DAO) dán vào PlantUML View -> [△toAstah].
-' - Cách 2 (Khuyên dùng cho full code): Mở Astah Professional -> [Tools] -> [Java]
-'   -> [Import Java...] và trỏ vào thư mục src/main/java/com/bluemoon/ để Astah
-'   tự động sinh sơ đồ lớp trực tiếp từ mã nguồn Java thật!
+' Đã bổ sung đầy đủ field PaymentReceipt (record), StatisticService.billsInRange,
+' quan hệ ..> DatabaseConnection từ các Service quản lý Transaction,
+' và sửa bội số Bill "1" *-- "0..*" BillDetail.
 ' =====================================================================
 
 ' ---------- KHỐI 1: TẦNG MODEL (ENTITY) ----------
@@ -115,7 +113,7 @@ package "com.bluemoon.model" {
     - subtotal : BigDecimal
   }
 
-  class PaymentReceipt {
+  class PaymentReceipt <<record>> {
     - receiptId : int
     - receiptCode : String
     - billId : int
@@ -124,15 +122,18 @@ package "com.bluemoon.model" {
     - paymentMethod : String
     - paymentDate : LocalDate
     - notes : String
+    - roomNumber : String
+    - collectorName : String
   }
 }
 
 Apartment "1" -- "0..*" Household
 Household "1" -- "0..*" Resident
+Household "1" -- "0..*" HouseholdMember : <<DTO>>
 Resident "1" -- "0..*" DemographicChange
 Apartment "1" -- "0..*" Bill
 FeePeriod "1" -- "0..*" Bill
-Bill "1" *-- "1..*" BillDetail
+Bill "1" *-- "0..*" BillDetail
 FeeType "1" -- "0..*" BillDetail
 Bill "1" -- "0..*" PaymentReceipt
 User "1" -- "0..*" PaymentReceipt
@@ -194,6 +195,7 @@ package "com.bluemoon.service" {
   class StatisticService {
     - paymentDAO : PaymentDAO
     + revenue(from : LocalDate, to : LocalDate, granularity : Granularity) : List<RevenuePoint>
+    + billsInRange(from : LocalDate, to : LocalDate, granularity : Granularity) : List<BillSummary>
     + exportExcel(output : Path, from : LocalDate, to : LocalDate, granularity : Granularity) : void
   }
 }
@@ -216,6 +218,10 @@ FeeCalculationService --> FeeDAO
 FeeCalculationService --> BillDAO
 PaymentService --> PaymentDAO
 StatisticService --> PaymentDAO
+
+HouseholdService ..> DatabaseConnection
+ResidentService ..> DatabaseConnection
+FeeCalculationService ..> DatabaseConnection
 
 UserDAO ..> DatabaseConnection
 ApartmentDAO ..> DatabaseConnection

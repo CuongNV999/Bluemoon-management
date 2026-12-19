@@ -1,7 +1,7 @@
 package com.bluemoon.module5;
 
-import com.bluemoon.dao.PaymentDAO;
-import com.bluemoon.service.StatisticService;
+import com.bluemoon.dao.module5_payment.PaymentDAO;
+import com.bluemoon.service.module5_payment.StatisticService;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -26,7 +26,7 @@ class StatisticServiceTest {
             return List.of(new BillSummary(6, "=SUM(A1)", "Tháng 10/2026", LocalDate.of(2026, 10, 25),
                     new BigDecimal("1555000"), BigDecimal.ZERO, new BigDecimal("1555000"), "Chưa nộp"));
         }
-        @Override public List<com.bluemoon.model.PaymentReceipt> listReceipts(LocalDate from, LocalDate to) { return List.of(); }
+        @Override public List<com.bluemoon.model.module5_payment.PaymentReceipt> listReceipts(LocalDate from, LocalDate to) { return List.of(); }
     }
     @Test void fillsMissingMonthAndAddsMoneyExactly() throws Exception {
         var result = new StatisticService(new FakeDAO()).revenue(LocalDate.of(2026,1,1), LocalDate.of(2026,3,31), StatisticService.Granularity.MONTH);

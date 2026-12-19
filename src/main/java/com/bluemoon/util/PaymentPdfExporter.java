@@ -1,6 +1,6 @@
 package com.bluemoon.util;
 
-import com.bluemoon.model.PaymentReceipt;
+import com.bluemoon.model.module5_payment.PaymentReceipt;
 
 import java.awt.Font;
 import java.awt.FontFormatException;

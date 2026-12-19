@@ -1,9 +1,10 @@
 package com.bluemoon.module5;
 
-import com.bluemoon.controller.PaymentController;
-import com.bluemoon.dao.PaymentDAO;
-import com.bluemoon.model.PaymentReceipt;
-import com.bluemoon.service.StatisticService;
+import com.bluemoon.config.ViewPaths;
+import com.bluemoon.controller.module5_payment.PaymentController;
+import com.bluemoon.dao.module5_payment.PaymentDAO;
+import com.bluemoon.model.module5_payment.PaymentReceipt;
+import com.bluemoon.service.module5_payment.StatisticService;
 import com.bluemoon.util.PaymentPdfExporter;
 import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
@@ -44,7 +45,7 @@ public final class Module5Evidence {
         images=Path.of(args[0]);Files.createDirectories(images);System.setProperty("bluemoon.module5.autoload","true");
         CountDownLatch ready=new CountDownLatch(1);Platform.startup(ready::countDown);ready.await();Platform.setImplicitExit(false);
         try {
-            FXMLLoader paymentLoader=new FXMLLoader(Module5Evidence.class.getResource("/com/bluemoon/view/PaymentView.fxml"));
+            FXMLLoader paymentLoader=new FXMLLoader(Module5Evidence.class.getResource(ViewPaths.PAYMENT));
             Scene payment=fx(() -> {Parent root=paymentLoader.load();stage=new Stage();Scene scene=new Scene(root,1400,1260);stage.setScene(scene);stage.show();return scene;});
             PaymentController controller=paymentLoader.getController();
             waitUntil(() -> !controller.busyProperty().get() && !((TableView<?>)payment.lookup("#billTable")).getItems().isEmpty());
@@ -59,11 +60,11 @@ public final class Module5Evidence {
             waitUntil(() -> !controller.busyProperty().get()
                     && !((TableView<?>)payment.lookup("#receiptTable")).getItems().isEmpty());
             Thread.sleep(300);save(payment,"payment.png");
-            FXMLLoader statsLoader=new FXMLLoader(Module5Evidence.class.getResource("/com/bluemoon/view/StatisticView.fxml"));
+            FXMLLoader statsLoader=new FXMLLoader(Module5Evidence.class.getResource(ViewPaths.STATISTIC));
             Scene stats=fx(() -> {Parent root=statsLoader.load();Scene scene=new Scene(root,1400,960);stage.setScene(scene);return scene;});
             waitUntil(() -> ((TableView<?>)stats.lookup("#debtTable")).getItems().size()==6);
             Thread.sleep(500);save(stats,"statistics.png");
-            FXMLLoader receiptLoader=new FXMLLoader(Module5Evidence.class.getResource("/com/bluemoon/view/InvoiceDialog.fxml"));
+            FXMLLoader receiptLoader=new FXMLLoader(Module5Evidence.class.getResource(ViewPaths.INVOICE_DIALOG));
             PaymentReceipt receipt=new PaymentDAO().listReceipts(7).get(0);
             Scene invoice=fx(() -> {Parent root=receiptLoader.load();((PaymentController.InvoiceController)receiptLoader.getController()).setReceipt(receipt);Scene scene=new Scene(root,800,680);stage.setScene(scene);return scene;});
             save(invoice,"receipt.png");

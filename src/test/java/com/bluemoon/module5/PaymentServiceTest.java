@@ -1,8 +1,8 @@
 package com.bluemoon.module5;
 
-import com.bluemoon.dao.PaymentDAO;
-import com.bluemoon.model.PaymentReceipt;
-import com.bluemoon.service.PaymentService;
+import com.bluemoon.dao.module5_payment.PaymentDAO;
+import com.bluemoon.model.module5_payment.PaymentReceipt;
+import com.bluemoon.service.module5_payment.PaymentService;
 import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.time.*;

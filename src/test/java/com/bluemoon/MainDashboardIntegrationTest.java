@@ -1,7 +1,8 @@
 package com.bluemoon;
 
-import com.bluemoon.controller.MainDashboardController;
-import com.bluemoon.model.User;
+import com.bluemoon.config.ViewPaths;
+import com.bluemoon.controller.shell.MainDashboardController;
+import com.bluemoon.model.module1_auth.User;
 import com.bluemoon.util.SessionManager;
 import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
@@ -79,7 +80,7 @@ class MainDashboardIntegrationTest {
 
         runOnFx(() -> {
             try {
-                FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/bluemoon/view/MainDashboardView.fxml"));
+                FXMLLoader loader = new FXMLLoader(getClass().getResource(ViewPaths.MAIN_DASHBOARD));
                 Parent root = loader.load();
                 Scene scene = new Scene(root, 1340, 820);
                 root.applyCss();
@@ -153,7 +154,7 @@ class MainDashboardIntegrationTest {
         runOnFx(() -> {
             try {
                 SessionManager.login(manager);
-                FXMLLoader loader1 = new FXMLLoader(getClass().getResource("/com/bluemoon/view/MainDashboardView.fxml"));
+                FXMLLoader loader1 = new FXMLLoader(getClass().getResource(ViewPaths.MAIN_DASHBOARD));
                 Parent root1 = loader1.load();
                 Scene scene1 = new Scene(root1, 1340, 820);
                 root1.applyCss();
@@ -168,7 +169,7 @@ class MainDashboardIntegrationTest {
                 assertTrue(scene1.lookup("#btnStatistics").isVisible());
 
                 SessionManager.login(accountant);
-                FXMLLoader loader2 = new FXMLLoader(getClass().getResource("/com/bluemoon/view/MainDashboardView.fxml"));
+                FXMLLoader loader2 = new FXMLLoader(getClass().getResource(ViewPaths.MAIN_DASHBOARD));
                 Parent root2 = loader2.load();
                 Scene scene2 = new Scene(root2, 1340, 820);
                 root2.applyCss();

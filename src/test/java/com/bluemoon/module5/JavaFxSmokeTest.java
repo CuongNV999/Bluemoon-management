@@ -1,5 +1,6 @@
 package com.bluemoon.module5;
 
+import com.bluemoon.config.ViewPaths;
 import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.*;
@@ -19,11 +20,11 @@ class JavaFxSmokeTest {
         try { Platform.startup(latch::countDown); } catch(IllegalStateException e) { latch.countDown(); }
         assertTrue(latch.await(15,TimeUnit.SECONDS)); Platform.setImplicitExit(false);
     }
-    private void load(String file,int width,int height) throws Exception {
+    private void load(String fxmlPath,int width,int height) throws Exception {
         CompletableFuture<Void> done=new CompletableFuture<>();
         Platform.runLater(() -> {
             try {
-                var resource=getClass().getResource("/com/bluemoon/view/"+file);
+                var resource=getClass().getResource(fxmlPath);
                 assertNotNull(resource);
                 Parent root=new FXMLLoader(resource).load();
                 assertNotNull(root);
@@ -36,15 +37,16 @@ class JavaFxSmokeTest {
                     int[] pixels=new int[width*height];
                     image.getPixelReader().getPixels(0,0,width,height,javafx.scene.image.PixelFormat.getIntArgbInstance(),pixels,0,width);
                     buffer.setRGB(0,0,width,height,pixels,0,width);
-                    ImageIO.write(buffer,"png",Path.of(screenshots,file.replace(".fxml",".png")).toFile());
+                    String fileName = Path.of(fxmlPath).getFileName().toString();
+                    ImageIO.write(buffer,"png",Path.of(screenshots,fileName.replace(".fxml",".png")).toFile());
                 }
                 done.complete(null);
             } catch(Throwable error) { done.completeExceptionally(error); }
         });
         done.get(20,TimeUnit.SECONDS);
     }
-    @Test void paymentViewLoads() throws Exception { load("PaymentView.fxml",1360,900); }
-    @Test void statisticViewLoads() throws Exception { load("StatisticView.fxml",1360,1000); }
-    @Test void invoiceDialogLoads() throws Exception { load("InvoiceDialog.fxml",780,650); }
-    @Test void dashboardAliasLoads() throws Exception { load("StatisticDashboardView.fxml",1360,1000); }
+    @Test void paymentViewLoads() throws Exception { load(ViewPaths.PAYMENT,1360,900); }
+    @Test void statisticViewLoads() throws Exception { load(ViewPaths.STATISTIC,1360,1000); }
+    @Test void invoiceDialogLoads() throws Exception { load(ViewPaths.INVOICE_DIALOG,780,650); }
+    @Test void dashboardAliasLoads() throws Exception { load(ViewPaths.STATISTIC_DASHBOARD,1360,1000); }
 }

@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.bluemoon.controller.module4_fee.FeePeriodController"
+            stylesheets="@/css/style.css, @/css/module-ui.css, @/css/fee.css"
+            styleClass="module-root" prefWidth="1120" prefHeight="660">
+    <padding><Insets top="18" right="20" bottom="18" left="20"/></padding>
+
+    <top>
+        <VBox spacing="10">
+            <Label text="QUẢN LÝ ĐỢT THU PHÍ" styleClass="title"/>
+            <HBox spacing="10" alignment="CENTER_LEFT" styleClass="card-panel">
+                <padding><Insets top="10" right="12" bottom="10" left="12"/></padding>
+                <Label text="Năm" styleClass="field-label"/>
+                <ComboBox fx:id="yearFilter" prefWidth="120" promptText="Tất cả"/>
+                <Label text="Trạng thái" styleClass="field-label"/>
+                <ComboBox fx:id="statusFilter" prefWidth="205" promptText="Tất cả trạng thái"/>
+                <Button text="Lọc" onAction="#handleFilter" styleClass="primary"/>
+                <Button text="Làm mới" onAction="#handleClear" styleClass="button-secondary"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label fx:id="countLabel" text="Tổng số: 0 đợt" styleClass="field-label"/>
+            </HBox>
+        </VBox>
+    </top>
+
+    <center>
+        <TableView fx:id="periodTable">
+            <BorderPane.margin><Insets top="12" right="14"/></BorderPane.margin>
+            <placeholder><Label text="Chưa có đợt thu nào"/></placeholder>
+            <columns>
+                <TableColumn fx:id="colId" text="ID" prefWidth="60" styleClass="num"/>
+                <TableColumn fx:id="colName" text="Tên đợt thu" prefWidth="240" styleClass="text-col"/>
+                <TableColumn fx:id="colTime" text="Kỳ thu" prefWidth="130" styleClass="text-col"/>
+                <TableColumn fx:id="colDue" text="Hạn nộp" prefWidth="115" styleClass="text-col"/>
+                <TableColumn fx:id="colStatus" text="Trạng thái" prefWidth="150" styleClass="text-col"/>
+            </columns>
+        </TableView>
+    </center>
+
+    <right>
+        <VBox spacing="10" prefWidth="345" styleClass="form">
+            <BorderPane.margin><Insets top="12"/></BorderPane.margin>
+            <Label text="Thông tin đợt thu" styleClass="subtitle"/>
+            <ScrollPane fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS"
+                        style="-fx-background-color: transparent; -fx-background: transparent;">
+                <content>
+                    <VBox spacing="8">
+                        <padding><Insets right="4"/></padding>
+                        <Label text="Tên đợt thu (*)" styleClass="field-label"/>
+                        <TextField fx:id="nameField" promptText="VD: Kỳ thu phí Tháng 12/2026"/>
+                        <Label text="Tháng và năm (*)" styleClass="field-label"/>
+                        <HBox spacing="8">
+                            <ComboBox fx:id="monthBox" prefWidth="155" HBox.hgrow="ALWAYS"/>
+                            <ComboBox fx:id="yearBox" prefWidth="115"/>
+                        </HBox>
+                        <Label text="Hạn nộp (*)" styleClass="field-label"/>
+                        <DatePicker fx:id="dueDate" maxWidth="Infinity" promptText="dd/MM/yyyy"/>
+                        <Label text="Trạng thái (*)" styleClass="field-label"/>
+                        <ComboBox fx:id="statusBox" maxWidth="Infinity"/>
+                        <Label fx:id="statusHintLabel" wrapText="true"
+                               text="• Đang xử lý (PROCESSING): Lập bảng kê, chưa thu tiền.&#10;• Đang mở (OPEN): Chốt bảng kê, cho phép thu tiền.&#10;• Đã đóng (CLOSED): Khóa sổ kỳ thu."
+                               style="-fx-text-fill: #64748b; -fx-font-size: 11.5px; -fx-padding: 4 0 0 0;"/>
+                    </VBox>
+                </content>
+            </ScrollPane>
+            <GridPane hgap="8" vgap="8">
+                <columnConstraints>
+                    <ColumnConstraints percentWidth="50"/>
+                    <ColumnConstraints percentWidth="50"/>
+                </columnConstraints>
+                <Button text="Tạo đợt" onAction="#handleAdd" maxWidth="Infinity" styleClass="primary"
+                        GridPane.columnIndex="0" GridPane.rowIndex="0"/>
+                <Button text="Cập nhật" onAction="#handleUpdate" maxWidth="Infinity" styleClass="button-navy"
+                        GridPane.columnIndex="1" GridPane.rowIndex="0"/>
+                <Button fx:id="btnOpenPeriod" text="Mở thu (OPEN)" onAction="#handleOpen" maxWidth="Infinity" styleClass="button-teal"
+                        GridPane.columnIndex="0" GridPane.rowIndex="1"/>
+                <Button text="Đóng đợt" onAction="#handleClose" maxWidth="Infinity" styleClass="danger"
+                        GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+                <Button text="Làm mới" onAction="#handleClear" maxWidth="Infinity" styleClass="button-secondary"
+                        GridPane.columnIndex="0" GridPane.rowIndex="2" GridPane.columnSpan="2"/>
+            </GridPane>
+        </VBox>
+    </right>
+</BorderPane>

@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import java.net.URL?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.DatePicker?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.RowConstraints?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox prefWidth="460.0" spacing="14.0" styleClass="module-root"
+      xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.bluemoon.controller.module2_household.AddHouseholdDialogController">
+   <stylesheets>
+      <URL value="@/css/style.css" />
+      <URL value="@/css/module-ui.css" />
+   </stylesheets>
+   <padding>
+      <Insets bottom="20.0" left="22.0" right="22.0" top="20.0" />
+   </padding>
+   <children>
+      <Label styleClass="title-label" text="LẬP SỔ HỘ KHẨU MỚI" />
+      <VBox styleClass="card-panel">
+         <padding>
+            <Insets bottom="16.0" left="16.0" right="16.0" top="16.0" />
+         </padding>
+         <children>
+            <GridPane hgap="12.0" vgap="10.0">
+               <columnConstraints>
+                  <ColumnConstraints minWidth="125.0" prefWidth="135.0" />
+                  <ColumnConstraints hgrow="ALWAYS" minWidth="150.0" prefWidth="250.0" />
+               </columnConstraints>
+               <rowConstraints>
+                  <RowConstraints prefHeight="34.0" />
+                  <RowConstraints prefHeight="34.0" />
+                  <RowConstraints prefHeight="34.0" />
+                  <RowConstraints prefHeight="34.0" />
+               </rowConstraints>
+               <children>
+                  <Label styleClass="field-label" text="Mã hộ khẩu (*):" />
+                  <TextField fx:id="txtHouseholdCode" promptText="VD: HK-P601" GridPane.columnIndex="1" />
+
+                  <Label styleClass="field-label" text="Căn hộ (*):" GridPane.rowIndex="1" />
+                  <ComboBox fx:id="cbApartment" maxWidth="1.7976931348623157E308" promptText="Chọn căn hộ" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+
+                  <Label styleClass="field-label" text="Ngày lập (*):" GridPane.rowIndex="2" />
+                  <DatePicker fx:id="dpDateIssued" maxWidth="1.7976931348623157E308" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+
+                  <Label styleClass="field-label" text="Trạng thái (*):" GridPane.rowIndex="3" />
+                  <ComboBox fx:id="cbStatus" maxWidth="1.7976931348623157E308" GridPane.columnIndex="1" GridPane.rowIndex="3" />
+               </children>
+            </GridPane>
+         </children>
+      </VBox>
+      <HBox alignment="CENTER_RIGHT" spacing="10.0">
+         <children>
+            <Button fx:id="btnCancel" mnemonicParsing="false" onAction="#handleCancel" prefHeight="35.0" prefWidth="95.0" styleClass="button-secondary" text="Hủy" />
+            <Button fx:id="btnSave" mnemonicParsing="false" onAction="#handleSave" prefHeight="35.0" prefWidth="130.0" text="Tạo hộ khẩu" />
+         </children>
+      </HBox>
+   </children>
+</VBox>
