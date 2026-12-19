@@ -7,35 +7,37 @@
 
 ## I. TÌNH TRẠNG HIỆN TẠI & CÁC PHẦN BẠN PHỤ TRÁCH
 
-Hiện tại bạn đã làm rất tốt phần tài liệu riêng cho Module 4 tại [`docs/BaoCao_TV4_Muc3-4.md`](../BaoCao_TV4_Muc3-4.md) kèm 8 ảnh trong `docs/images/` (`3.1_BCE.png`, `3.2_UC1..UC5.png`, `4.3_Package.png`, `4.5_ClassDiagram.png`).
+Bạn đã có sẵn bộ tài liệu riêng tại [`docs/BaoCao_TV4_Muc3-4.md`](../BaoCao_TV4_Muc3-4.md), và ảnh [`docs/images/4.3_Package.png`](../images/4.3_Package.png) đã **đạt chuẩn 100%** (đã nhúng sẵn vào báo cáo).
 
-Để cuốn báo cáo chung hoàn chỉnh toàn hệ thống (không chỉ riêng Module 4), bạn cần:
+> **Lưu ý quan trọng về các ảnh UML cũ của Module 4:** Các ảnh `3.1_BCE.png`, `3.2_UC1..UC5.png` và `4.5_ClassDiagram.png` trong `docs/images/` vẫn dùng tên thiết kế ban đầu (`FeeView`, `FeeController`) trước khi code thực tế tách thành 3 màn hình (`FeeCategoryView`, `FeePeriodView`, `BillingListView`) và tách `BillDAO` khỏi `FeeDAO`. Vì vậy, các ảnh cũ đó đã được **gỡ khỏi file Word** để tránh lệch tên lớp khi giảng viên chấm bài.
+
+Để hoàn thiện Chương 3 & Chương 4 trong cuốn báo cáo chung, bạn thực hiện:
 1. **Mục 3.1 — Phân tích lớp BCE (Toàn hệ thống):**
-   - Dùng phần chữ & bảng của Module 4 từ `BaoCao_TV4_Muc3-4.md`, mở rộng thêm bảng BCE và chèn đủ 5 ảnh BCE cho cả 5 module (`3.1_BCE_M1.png`, `3.1_BCE_M2.png`, `3.1_BCE_M3.png`, `3.1_BCE.png`, `3.1_BCE_M5.png`).
+   - Dùng phần giải thích từ `BaoCao_TV4_Muc3-4.md`, xuất lại ảnh BCE Module 4 mới khớp 3 View/Controller & `Apartment`, và bổ sung thêm 4 ảnh BCE cho Module 1, 2, 3, 5 (`3.1_BCE_M1.png`, `3.1_BCE_M2.png`, `3.1_BCE_M3.png`, `3.1_BCE_M4.png`, `3.1_BCE_M5.png`).
 2. **Mục 3.2 — Biểu đồ trình tự (Sequence Diagram):**
-   - Giữ 5 ảnh Sequence của Module 4 (`3.2_UC1..UC5.png`), bổ sung thêm các Sequence Diagram cho Module 1, 2, 3, 5 (`3.2_Seq_M1_Login.png`, `3.2_Seq_M2_SplitHousehold.png`, `3.2_Seq_M3_DemographicChange.png`, `3.2_Seq_M5_Payment.png`, `3.2_Seq_M5_Statistic.png`).
+   - Xuất lại 4 ảnh Sequence mới của Module 4 (`UC010`, `UC011`, `UC012a`, `UC012b`) dùng đúng tên `FeeCategory*`, `FeePeriod*`, `BillingList*`, `BillDAO` và `generateBills(selectedPeriod)`, cùng các Sequence Diagram cho Module 1, 2, 3, 5.
 3. **Mục 4.1, 4.3, 4.4, 4.5.1 — Kiến trúc MVC, Package Diagram, Thẻ CRC, Class Diagram & Navigation:**
-   - `4.1`: Giải thích kiến trúc MVC 3 tầng + Pluggable UI Shell (`MainDashboardController` nạp FXML vào `contentArea`) + bảng mô tả 6 package + chèn ảnh `4.1_MVC_Architecture.png`.
-   - `4.3`: Cập nhật Package Diagram đủ 6 package của toàn dự án (`4.3_Package.png`) và mở rộng bảng Thẻ CRC đủ lớp chính của cả 5 module.
-   - `4.4`: Chèn Class Diagram toàn hệ thống (`4.5_ClassDiagram_Full.png`) — có thể giữ thêm `4.5_ClassDiagram.png` của Module 4 làm hình chi tiết bổ sung.
+   - `4.1`: Chèn ảnh `4.1_MVC_Architecture.png` (Package & 3-Tier MVC đã viết sẵn phần chữ).
+   - `4.3`: Ảnh `4.3_Package.png` đã được nhúng sẵn; kiểm tra lại bảng Thẻ CRC đủ lớp chính của cả 5 module.
+   - `4.4`: Xuất lại Class Diagram Module 4 (`4.4_ClassDiagram_M4.png`) và Class Diagram toàn hệ thống (`4.5_ClassDiagram_Full.png`).
    - `4.5.1`: Chèn Biểu đồ chuyển màn hình (`4.5_Navigation.png`).
-4. **Đóng góp phần Module 4 vào Chương 2, 4, 5, 6:**
-   - Phối hợp TV2 hoàn thiện đặc tả `UC010`–`UC012`.
-   - `4.5.2 & 4.5.3`: Chụp Mockup Scene Builder (`FeeCategoryView.fxml`, `FeePeriodView.fxml`, `BillingListView.fxml`) và điền đặc tả điều khiển.
+4. **Đóng góp phần Module 4 vào Chương 5 & Chương 6:**
+   - `4.5.2`: Chụp Mockup Scene Builder (`FeeCategoryView.fxml`, `FeePeriodView.fxml`, `BillingListView.fxml`).
    - `5.3.4`: Chụp ảnh giao diện chạy thật của Module 4 (`5.9_UI_FeeCategoryPeriod.png`, `5.10_UI_BillingList.png`).
-   - `6.2.4`: Chạy `Module4DatabaseTest` + test tay tính phí / lập hóa đơn và điền bảng kết quả kiểm thử Module 4.
+   - `6.2.4`: Kiểm tra DB và chạy lại `Module4DatabaseTest` (trước đó log Maven ghi nhận 1 failure) + test tay tính phí / lập hóa đơn rồi điền bảng kết quả kiểm thử Module 4.
 
 ---
 
-## II. CODE ASTAH CHO CÁC BIỂU ĐỒ BỔ SUNG CHƯƠNG 3 & CHƯƠNG 4
+## II. CODE ASTAH ĐỂ VẼ LẠI MODULE 4 & BỔ SUNG TOÀN HỆ THỐNG
 
-5 file code Astah đã tạo sẵn trong `astah-code/`:
-1. **BCE Module 1, 2, 3, 5:** [`astah-code/04_TV4_BCE_AllModules.puml`](astah-code/04_TV4_BCE_AllModules.puml) -> xuất ra `3.1_BCE_M1.png`, `3.1_BCE_M2.png`, `3.1_BCE_M3.png`, `3.1_BCE_M5.png`.
-2. **Sequence Diagram Module 1, 2, 3, 5:** [`astah-code/04_TV4_Sequence_AllModules.puml`](astah-code/04_TV4_Sequence_AllModules.puml) -> xuất ra `3.2_Seq_M1_Login.png`, `3.2_Seq_M2_SplitHousehold.png`, `3.2_Seq_M3_DemographicChange.png`, `3.2_Seq_M5_Payment.png`, `3.2_Seq_M5_Statistic.png`.
-3. **Package & MVC Architecture:** [`astah-code/04_TV4_Package_Architecture.puml`](astah-code/04_TV4_Package_Architecture.puml) -> xuất ra `4.1_MVC_Architecture.png` / `4.3_Package.png`.
-4. **Class Diagram Toàn hệ thống:** [`astah-code/04_TV4_ClassDiagram_Full.puml`](astah-code/04_TV4_ClassDiagram_Full.puml) -> xuất ra `4.5_ClassDiagram_Full.png`.
-   - *Mẹo hay trong Astah:* Bạn cũng có thể dùng chức năng **`[Tools]` -> `[Java]` -> `[Import Java...]`** trong Astah Professional, trỏ vào `src/main/java/com/bluemoon/` để Astah tự dịch ngược toàn bộ lớp Java thật thành Class Diagram rồi sắp xếp lại theo từng package!
-5. **Biểu đồ chuyển màn hình (State Machine):** [`astah-code/04_TV4_Navigation_State.puml`](astah-code/04_TV4_Navigation_State.puml) -> xuất ra `4.5_Navigation.png`.
+6 file code Astah đã tạo sẵn trong `astah-code/`:
+1. **Module 4 bản chuẩn khớp 100% code hiện tại (BCE, 4 Sequence, Class Diagram):** [`astah-code/04_TV4_Module4_Accurate.puml`](astah-code/04_TV4_Module4_Accurate.puml) -> xuất ra `3.1_BCE_M4.png`, `3.2_UC10_LoaiPhi.png`, `3.2_UC11_KyThuPhi.png`, `3.2_UC12a_LapHoaDon.png`, `3.2_UC12b_BangKe.png`, `4.4_ClassDiagram_M4.png`.
+2. **BCE Module 1, 2, 3, 5:** [`astah-code/04_TV4_BCE_AllModules.puml`](astah-code/04_TV4_BCE_AllModules.puml) -> xuất ra `3.1_BCE_M1.png`, `3.1_BCE_M2.png`, `3.1_BCE_M3.png`, `3.1_BCE_M5.png`.
+3. **Sequence Diagram Module 1, 2, 3, 5:** [`astah-code/04_TV4_Sequence_AllModules.puml`](astah-code/04_TV4_Sequence_AllModules.puml) -> xuất ra `3.2_Seq_M1_Login.png`, `3.2_Seq_M2_SplitHousehold.png`, `3.2_Seq_M3_DemographicChange.png`, `3.2_Seq_M5_Payment.png`, `3.2_Seq_M5_Statistic.png`.
+4. **Package & MVC Architecture:** [`astah-code/04_TV4_Package_Architecture.puml`](astah-code/04_TV4_Package_Architecture.puml) -> xuất ra `4.1_MVC_Architecture.png`.
+5. **Class Diagram Toàn hệ thống:** [`astah-code/04_TV4_ClassDiagram_Full.puml`](astah-code/04_TV4_ClassDiagram_Full.puml) -> xuất ra `4.5_ClassDiagram_Full.png`.
+   - *Mẹo nhanh trong Astah Professional:* Vào **`[Tools]` -> `[Java]` -> `[Import Java...]`** trỏ vào `src/main/java/com/bluemoon/` để Astah dịch ngược trực tiếp từ mã nguồn Java thật, sau đó kéo thả sắp xếp theo gói và Export PNG.
+6. **Biểu đồ chuyển màn hình (State Machine):** [`astah-code/04_TV4_Navigation_State.puml`](astah-code/04_TV4_Navigation_State.puml) -> xuất ra `4.5_Navigation.png`.
 
 ### Thao tác trong Astah:
 Mở **Astah** -> **`[View]` -> `[Show/Hide Extra View]` -> `PlantUML View`** -> copy **từng khối `@startuml ... @enduml`** -> dán -> bấm **`[△toAstah]`** -> kéo chỉnh lại cho thoáng mắt -> **`[Tool]` -> `[Export Image]` -> `[Current Diagram as PNG...]`**.
