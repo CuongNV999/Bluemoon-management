@@ -1,9 +1,10 @@
 ' =====================================================================
 ' TV4 (hustdangnolub06) - Phân tích lớp BCE cho Module 1, 2, 3, 5 (Mục 3.1)
-' (Lưu ý: Module 4 đã có sẵn docs/images/3.1_BCE.png)
-' Cách dùng trong Astah: Copy từng khối @startuml...@enduml vào PlantUML View
-' rồi bấm [△toAstah] để tạo Class Diagram chuẩn với stereotype <<boundary>>,
-' <<control>>, <<entity>>.
+' (Module 4 xem file 04_TV4_Module4_Accurate.puml)
+' Đã rà soát khớp code thật:
+'   - Bổ sung HouseholdDetailDialog / HouseholdDetailDialogController cho M2
+'   - Bỏ mũi tên sai InvoiceController --> PaymentService ở M5 (InvoiceController
+'     chỉ nhận PaymentReceipt để hiển thị, in và xuất PDF)
 ' =====================================================================
 
 ' ---------- BCE MODULE 1: QUẢN TRỊ HỆ THỐNG & NGƯỜI DÙNG ----------
@@ -32,10 +33,12 @@ AuthService --> User
 @startuml
 class ApartmentView <<boundary>>
 class HouseholdView <<boundary>>
+class HouseholdDetailDialog <<boundary>>
 class SplitHouseholdDialog <<boundary>>
 
 class ApartmentController <<control>>
 class HouseholdController <<control>>
+class HouseholdDetailDialogController <<control>>
 class SplitHouseholdDialogController <<control>>
 class HouseholdService <<control>>
 
@@ -45,10 +48,15 @@ class HouseholdMember <<entity>>
 
 ApartmentView --> ApartmentController
 HouseholdView --> HouseholdController
+HouseholdDetailDialog --> HouseholdDetailDialogController
 SplitHouseholdDialog --> SplitHouseholdDialogController
-SplitHouseholdDialogController --> HouseholdService
-HouseholdController --> HouseholdService
+
 ApartmentController --> Apartment
+HouseholdController --> HouseholdService
+HouseholdController --> Household
+HouseholdDetailDialogController --> HouseholdService
+HouseholdDetailDialogController --> HouseholdMember
+SplitHouseholdDialogController --> HouseholdService
 HouseholdService --> Household
 HouseholdService --> HouseholdMember
 HouseholdService --> Apartment
@@ -99,9 +107,12 @@ class FeePeriod <<entity>>
 PaymentView --> PaymentController
 InvoiceDialog --> InvoiceController
 StatisticView --> StatisticController
+
 PaymentController --> PaymentService
-InvoiceController --> PaymentService
+PaymentController --> PaymentReceipt
+InvoiceController --> PaymentReceipt
 StatisticController --> StatisticService
+
 PaymentService --> PaymentReceipt
 PaymentService --> Bill
 StatisticService --> PaymentReceipt

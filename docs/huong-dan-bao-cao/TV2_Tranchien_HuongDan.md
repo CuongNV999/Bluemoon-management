@@ -45,9 +45,9 @@ Hai file code đã tạo sẵn tại:
 
 ### 1. Chụp Mockup Scene Builder (Mục 4.5.2)
 Mở các file sau trong **JavaFX Scene Builder**:
-- `src/main/resources/view/ApartmentView.fxml` & `ApartmentDialog.fxml`
-- `src/main/resources/view/HouseholdView.fxml` & `HouseholdDetailDialog.fxml`
-- `src/main/resources/view/SplitHouseholdDialog.fxml`
+- `src/main/resources/com/bluemoon/view/module2_household/ApartmentView.fxml` & `ApartmentDialog.fxml`
+- `src/main/resources/com/bluemoon/view/module2_household/HouseholdView.fxml` & `HouseholdDetailDialog.fxml`
+- `src/main/resources/com/bluemoon/view/module2_household/SplitHouseholdDialog.fxml`
 
 ### 2. Chụp màn hình chạy thật (Mục 5.3.2)
 1. Khởi chạy `MainApp` (`mvn clean javafx:run`), đăng nhập bằng `quanly01` / `admin123` (hoặc `admin` / `admin123`).

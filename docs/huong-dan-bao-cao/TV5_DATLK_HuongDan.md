@@ -43,14 +43,14 @@ Nếu bạn cần tự xem hoặc rà soát lại phần Module 5 trước khi T
 
 ### 1. Chụp Mockup Scene Builder (Mục 4.5.2)
 Mở 3 file FXML sau trong **JavaFX Scene Builder**:
-- `src/main/resources/com/bluemoon/view/PaymentView.fxml`
-- `src/main/resources/com/bluemoon/view/InvoiceDialog.fxml`
-- `src/main/resources/com/bluemoon/view/StatisticView.fxml`
+- `src/main/resources/com/bluemoon/view/module5_payment/PaymentView.fxml`
+- `src/main/resources/com/bluemoon/view/module5_payment/InvoiceDialog.fxml`
+- `src/main/resources/com/bluemoon/view/module5_payment/StatisticView.fxml`
 
 ### 2. Chụp màn hình chạy thật trong `MainApp` (Mục 5.3.5)
 - Ảnh `docs/datlk/images/receipt.png` đã được **nhúng sẵn** vào báo cáo (`Hình 5.12`) vì là dialog biên lai sạch đẹp, khớp dữ liệu.
 - **2 ảnh cần chụp lại** (`payment.png` và `statistics.png` đã được gỡ khỏi báo cáo vì ảnh cũ chụp ở chế độ standalone không có sidebar `MainDashboardView`, riêng `payment.png` còn dính dòng chữ *"BẢN DEMO ĐỘC LẬP..."* và `statistics.png` bị cắt chữ `"Theo..."`):
-  1. *(Tùy chọn chỉnh trước khi chụp)* Trong `src/main/resources/com/bluemoon/view/PaymentView.fxml` (dòng 15), dòng `<Label text="BẢN DEMO ĐỘC LẬP..." styleClass="demo-banner"/>` đang hiển thị tĩnh; nếu chụp cho báo cáo tích hợp, bạn có thể tạm ẩn/gỡ dòng banner này trên nhánh tích hợp hoặc giữ ghi chú rõ ràng. Trong `StatisticView.fxml`, kéo rộng `granularityCombo` để hiện đủ `"Theo tháng"` thay vì `"Theo..."`.
+  1. *(Tùy chọn chỉnh trước khi chụp)* Trong `src/main/resources/com/bluemoon/view/module5_payment/PaymentView.fxml` (dòng 15), dòng `<Label text="BẢN DEMO ĐỘC LẬP..." styleClass="demo-banner"/>` đang hiển thị tĩnh; nếu chụp cho báo cáo tích hợp, bạn có thể tạm ẩn/gỡ dòng banner này trên nhánh tích hợp hoặc giữ ghi chú rõ ràng. Trong `StatisticView.fxml`, kéo rộng `granularityCombo` để hiện đủ `"Theo tháng"` thay vì `"Theo..."`.
   2. Chạy `mvn clean javafx:run` (`com.bluemoon.MainApp`), đăng nhập bằng `ketoan01` / `admin123` (hoặc `admin` / `admin123`) để hiển thị đầy đủ khung `MainDashboardView` (có thanh sidebar bên trái).
   3. **`docs/images/5.11_UI_Payment.png`:** Mở mục **Thanh toán** trong `MainDashboardView`, chọn 1 hóa đơn đang `Còn nợ`, nhập số tiền mặt lớn hơn công nợ để thấy rõ ô **Ghi nhận** và **Tiền thừa**, đồng thời thấy `collectorCombo` đã khóa đúng tên người thu đang đăng nhập, rồi chụp toàn cửa sổ `MainApp`.
   4. **`docs/images/5.13_UI_Statistics.png`:** Mở mục **Thống kê** trong `MainDashboardView`, chọn khoảng ngày có dữ liệu mẫu sao cho ComboBox nhóm hiển thị đầy đủ, `BarChart`, `PieChart` và bảng công nợ hiển thị rõ ràng, rồi chụp toàn cửa sổ `MainApp`.

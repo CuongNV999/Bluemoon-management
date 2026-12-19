@@ -1,34 +1,42 @@
 ' =====================================================================
 ' TV2 (Tranchien) - 5 Biểu đồ Use Case phân rã mức 2 (Mục 2.2.2)
-' Mỗi khối @startuml ... @enduml tương ứng 1 biểu đồ trong Astah.
-' Copy TỪNG KHỐI một dán vào PlantUML View -> bấm [△toAstah].
+' Đã chuẩn hóa theo đúng quy tắc UML & mã nguồn bluemoon-management:
+'   - Base ..> Included : <<include>> (luôn thực hiện khi chạy Base)
+'   - Base <.. Extension : <<extend>> (tùy chọn, mũi tên trỏ về Base)
+'   - Base <|-- Specialized : Tổng quát hóa các nghiệp vụ con cụ thể
+'   - Khớp 100% loại biến động (Tạm trú, Tạm vắng, Khai tử) trong ResidentService
+'   - Khớp StatisticController.refresh() (tự tải cả BarChart, PieChart & Công nợ)
 ' =====================================================================
 
 ' ---------- 1. PHÂN RÃ MODULE 1: QUẢN TRỊ HỆ THỐNG & NGƯỜI DÙNG ----------
 @startuml
 left to right direction
-actor "Nguoi dung\n(Admin/BQL/Ke toan)" as User
+actor "Nguoi dung he thong\n(Tat ca vai tro)" as User
 actor "Quan tri vien\n(ADMIN)" as Admin
+Admin --|> User
 
 rectangle "Module 1: Quan tri He thong & Nguoi dung" {
   usecase "UC001: Dang nhap" as UC1
   usecase "UC002: Doi mat khau" as UC2
   usecase "UC004: Dang xuat" as UC4
   usecase "UC003: Quan ly tai khoan" as UC3
+  usecase "Xem danh sach tai khoan" as UC3_0
   usecase "Tao tai khoan moi" as UC3_1
   usecase "Thay doi vai tro (Role)" as UC3_2
   usecase "Khoa / Mo khoa tai khoan" as UC3_3
   usecase "Tim kiem tai khoan" as UC3_4
 }
 
-User --> UC1
-User --> UC2
-User --> UC4
-Admin --> UC3
-UC3 ..> UC3_1 : <<include>>
-UC3 ..> UC3_2 : <<include>>
-UC3 ..> UC3_3 : <<include>>
-UC3 ..> UC3_4 : <<extend>>
+User -- UC1
+User -- UC2
+User -- UC4
+Admin -- UC3
+
+UC3 ..> UC3_0 : <<include>>
+UC3 <.. UC3_1 : <<extend>>
+UC3 <.. UC3_2 : <<extend>>
+UC3 <.. UC3_3 : <<extend>>
+UC3 <.. UC3_4 : <<extend>>
 @enduml
 
 ' ---------- 2. PHÂN RÃ MODULE 2: QUẢN LÝ CĂN HỘ & HỘ KHẨU ----------
@@ -38,13 +46,15 @@ actor "Ban quan ly / Admin" as BQL
 
 rectangle "Module 2: Quan ly Can ho & Ho khau" {
   usecase "UC005: Quan ly can ho" as UC5
+  usecase "Xem danh sach can ho" as UC5_0
   usecase "Them / Sua / Xoa can ho" as UC5_1
   usecase "Cap nhat so xe may, o to" as UC5_2
   usecase "Tim kiem & Loc trang thai can ho" as UC5_3
 
   usecase "UC006: Quan ly so ho khau" as UC6
+  usecase "Xem danh sach ho khau & thanh vien" as UC6_0
   usecase "Them so ho khau & Gan chu ho" as UC6_1
-  usecase "Xem / Them / Sua / Xoa thanh vien" as UC6_2
+  usecase "Them / Sua / Xoa thanh vien" as UC6_2
 
   usecase "UC007: Tach / Nhap / Chuyen ho" as UC7
   usecase "Tach ho khau sang can ho trong" as UC7_1
@@ -52,19 +62,21 @@ rectangle "Module 2: Quan ly Can ho & Ho khau" {
   usecase "Chuyen nhan khau giua cac ho" as UC7_3
 }
 
-BQL --> UC5
-UC5 ..> UC5_1 : <<include>>
-UC5 ..> UC5_2 : <<extend>>
-UC5 ..> UC5_3 : <<extend>>
+BQL -- UC5
+UC5 ..> UC5_0 : <<include>>
+UC5 <.. UC5_1 : <<extend>>
+UC5 <.. UC5_2 : <<extend>>
+UC5 <.. UC5_3 : <<extend>>
 
-BQL --> UC6
-UC6 ..> UC6_1 : <<include>>
-UC6 ..> UC6_2 : <<include>>
+BQL -- UC6
+UC6 ..> UC6_0 : <<include>>
+UC6 <.. UC6_1 : <<extend>>
+UC6 <.. UC6_2 : <<extend>>
 
-BQL --> UC7
-UC7 ..> UC7_1 : <<extend>>
-UC7 ..> UC7_2 : <<extend>>
-UC7 ..> UC7_3 : <<extend>>
+BQL -- UC7
+UC7 <|-- UC7_1
+UC7 <|-- UC7_2
+UC7 <|-- UC7_3
 @enduml
 
 ' ---------- 3. PHÂN RÃ MODULE 3: QUẢN LÝ CƯ DÂN & BIẾN ĐỘNG NHÂN KHẨU ----------
@@ -74,27 +86,33 @@ actor "Ban quan ly / Admin" as BQL
 
 rectangle "Module 3: Quan ly Cu dan & Bien dong Nhan khau" {
   usecase "UC008: Quan ly ho so cu dan" as UC8
-  usecase "Them / Sua / Xoa cu dan" as UC8_1
+  usecase "Xem danh sach cu dan" as UC8_0
+  usecase "Them / Sua cu dan" as UC8_1
   usecase "Kiem tra trung CCCD" as UC8_2
-  usecase "Loc da tieu chi (tuoi, phong, gioi tinh, trang thai)" as UC8_3
+  usecase "Xoa ho so cu dan" as UC8_3
+  usecase "Loc da tieu chi (tuoi, phong, gioi tinh, trang thai)" as UC8_4
 
-  usecase "UC009: Dang ky bien dong nhan khau" as UC9
+  usecase "UC009: Quan ly bien dong nhan khau" as UC9
+  usecase "Xem lich su bien dong" as UC9_0
   usecase "Dang ky Tam tru" as UC9_1
   usecase "Dang ky Tam vang" as UC9_2
-  usecase "Ghi nhan Chuyen di / Khai tu" as UC9_3
-  usecase "Tra cuu lich su bien dong" as UC9_4
+  usecase "Dang ky Khai tu" as UC9_3
+  usecase "Loc & Tim kiem lich su bien dong" as UC9_4
 }
 
-BQL --> UC8
-UC8 ..> UC8_2 : <<include>>
-UC8 ..> UC8_1 : <<include>>
-UC8 ..> UC8_3 : <<extend>>
+BQL -- UC8
+UC8 ..> UC8_0 : <<include>>
+UC8 <.. UC8_1 : <<extend>>
+UC8_1 ..> UC8_2 : <<include>>
+UC8 <.. UC8_3 : <<extend>>
+UC8 <.. UC8_4 : <<extend>>
 
-BQL --> UC9
-UC9 ..> UC9_1 : <<extend>>
-UC9 ..> UC9_2 : <<extend>>
-UC9 ..> UC9_3 : <<extend>>
-UC9 ..> UC9_4 : <<extend>>
+BQL -- UC9
+UC9 ..> UC9_0 : <<include>>
+UC9 <|-- UC9_1
+UC9 <|-- UC9_2
+UC9 <|-- UC9_3
+UC9 <.. UC9_4 : <<extend>>
 @enduml
 
 ' ---------- 4. PHÂN RÃ MODULE 4: DANH MỤC THU PHÍ & LẬP BẢNG KÊ ----------
@@ -104,59 +122,76 @@ actor "Ke toan / Admin" as KT
 
 rectangle "Module 4: Danh muc Thu phi & Lap bang ke" {
   usecase "UC010: Quan ly danh muc loai phi" as UC10
-  usecase "Them / Sua / Xoa loai phi" as UC10_1
-  usecase "Kiem tra trung ma phi & dang su dung" as UC10_2
+  usecase "Xem danh muc loai phi" as UC10_0
+  usecase "Them / Sua loai phi" as UC10_1
+  usecase "Kiem tra trung ma phi" as UC10_2
+  usecase "Xoa loai phi" as UC10_3
+  usecase "Kiem tra loai phi dang su dung" as UC10_4
 
   usecase "UC011: Quan ly ky thu phi" as UC11
-  usecase "Tao ky thu moi (thang/nam)" as UC11_1
+  usecase "Xem danh sach ky thu phi" as UC11_0
+  usecase "Tao / Cap nhat ky thu" as UC11_1
   usecase "Dong / Mo trang thai ky thu" as UC11_2
 
   usecase "UC012: Lap hoa don & Bang ke" as UC12
   usecase "Tinh phi tu dong (dien tich m2, gui xe)" as UC12_1
-  usecase "Sinh hoa don hang loat (Transaction)" as UC12_2
-  usecase "Xem & Loc bang ke thu phi theo ky" as UC12_3
+  usecase "Sinh hoa don hang loat" as UC12_2
+  usecase "Loc & Tra cuu bang ke thu phi" as UC12_3
+  usecase "Xuat bang ke Excel (.xlsx)" as UC12_4
 }
 
-KT --> UC10
-UC10 ..> UC10_1 : <<include>>
-UC10 ..> UC10_2 : <<include>>
+KT -- UC10
+UC10 ..> UC10_0 : <<include>>
+UC10 <.. UC10_1 : <<extend>>
+UC10_1 ..> UC10_2 : <<include>>
+UC10 <.. UC10_3 : <<extend>>
+UC10_3 ..> UC10_4 : <<include>>
 
-KT --> UC11
-UC11 ..> UC11_1 : <<include>>
-UC11 ..> UC11_2 : <<extend>>
+KT -- UC11
+UC11 ..> UC11_0 : <<include>>
+UC11 <.. UC11_1 : <<extend>>
+UC11 <.. UC11_2 : <<extend>>
 
-KT --> UC12
+KT -- UC12
 UC12 ..> UC12_1 : <<include>>
 UC12 ..> UC12_2 : <<include>>
-UC12 ..> UC12_3 : <<extend>>
+UC12 <.. UC12_3 : <<extend>>
+UC12 <.. UC12_4 : <<extend>>
 @enduml
 
 ' ---------- 5. PHÂN RÃ MODULE 5: THANH TOÁN & THỐNG KÊ BÁO CÁO ----------
 @startuml
 left to right direction
-actor "Ke toan / Admin" as KT
-actor "Ban quan ly" as BQL
+actor "Ke toan\n(ACCOUNTANT)" as KT
+actor "Quan tri vien\n(ADMIN)" as Admin
+actor "Ban quan ly\n(MANAGER)" as BQL
 
 rectangle "Module 5: Thanh toan & Thong ke Bao cao" {
-  usecase "UC013: Ghi nhan thanh toan & In bien lai" as UC13
-  usecase "Thu tien mat / Chuyen khoan / The / Vi" as UC13_1
-  usecase "Tinh tien thua & Cap nhat cong no" as UC13_2
+  usecase "UC013: Ghi nhan thanh toan" as UC13
+  usecase "Chon phuong thuc (Tien mat/CK/The/Vi)" as UC13_1
+  usecase "Tinh tien thua (neu co) & Cap nhat cong no" as UC13_2
   usecase "Xuat bien lai PDF / In giay" as UC13_3
 
   usecase "UC014: Thong ke doanh thu & Cong no" as UC14
-  usecase "Xem BarChart doanh thu (Thang/Quy/Nam)" as UC14_1
-  usecase "Xem PieChart ty le hoan thanh thu phi" as UC14_2
-  usecase "Xuat bao cao Excel (.xlsx)" as UC14_3
+  usecase "Xem bieu do doanh thu (Thang/Quy/Nam)" as UC14_1
+  usecase "Xem bieu do ty le hoan thanh thu phi" as UC14_2
+  usecase "Xem danh sach cong no can ho" as UC14_3
+  usecase "Xuat bao cao Excel (.xlsx)" as UC14_4
+  usecase "In bao cao thong ke" as UC14_5
 }
 
-KT --> UC13
+KT -- UC13
+Admin -- UC13
 UC13 ..> UC13_1 : <<include>>
 UC13 ..> UC13_2 : <<include>>
-UC13 ..> UC13_3 : <<extend>>
+UC13 <.. UC13_3 : <<extend>>
 
-KT --> UC14
-BQL --> UC14
+KT -- UC14
+Admin -- UC14
+BQL -- UC14
 UC14 ..> UC14_1 : <<include>>
 UC14 ..> UC14_2 : <<include>>
-UC14 ..> UC14_3 : <<extend>>
+UC14 ..> UC14_3 : <<include>>
+UC14 <.. UC14_4 : <<extend>>
+UC14 <.. UC14_5 : <<extend>>
 @enduml

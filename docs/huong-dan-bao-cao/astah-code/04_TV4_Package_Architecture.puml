@@ -1,6 +1,8 @@
 ' =====================================================================
 ' TV4 (hustdangnolub06) - Biểu đồ Gói & Kiến trúc MVC 3 tầng (Mục 4.1 & 4.3)
-' Copy dán vào Astah PlantUML View -> bấm [△toAstah] để tạo Package Diagram.
+' Bổ sung service ..> database (quản lý Transaction tại HouseholdService,
+' ResidentService, FeeCalculationService), vẫn giữ phụ thuộc một chiều
+' hướng xuống dưới và không tạo vòng lặp.
 ' =====================================================================
 
 @startuml
@@ -37,6 +39,7 @@ package "Shared Domain & Utilities" {
 "com.bluemoon.controller" ..> "com.bluemoon.util"
 
 "com.bluemoon.service" ..> "com.bluemoon.dao"
+"com.bluemoon.service" ..> "com.bluemoon.database"
 "com.bluemoon.service" ..> "com.bluemoon.model"
 "com.bluemoon.service" ..> "com.bluemoon.util"
 

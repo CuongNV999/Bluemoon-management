@@ -1,9 +1,10 @@
 package com.bluemoon;
 
-import com.bluemoon.controller.LoginController;
-import com.bluemoon.controller.MainDashboardController;
+import com.bluemoon.config.ViewPaths;
+import com.bluemoon.controller.module1_auth.LoginController;
+import com.bluemoon.controller.shell.MainDashboardController;
 import com.bluemoon.database.DatabaseConnection;
-import com.bluemoon.model.User;
+import com.bluemoon.model.module1_auth.User;
 import com.bluemoon.util.AlertUtils;
 import com.bluemoon.util.SessionManager;
 import javafx.animation.PauseTransition;
@@ -63,7 +64,7 @@ public final class MainApp {
 
         private void showLoginView() {
             try {
-                FXMLLoader loader = new FXMLLoader(getClass().getResource("/view/LoginView.fxml"));
+                FXMLLoader loader = new FXMLLoader(getClass().getResource(ViewPaths.LOGIN));
                 Parent root = loader.load();
                 LoginController loginController = loader.getController();
                 loginController.setOnLoginSuccess(this::showDashboardView);
@@ -81,7 +82,7 @@ public final class MainApp {
 
         private void showDashboardView(User user) {
             try {
-                FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/bluemoon/view/MainDashboardView.fxml"));
+                FXMLLoader loader = new FXMLLoader(getClass().getResource(ViewPaths.MAIN_DASHBOARD));
                 Parent root = loader.load();
                 MainDashboardController dashboardController = loader.getController();
                 dashboardController.initSession(user, this::showLoginView);

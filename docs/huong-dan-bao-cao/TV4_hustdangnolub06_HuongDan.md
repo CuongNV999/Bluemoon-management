@@ -48,9 +48,9 @@ Mở **Astah** -> **`[View]` -> `[Show/Hide Extra View]` -> `PlantUML View`** ->
 
 ### 1. Chụp Mockup Scene Builder (Mục 4.5.2)
 Mở 3 file FXML trong **JavaFX Scene Builder**:
-- `src/main/resources/com/bluemoon/view/FeeCategoryView.fxml`
-- `src/main/resources/com/bluemoon/view/FeePeriodView.fxml`
-- `src/main/resources/com/bluemoon/view/BillingListView.fxml`
+- `src/main/resources/com/bluemoon/view/module4_fee/FeeCategoryView.fxml`
+- `src/main/resources/com/bluemoon/view/module4_fee/FeePeriodView.fxml`
+- `src/main/resources/com/bluemoon/view/module4_fee/BillingListView.fxml`
 
 ### 2. Chụp màn hình chạy thật (Mục 5.3.4)
 1. Khởi chạy `MainApp` (`mvn clean javafx:run`), đăng nhập bằng `ketoan01` / `admin123` (hoặc `admin` / `admin123`).

@@ -5,7 +5,7 @@ cd "$ROOT"
 OUT="$ROOT/target/datlk-module5"
 mvn -B compile dependency:copy-dependencies -DincludeScope=runtime -DoutputDirectory="$OUT/lib"
 mkdir -p "$OUT/config"
-jar --create --file "$OUT/app.jar" --main-class com.bluemoon.controller.PaymentModuleLauncher -C target/classes .
+jar --create --file "$OUT/app.jar" --main-class com.bluemoon.controller.module5_payment.PaymentModuleLauncher -C target/classes .
 cp src/main/resources/db.properties.example "$OUT/config/db.properties.example"
 cat > "$OUT/run.sh" <<'RUN'
 #!/usr/bin/env bash
@@ -15,7 +15,7 @@ if [[ ! -f config/db.properties ]]; then
   printf 'Hãy copy config/db.properties.example thành config/db.properties và cấu hình DB riêng.\n' >&2
   exit 1
 fi
-exec java -cp 'config:app.jar:lib/*' com.bluemoon.controller.PaymentModuleLauncher "$@"
+exec java -cp 'config:app.jar:lib/*' com.bluemoon.controller.module5_payment.PaymentModuleLauncher "$@"
 RUN
 cat > "$OUT/run.bat" <<'RUN'
 @echo off
@@ -25,7 +25,7 @@ if not exist config\db.properties (
   pause
   exit /b 1
 )
-java -cp "config;app.jar;lib/*" com.bluemoon.controller.PaymentModuleLauncher %*
+java -cp "config;app.jar;lib/*" com.bluemoon.controller.module5_payment.PaymentModuleLauncher %*
 RUN
 chmod +x "$OUT/run.sh"
 printf '\nĐã build Module 5: %s\n' "$OUT"

@@ -1,9 +1,9 @@
 ' =====================================================================
 ' TV4 (hustdangnolub06) - Bộ sơ đồ Module 4 KHỚP 100% CODE HIỆN TẠI
-' Khắc phục các sai khác của bộ ảnh cũ (tách FeeCategory/FeePeriod/BillingList
-' và tách BillDAO khỏi FeeDAO).
-' Cách dùng trong Astah: Copy TỪNG KHỐI @startuml ... @enduml dán vào
-' PlantUML View -> bấm [△toAstah] -> chỉnh bố cục -> Export PNG.
+' Đã rà soát:
+'   - UC012a: đặt Transaction (setAutoCommit(false) ... commit()) bao ngoài vòng loop
+'   - Class Diagram: dùng Bill "1" *-- "0..*" BillDetail
+' Copy TỪNG KHỐI @startuml ... @enduml dán vào PlantUML View -> [△toAstah].
 ' =====================================================================
 
 ' ---------- 1. BCE MODULE 4 (CHÍNH XÁC THEO CODE HIỆN TẠI) ----------
@@ -37,7 +37,7 @@ FeeCalculationService --> FeeType
 FeeCalculationService --> FeePeriod
 FeeCalculationService --> Apartment
 FeeCalculationService --> Bill
-Bill "1" *-- "1..*" BillDetail
+Bill "1" *-- "0..*" BillDetail
 BillDetail --> FeeType
 @enduml
 
@@ -46,7 +46,7 @@ BillDetail --> FeeType
 actor "Ke toan" as KT
 boundary "FeeCategoryView" as V
 control "FeeCategoryController" as C
-entity "FeeDAO" as D
+control "FeeDAO" as D
 database "PostgreSQL" as DB
 
 KT -> V : Nhap ma phi, ten, phan loai, don vi, don gia, bam Them/Sua
@@ -72,7 +72,7 @@ end
 actor "Ke toan" as KT
 boundary "FeePeriodView" as V
 control "FeePeriodController" as C
-entity "FeeDAO" as D
+control "FeeDAO" as D
 database "PostgreSQL" as DB
 
 KT -> V : Nhap ten ky, thang, nam, han nop, bam Luu/Mo ky
@@ -98,8 +98,8 @@ actor "Ke toan" as KT
 boundary "BillingListView" as V
 control "BillingListController" as C
 control "FeeCalculationService" as S
-entity "FeeDAO" as FD
-entity "BillDAO" as BD
+control "FeeDAO" as FD
+control "BillDAO" as BD
 database "PostgreSQL" as DB
 
 KT -> V : Chon ky thu OPEN, bam "Lap hoa don"
@@ -108,16 +108,18 @@ C -> S : generateBills(selectedPeriod)
 S -> FD : findAllFeeTypes()
 FD -> DB : SELECT * FROM fee_types
 DB --> FD : List<FeeType>
+S -> DB : setAutoCommit(false) (Bat dau Transaction)
 S -> BD : findUnbilledApartments(conn, periodId)
 BD -> DB : SELECT apartments WHERE status='OCCUPIED' AND NOT IN bills
 DB --> BD : List<Apartment>
 loop Moi can ho chua lap hoa don
   S -> S : calculate(apt, periodId, feeTypes, extras)
   S -> BD : insert(conn, bill)
-  BD -> DB : INSERT bills + INSERT bill_details (Transaction)
+  BD -> DB : INSERT bills + INSERT bill_details
 end
-S --> C : commit() -> so hoa don da tao (int)
-C -> V : load() & AlertUtils.showInfo("Da lap ... hoa don")
+S -> DB : commit() (Rollback neu loi bat ky buoc nao)
+S --> C : so hoa don da tao (int)
+C -> V : load() & Alert("Da lap ... hoa don moi")
 @enduml
 
 ' ---------- 5. SEQUENCE UC012b: XEM & TRA CỨU BẢNG KÊ THU TIỀN ----------
@@ -125,7 +127,7 @@ C -> V : load() & AlertUtils.showInfo("Da lap ... hoa don")
 actor "Ke toan" as KT
 boundary "BillingListView" as V
 control "BillingListController" as C
-entity "BillDAO" as BD
+control "BillDAO" as BD
 database "PostgreSQL" as DB
 
 KT -> V : Chon ky thu & nhap tu khoa tim kiem
@@ -248,7 +250,7 @@ FeeDAO ..> FeeType
 FeeDAO ..> FeePeriod
 BillDAO ..> Bill
 BillDAO ..> BillDetail
-Bill "1" *-- "1..*" BillDetail
+Bill "1" *-- "0..*" BillDetail
 BillDetail --> FeeType
 Bill --> FeePeriod
 @enduml

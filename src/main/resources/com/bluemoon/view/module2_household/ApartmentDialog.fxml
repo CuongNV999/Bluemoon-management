@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import java.net.URL?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.RowConstraints?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox prefWidth="450.0" spacing="14.0" styleClass="module-root"
+      xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.bluemoon.controller.module2_household.ApartmentDialogController">
+   <stylesheets>
+      <URL value="@/css/style.css" />
+      <URL value="@/css/module-ui.css" />
+   </stylesheets>
+   <padding>
+      <Insets bottom="20.0" left="22.0" right="22.0" top="20.0" />
+   </padding>
+   <children>
+      <Label fx:id="lblTitle" styleClass="title-label" text="THÔNG TIN CĂN HỘ" />
+      <VBox styleClass="card-panel">
+         <padding>
+            <Insets bottom="16.0" left="16.0" right="16.0" top="16.0" />
+         </padding>
+         <children>
+            <GridPane hgap="12.0" vgap="10.0">
+               <columnConstraints>
+                  <ColumnConstraints minWidth="120.0" prefWidth="130.0" />
+                  <ColumnConstraints hgrow="ALWAYS" minWidth="150.0" prefWidth="240.0" />
+               </columnConstraints>
+               <rowConstraints>
+                  <RowConstraints prefHeight="34.0" />
+                  <RowConstraints prefHeight="34.0" />
+                  <RowConstraints prefHeight="34.0" />
+                  <RowConstraints prefHeight="34.0" />
+                  <RowConstraints prefHeight="34.0" />
+                  <RowConstraints prefHeight="34.0" />
+               </rowConstraints>
+               <children>
+                  <Label styleClass="field-label" text="Số phòng (*):" />
+                  <TextField fx:id="txtRoomNumber" promptText="VD: P101" GridPane.columnIndex="1" />
+
+                  <Label styleClass="field-label" text="Tầng (*):" GridPane.rowIndex="1" />
+                  <TextField fx:id="txtFloor" promptText="VD: 1" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+
+                  <Label styleClass="field-label" text="Diện tích m2 (*):" GridPane.rowIndex="2" />
+                  <TextField fx:id="txtAreaM2" promptText="VD: 75.5" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+
+                  <Label styleClass="field-label" text="Số xe máy:" GridPane.rowIndex="3" />
+                  <TextField fx:id="txtMotorbikeCount" text="0" GridPane.columnIndex="1" GridPane.rowIndex="3" />
+
+                  <Label styleClass="field-label" text="Số ô tô:" GridPane.rowIndex="4" />
+                  <TextField fx:id="txtCarCount" text="0" GridPane.columnIndex="1" GridPane.rowIndex="4" />
+
+                  <Label styleClass="field-label" text="Trạng thái (*):" GridPane.rowIndex="5" />
+                  <ComboBox fx:id="cbStatus" maxWidth="1.7976931348623157E308" GridPane.columnIndex="1" GridPane.rowIndex="5" />
+               </children>
+            </GridPane>
+         </children>
+      </VBox>
+      <HBox alignment="CENTER_RIGHT" spacing="10.0">
+         <children>
+            <Button fx:id="btnCancel" mnemonicParsing="false" onAction="#handleCancel" prefHeight="35.0" prefWidth="95.0" styleClass="button-secondary" text="Hủy" />
+            <Button fx:id="btnSave" mnemonicParsing="false" onAction="#handleSave" prefHeight="35.0" prefWidth="110.0" text="Lưu" />
+         </children>
+      </HBox>
+   </children>
+</VBox>

@@ -1,8 +1,9 @@
 package com.bluemoon.module5;
 
-import com.bluemoon.controller.PaymentController;
-import com.bluemoon.dao.PaymentDAO;
-import com.bluemoon.service.StatisticService;
+import com.bluemoon.config.ViewPaths;
+import com.bluemoon.controller.module5_payment.PaymentController;
+import com.bluemoon.dao.module5_payment.PaymentDAO;
+import com.bluemoon.service.module5_payment.StatisticService;
 import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.*;
@@ -37,7 +38,7 @@ class PaymentUiBehaviorTest {
     @Test void chartsUseAllBillsAndLocalizedStatuses() throws Exception {
         fx(() -> {
             try {
-                FXMLLoader loader=new FXMLLoader(getClass().getResource("/com/bluemoon/view/StatisticView.fxml"));
+                FXMLLoader loader=new FXMLLoader(getClass().getResource(ViewPaths.STATISTIC));
                 Parent root=loader.load();Scene scene=new Scene(root,1400,960);root.applyCss();root.layout();
                 PaymentController.StatisticController controller=loader.getController();
                 LocalDate due=LocalDate.of(2026,10,25);
@@ -61,10 +62,10 @@ class PaymentUiBehaviorTest {
         });
     }
     @Test void invoiceDialogDisplaysSavedReceiptValues() throws Exception {
-        var receipt=new com.bluemoon.model.PaymentReceipt(17,"BL-DEMO-17",7,2,new BigDecimal("1770000.00"),"Tiền mặt",LocalDate.of(2026,10,20),"Ghi chú tiếng Việt","P104","Lê Khánh Đạt");
+        var receipt=new com.bluemoon.model.module5_payment.PaymentReceipt(17,"BL-DEMO-17",7,2,new BigDecimal("1770000.00"),"Tiền mặt",LocalDate.of(2026,10,20),"Ghi chú tiếng Việt","P104","Lê Khánh Đạt");
         fx(() -> {
             try {
-                FXMLLoader loader=new FXMLLoader(getClass().getResource("/com/bluemoon/view/InvoiceDialog.fxml"));Parent root=loader.load();Scene scene=new Scene(root,800,680);root.applyCss();root.layout();
+                FXMLLoader loader=new FXMLLoader(getClass().getResource(ViewPaths.INVOICE_DIALOG));Parent root=loader.load();Scene scene=new Scene(root,800,680);root.applyCss();root.layout();
                 ((PaymentController.InvoiceController)loader.getController()).setReceipt(receipt);
                 assertEquals("BL-DEMO-17",((Label)scene.lookup("#receiptCodeLabel")).getText());
                 assertEquals("P104",((Label)scene.lookup("#roomLabel")).getText());

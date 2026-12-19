@@ -1,77 +1,23 @@
-' =====================================================================
-' TV1 (hmphu) - Sơ đồ phân cấp chức năng (BFD) & Quy trình nghiệp vụ
-' Lưu ý cho Astah:
-' - Khối 1 (@startuml Activity): Dán vào PlantUML View trong Astah -> bấm [toAstah]
-'   để tạo Activity Diagram khảo sát nghiệp vụ tổng quát (Hình 1.1).
-' - Khối 2 (@startwbs): Dùng PlantUML Online / VS Code PlantUML để xuất ảnh BFD (Hình 1.2)
-'   (hoặc dùng Khối 3 dưới dạng Package/Class trong Astah [toAstah] rồi căn chỉnh).
-' =====================================================================
-
-' --- KHỐI 1: Activity Diagram Quy trình nghiệp vụ tổng quát (Dán vào Astah [toAstah]) ---
 @startuml
 title Quy trinh nghiep vu tong quat - BlueMoon Management
 start
 :Nguoi dung mo ung dung BlueMoon;
-:Dang nhap (username, password);
-if (Xac thuc BCrypt thanh cong?) then (Dung)
-  :Khoi tao SessionManager & kiem tra Role;
-  if (Vai tro?) then (ADMIN)
-    :Quan tri tai khoan & Tat ca chuc nang;
-  elseif (MANAGER) then (Dung)
-    :Quan ly Can ho, Ho khau, Cu dan, Bien dong NK;
-  else (ACCOUNTANT)
-    :Quan ly Loai phi, Ky thu, Hoa don, Thu tien;
+repeat
+  :Dang nhap (username, password);
+  if (Xac thuc BCrypt thanh cong?) then (Sai)
+    :Hien thi canh bao AlertUtils;
   endif
-  :Xem Dashboard Thong ke & Xuat bao cao Excel/PDF;
-else (Sai)
-  :Hien thi canh bao AlertUtils;
-endif
+repeat while (Xac thuc thanh cong?) is (Chua) not (Thanh cong)
+
+:Khoi tao SessionManager & kiem tra Role;
+switch (Vai tro?)
+case (ADMIN)
+  :Quan tri tai khoan & Tat ca chuc nang;
+case (MANAGER)
+  :Quan ly Can ho, Ho khau, Cu dan, Bien dong NK;
+case (ACCOUNTANT)
+  :Quan ly Loai phi, Ky thu, Hoa don, Thu tien & In bien lai;
+endswitch
+:Xem Dashboard Thong ke & Xuat bao cao Excel;
 stop
 @enduml
-
-' --- KHỐI 2: Sơ đồ phân cấp chức năng BFD (Chạy trên PlantUML / plantuml.com để xuất PNG) ---
-@startwbs
-* Hệ thống Quản lý Chung cư BlueMoon
-** 1. Quản trị Hệ thống & Người dùng
-*** 1.1 Đăng nhập & Đăng xuất
-*** 1.2 Đổi mật khẩu cá nhân
-*** 1.3 Quản lý tài khoản & Phân quyền
-** 2. Quản lý Căn hộ & Hộ khẩu
-*** 2.1 Quản lý danh sách căn hộ & xe
-*** 2.2 Quản lý sổ hộ khẩu & chủ hộ
-*** 2.3 Tách hộ, nhập hộ & chuyển khẩu
-** 3. Quản lý Cư dân & Biến động NK
-*** 3.1 Quản lý hồ sơ cư dân
-*** 3.2 Tìm kiếm & lọc đa tiêu chí
-*** 3.3 Đăng ký tạm trú, tạm vắng, khai tử
-** 4. Quản lý Khoản thu & Lập Bảng kê
-*** 4.1 Quản lý danh mục loại phí
-*** 4.2 Quản lý kỳ thu phí theo tháng/năm
-*** 4.3 Lập hóa đơn & bảng kê tự động
-** 5. Thanh toán & Thống kê Báo cáo
-*** 5.1 Ghi nhận phiếu thu & công nợ
-*** 5.2 In & xuất PDF biên lai
-*** 5.3 Thống kê doanh thu (BarChart/PieChart) & Excel
-@endwbs
-
-' --- KHỐI 3: Biểu đồ Gantt 14 tuần (Chạy trên PlantUML / plantuml.com để xuất PNG Hình 1.3) ---
-@startgantt
-Project starts 2026-10-19
-[Khao sat & Ke hoach (C1)] lasts 7 days
-[Dac ta Use Case & SRS (C2)] lasts 10 days
-[Dac ta Use Case & SRS (C2)] starts at [Khao sat & Ke hoach (C1)]'s end
-[Phan tich BCE, Sequence, ERD (C3)] lasts 10 days
-[Phan tich BCE, Sequence, ERD (C3)] starts at [Dac ta Use Case & SRS (C2)]'s end
-[Thiet ke Kien truc, CSDL, Class (C4)] lasts 14 days
-[Thiet ke Kien truc, CSDL, Class (C4)] starts at [Phan tich BCE, Sequence, ERD (C3)]'s end
-[Sprint 1: Auth, Can ho, Ho khau, Cu dan] lasts 14 days
-[Sprint 1: Auth, Can ho, Ho khau, Cu dan] starts 2026-11-20
-[Sprint 2: Khoan thu, Ky thu, Hoa don] lasts 14 days
-[Sprint 2: Khoan thu, Ky thu, Hoa don] starts at [Sprint 1: Auth, Can ho, Ho khau, Cu dan]'s end
-[Sprint 3: Thanh toan, Thong ke, PDF/Excel] lasts 10 days
-[Sprint 3: Thanh toan, Thong ke, PDF/Excel] starts at [Sprint 2: Khoan thu, Ky thu, Hoa don]'s end
-[Kiem thu & Viet Test Case (C6)] lasts 10 days
-[Kiem thu & Viet Test Case (C6)] starts at [Sprint 3: Thanh toan, Thong ke, PDF/Excel]'s end
-[Dong goi, HDSD & Bao cao (C7)] lasts 7 days
-[Dong goi, HDSD & Bao cao (C7)] starts at [Kiem thu & Viet Test Case (C6)]'s end
-@endgantt

@@ -1,0 +1,458 @@
+' =====================================================================
+' TV4 (hustdangnolub06) - Class Diagram chi tiết theo từng Module (M1, M2, M3, M5)
+' Khớp 100% mã nguồn Java sau refactor (Controller - Service - DAO - Model)
+' Copy TỪNG KHỐI @startuml ... @enduml dán vào Astah PlantUML View -> [△toAstah]
+' (Module 4 xem file 04_TV4_Module4_Accurate.puml)
+' =====================================================================
+
+' ---------- 1. CLASS DIAGRAM MODULE 1: QUẢN TRỊ HỆ THỐNG & NGƯỜI DÙNG ----------
+@startuml
+class LoginController {
+  - authService : AuthService
+  - onLoginSuccess : Consumer<User>
+  + initialize() : void
+  + setOnLoginSuccess(onLoginSuccess : Consumer<User>) : void
+  - handleLogin() : void
+}
+
+class ChangePasswordController {
+  - authService : AuthService
+  + {static} showDialog(owner : Window) : void
+  + initialize() : void
+  - handleChange() : void
+  - handleCancel() : void
+}
+
+class UserManagementController {
+  - authService : AuthService
+  - userList : ObservableList<User>
+  + initialize() : void
+  + reloadUsers() : void
+  - handleCreate() : void
+  - handleToggleLock() : void
+  - handleChangeRole() : void
+}
+
+class AuthService {
+  - userDAO : UserDAO
+  + login(username : String, password : String) : User
+  + logout() : void
+  + changePassword(oldPassword : String, newPassword : String, confirmPassword : String) : void
+  + listUsers() : List<User>
+  + createUser(username : String, password : String, fullName : String, role : String) : User
+  + lockUser(userId : int) : void
+  + unlockUser(userId : int) : void
+  + changeRole(userId : int, newRole : String) : void
+}
+
+class UserDAO {
+  + authenticate(username : String, plainPassword : String) : Optional<User>
+  + findByUsername(username : String) : Optional<User>
+  + findById(userId : int) : Optional<User>
+  + getAllUsers() : List<User>
+  + insert(user : User) : int
+  + updatePassword(userId : int, newPasswordHash : String) : boolean
+  + updateRole(userId : int, role : String) : boolean
+  + updateStatus(userId : int, status : String) : boolean
+  + countByRoleAndStatus(role : String, status : String) : int
+}
+
+class User {
+  + {static} ROLE_ADMIN : String
+  + {static} ROLE_ACCOUNTANT : String
+  + {static} ROLE_MANAGER : String
+  + {static} STATUS_ACTIVE : String
+  + {static} STATUS_LOCKED : String
+  - userId : int
+  - username : String
+  - passwordHash : String
+  - fullName : String
+  - role : String
+  - status : String
+  - createdAt : LocalDateTime
+}
+
+LoginController --> AuthService
+ChangePasswordController --> AuthService
+UserManagementController --> AuthService
+LoginController ..> User
+UserManagementController ..> User
+AuthService --> UserDAO
+AuthService ..> User
+UserDAO ..> User
+@enduml
+
+' ---------- 2. CLASS DIAGRAM MODULE 2: QUẢN LÝ CĂN HỘ & SỔ HỘ KHẨU ----------
+@startuml
+class ApartmentController {
+  - apartmentDAO : ApartmentDAO
+  - apartmentList : ObservableList<Apartment>
+  + reloadApartments() : void
+  - handleAdd() : void
+  - handleEdit() : void
+  - handleDelete() : void
+}
+
+class ApartmentDialogController {
+  - apartmentDAO : ApartmentDAO
+  - editingApartment : Apartment
+  - saved : boolean
+  + setApartment(apartment : Apartment) : void
+  + isSaved() : boolean
+  - handleSave() : void
+}
+
+class HouseholdController {
+  - householdDAO : HouseholdDAO
+  - householdService : HouseholdService
+  - householdList : ObservableList<Household>
+  + reloadHouseholds() : void
+  - handleAddHousehold() : void
+  - handleViewMembers() : void
+  - handleSplitHousehold() : void
+  - handleMergeHousehold() : void
+}
+
+class AddHouseholdDialogController {
+  - householdService : HouseholdService
+  - apartmentDAO : ApartmentDAO
+  - saved : boolean
+  + isSaved() : boolean
+  - handleSave() : void
+}
+
+class HouseholdDetailDialogController {
+  - householdDAO : HouseholdDAO
+  - householdService : HouseholdService
+  - memberList : ObservableList<HouseholdMember>
+  - currentHousehold : Household
+  + setHousehold(household : Household) : void
+  + loadMembers() : void
+  - handleAddMember() : void
+  - handleEditMember() : void
+  - handleTransferMember() : void
+  - handleRemoveMember() : void
+}
+
+class SplitHouseholdDialogController {
+  - householdDAO : HouseholdDAO
+  - apartmentDAO : ApartmentDAO
+  - householdService : HouseholdService
+  - splitRows : ObservableList<SplitMemberRow>
+  + setSourceHousehold(sourceHousehold : Household) : void
+  - handleConfirmSplit() : void
+}
+
+class MemberDialogController {
+  - residentService : ResidentService
+  - householdId : int
+  - editingMember : HouseholdMember
+  - saved : boolean
+  + setContext(householdId : int, member : HouseholdMember) : void
+  + isSaved() : boolean
+  - handleSave() : void
+}
+
+class HouseholdService {
+  - householdDAO : HouseholdDAO
+  - apartmentDAO : ApartmentDAO
+  + createHousehold(householdCode : String, apartmentId : int, dateIssued : LocalDate, status : String) : int
+  + splitHousehold(newCode : String, targetAptId : int, newOwnerId : int, date : LocalDate, memberIds : List<Integer>, relationMap : Map) : int
+  + mergeHousehold(sourceId : int, targetId : int, relationMap : Map, markSource : boolean) : void
+  + transferResidents(residentIds : List<Integer>, targetId : int, relationMap : Map, status : String) : void
+  + removeMemberFromHousehold(residentId : int) : boolean
+}
+
+class ResidentService {
+  + getResidentById(residentId : int) : Resident
+  + saveResident(resident : Resident) : Resident
+}
+
+class ApartmentDAO {
+  + getAllApartments() : List<Apartment>
+  + getApartmentById(apartmentId : int) : Apartment
+  + getVacantApartments() : List<Apartment>
+  + searchApartments(keyword : String, statusFilter : String) : List<Apartment>
+  + insertApartment(a : Apartment) : boolean
+  + updateApartment(a : Apartment) : boolean
+  + updateApartmentStatus(conn : Connection, apartmentId : int, status : String) : boolean
+  + deleteApartment(apartmentId : int) : boolean
+}
+
+class HouseholdDAO {
+  + getAllHouseholds() : List<Household>
+  + getHouseholdById(householdId : int) : Household
+  + searchHouseholds(keyword : String) : List<Household>
+  + insertHousehold(conn : Connection, h : Household) : int
+  + assignOwner(conn : Connection, householdId : int, ownerResidentId : int) : boolean
+  + updateHousehold(h : Household) : boolean
+  + deleteHousehold(householdId : int) : boolean
+  + getMembersByHouseholdId(householdId : int) : List<HouseholdMember>
+  + updateMemberHousehold(conn : Connection, residentId : int, newHouseholdId : Integer, newRelation : String) : boolean
+}
+
+class Apartment {
+  - apartmentId : int
+  - roomNumber : String
+  - floor : int
+  - areaM2 : BigDecimal
+  - motorbikeCount : int
+  - carCount : int
+  - status : String
+}
+
+class Household {
+  - householdId : int
+  - householdCode : String
+  - apartmentId : int
+  - ownerResidentId : Integer
+  - dateIssued : LocalDate
+  - status : String
+}
+
+class HouseholdMember {
+  - residentId : int
+  - householdId : Integer
+  - fullName : String
+  - dob : LocalDate
+  - gender : String
+  - idCard : String
+  - relationWithOwner : String
+  - phone : String
+  - status : String
+}
+
+ApartmentController --> ApartmentDAO
+ApartmentDialogController --> ApartmentDAO
+HouseholdController --> HouseholdDAO
+HouseholdController --> HouseholdService
+AddHouseholdDialogController --> HouseholdService
+AddHouseholdDialogController --> ApartmentDAO
+HouseholdDetailDialogController --> HouseholdDAO
+HouseholdDetailDialogController --> HouseholdService
+SplitHouseholdDialogController --> HouseholdDAO
+SplitHouseholdDialogController --> ApartmentDAO
+SplitHouseholdDialogController --> HouseholdService
+MemberDialogController --> ResidentService
+
+HouseholdService --> HouseholdDAO
+HouseholdService --> ApartmentDAO
+ApartmentDAO ..> Apartment
+HouseholdDAO ..> Household
+HouseholdDAO ..> HouseholdMember
+Apartment "1" -- "0..*" Household
+Household "1" -- "0..*" HouseholdMember
+@enduml
+
+' ---------- 3. CLASS DIAGRAM MODULE 3: QUẢN LÝ NHÂN KHẨU & BIẾN ĐỘNG ----------
+@startuml
+class ResidentController {
+  - residentDAO : ResidentDAO
+  - residentList : ObservableList<Resident>
+  + initialize() : void
+  - applyFilters(showValidationAlert : boolean) : boolean
+  - handleSearch() : void
+  - handleRefresh() : void
+  - handleAddResident() : void
+  - handleEditResident() : void
+  - handleDeleteResident() : void
+  - handleTemporaryResidence() : void
+}
+
+class AddResidentDialogController {
+  - residentService : ResidentService
+  - editingResident : Resident
+  - saved : boolean
+  + setResident(resident : Resident) : void
+  + isSaved() : boolean
+  - handleSave() : void
+}
+
+class TemporaryResidenceController {
+  - residentService : ResidentService
+  - allResidents : ObservableList<Resident>
+  - changeHistory : ObservableList<DemographicChange>
+  - dataChanged : boolean
+  + setInitialResident(resident : Resident) : void
+  + isDataChanged() : boolean
+  - handleSubmit() : void
+  - handleReset() : void
+  - handleRefreshHistory() : void
+}
+
+class ResidentService {
+  - residentDAO : ResidentDAO
+  + getAllResidents() : List<Resident>
+  + getResidentById(residentId : int) : Resident
+  + getHouseholdOptions() : List<HouseholdOption>
+  + searchDemographicChanges(keyword : String, changeType : String) : List<DemographicChange>
+  + saveResident(resident : Resident) : Resident
+  + registerDemographicChange(change : DemographicChange) : int
+}
+
+class ResidentDAO {
+  + getAllResidents() : List<Resident>
+  + getResidentById(residentId : int) : Resident
+  + getResidentsByHouseholdId(householdId : int) : List<Resident>
+  + searchResidents(keyword : String, roomNumber : String, minAge : Integer, maxAge : Integer, gender : String, status : String) : List<Resident>
+  + insertResident(resident : Resident) : int
+  + updateResident(resident : Resident) : boolean
+  + updateResidentStatus(conn : Connection, residentId : int, newStatus : String) : boolean
+  + deleteResident(residentId : int) : boolean
+  + existsByIdCard(idCard : String, excludeResidentId : Integer) : boolean
+  + getAllRoomNumbers() : List<String>
+  + getHouseholdOptions() : List<HouseholdOption>
+  + insertDemographicChange(conn : Connection, change : DemographicChange) : int
+  + searchDemographicChanges(keyword : String, changeType : String) : List<DemographicChange>
+}
+
+class Resident {
+  - residentId : int
+  - householdId : Integer
+  - fullName : String
+  - dob : LocalDate
+  - gender : String
+  - idCard : String
+  - relationWithOwner : String
+  - phone : String
+  - hometown : String
+  - occupation : String
+  - status : String
+  + getAge() : Integer
+}
+
+class DemographicChange {
+  - changeId : int
+  - residentId : int
+  - householdId : int
+  - changeType : String
+  - startDate : LocalDate
+  - endDate : LocalDate
+  - reason : String
+  - destinationAddress : String
+}
+
+ResidentController --> ResidentDAO
+ResidentController ..> AddResidentDialogController
+ResidentController ..> TemporaryResidenceController
+AddResidentDialogController --> ResidentService
+TemporaryResidenceController --> ResidentService
+ResidentService --> ResidentDAO
+ResidentDAO ..> Resident
+ResidentDAO ..> DemographicChange
+Resident "1" -- "0..*" DemographicChange
+@enduml
+
+' ---------- 4. CLASS DIAGRAM MODULE 5: THU PHÍ, BIÊN LAI & THỐNG KÊ ----------
+@startuml
+class PaymentController {
+  - paymentService : PaymentService
+  - selectedBill : BillSummary
+  - selectedReceipt : PaymentReceipt
+  - authenticatedCollectorId : Integer
+  + setCollectorUserId(authenticatedUserId : int) : void
+  - searchBills() : void
+  - recordPayment() : void
+  - retryPayment() : void
+  - previewReceipt() : void
+  - printReceipt() : void
+}
+
+class InvoiceController {
+  - receipt : PaymentReceipt
+  + setReceipt(receipt : PaymentReceipt) : void
+  + printReceipt(owner : Stage) : void
+  - print() : void
+  - exportPdf() : void
+}
+
+class StatisticController {
+  - statisticService : StatisticService
+  - paymentService : PaymentService
+  - lastFrom : LocalDate
+  - lastTo : LocalDate
+  - lastGranularity : Granularity
+  - refresh() : void
+  - render(revenue : List<RevenuePoint>, debts : List<BillSummary>, allBills : List<BillSummary>) : void
+  - exportExcel() : void
+  - printStatistics() : void
+}
+
+class PaymentService {
+  - paymentDAO : PaymentDAO
+  + {static} PAYMENT_METHODS : List<String>
+  + {static} newReceiptCode() : String
+  + recordPayment(billId : int, collectorId : int, amount : BigDecimal, method : String, date : LocalDate, notes : String, receiptCode : String) : PaymentReceipt
+  + listBills(keyword : String, periodId : Integer, debtOnly : boolean) : List<BillSummary>
+  + listPeriods() : List<FeePeriodOption>
+  + listCollectors() : List<Collector>
+  + listReceipts(billId : int) : List<PaymentReceipt>
+  + {static} calculateChange(tendered : BigDecimal, debt : BigDecimal) : BigDecimal
+  + {static} paymentAmount(tendered : BigDecimal, debt : BigDecimal) : BigDecimal
+}
+
+class StatisticService {
+  - paymentDAO : PaymentDAO
+  + revenue(from : LocalDate, to : LocalDate, granularity : Granularity) : List<RevenuePoint>
+  + debts(keyword : String, periodId : Integer) : List<BillSummary>
+  + billsInRange(from : LocalDate, to : LocalDate, granularity : Granularity) : List<BillSummary>
+  + debtsInRange(from : LocalDate, to : LocalDate, granularity : Granularity) : List<BillSummary>
+  + exportExcel(output : Path, from : LocalDate, to : LocalDate, granularity : Granularity) : void
+}
+
+class PaymentDAO {
+  + listBills(keyword : String, periodId : Integer, debtOnly : boolean) : List<BillSummary>
+  + listPeriods() : List<FeePeriodOption>
+  + listCollectors() : List<Collector>
+  + listReceipts(billId : int) : List<PaymentReceipt>
+  + listReceipts(from : LocalDate, to : LocalDate) : List<PaymentReceipt>
+  + revenueByDate(from : LocalDate, to : LocalDate) : List<RevenueRow>
+  + createReceipt(receipt : PaymentReceipt) : PaymentReceipt
+}
+
+class PaymentReceipt <<record>> {
+  - receiptId : int
+  - receiptCode : String
+  - billId : int
+  - collectorUserId : int
+  - amountPaid : BigDecimal
+  - paymentMethod : String
+  - paymentDate : LocalDate
+  - notes : String
+  - roomNumber : String
+  - collectorName : String
+}
+
+class Bill {
+  - id : int
+  - apartmentId : int
+  - feePeriodId : int
+  - totalAmount : BigDecimal
+  - paidAmount : BigDecimal
+  - debtAmount : BigDecimal
+  - paymentStatus : String
+}
+
+class FeePeriod {
+  - id : int
+  - month : int
+  - year : int
+  - name : String
+  - dueDate : LocalDate
+  - status : String
+}
+
+PaymentController --> PaymentService
+PaymentController ..> InvoiceController
+StatisticController --> StatisticService
+StatisticController --> PaymentService
+InvoiceController ..> PaymentReceipt
+
+PaymentService --> PaymentDAO
+StatisticService --> PaymentDAO
+PaymentDAO ..> PaymentReceipt
+PaymentDAO ..> Bill
+PaymentDAO ..> FeePeriod
+Bill "1" -- "0..*" PaymentReceipt
+FeePeriod "1" -- "0..*" Bill
+@enduml
