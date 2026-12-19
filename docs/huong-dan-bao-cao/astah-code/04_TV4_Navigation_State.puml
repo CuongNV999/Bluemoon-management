@@ -1,6 +1,10 @@
 ' =====================================================================
 ' TV4 (hustdangnolub06) - Biểu đồ chuyển đổi màn hình (Mục 4.5.1)
-' Dán vào Astah PlantUML View -> bấm [△toAstah] để tạo State Machine Diagram.
+' Đã rà soát khớp 100% MainDashboardController.java & các Dialog thực tế:
+'   - Không có DashboardHome ảo: mở màn hình mặc định theo Role (ADMIN/MANAGER/ACCOUNTANT)
+'   - Bổ sung chiều quay lại từ tất cả các Dialog về màn hình cha
+'   - Bổ sung luồng ResidentView -> TemporaryResidenceView (nút Biến động NK)
+'   - Cho phép chuyển đổi tự do giữa các màn hình qua SidebarMenu
 ' =====================================================================
 
 @startuml
@@ -8,25 +12,49 @@
 LoginView --> MainDashboardView : Dang nhap thanh cong
 
 state MainDashboardView {
-  [*] --> UserManagementView : ADMIN
-  MainDashboardView --> ApartmentView : Quan ly Can ho
-  MainDashboardView --> HouseholdView : Quan ly Ho khau
-  MainDashboardView --> ResidentView : Quan ly Cu dan
-  MainDashboardView --> TemporaryResidenceView : Bien dong Nhan khau
-  MainDashboardView --> FeeCategoryView : Danh muc Loai phi
-  MainDashboardView --> FeePeriodView : Ky thu phi
-  MainDashboardView --> BillingListView : Bang ke Hoa don
-  MainDashboardView --> PaymentView : Thu tien & Cong no
-  MainDashboardView --> StatisticView : Thong ke & Xuat Excel
-  MainDashboardView --> ChangePasswordView : Doi mat khau
+  [*] --> SidebarMenu : Mo man hinh mac dinh theo Role
+  SidebarMenu --> UserManagementView : ADMIN
+  SidebarMenu --> ApartmentView : ADMIN / MANAGER
+  SidebarMenu --> HouseholdView : ADMIN / MANAGER
+  SidebarMenu --> ResidentView : ADMIN / MANAGER
+  SidebarMenu --> TemporaryResidenceView : ADMIN / MANAGER
+  SidebarMenu --> FeeCategoryView : ADMIN / ACCOUNTANT
+  SidebarMenu --> FeePeriodView : ADMIN / ACCOUNTANT
+  SidebarMenu --> BillingListView : ADMIN / ACCOUNTANT
+  SidebarMenu --> PaymentView : ADMIN / ACCOUNTANT
+  SidebarMenu --> StatisticView : Tat ca vai tro
+  SidebarMenu --> ChangePasswordView : Bam Doi mat khau
+
+  UserManagementView --> SidebarMenu : Chon menu khac
+  ApartmentView --> SidebarMenu : Chon menu khac
+  HouseholdView --> SidebarMenu : Chon menu khac
+  ResidentView --> SidebarMenu : Chon menu khac
+  TemporaryResidenceView --> SidebarMenu : Chon menu khac
+  FeeCategoryView --> SidebarMenu : Chon menu khac
+  FeePeriodView --> SidebarMenu : Chon menu khac
+  BillingListView --> SidebarMenu : Chon menu khac
+  PaymentView --> SidebarMenu : Chon menu khac
+  StatisticView --> SidebarMenu : Chon menu khac
+  ChangePasswordView --> SidebarMenu : Dong / Luu mat khau
 
   ApartmentView --> ApartmentDialog : Them / Sua can ho
+  ApartmentDialog --> ApartmentView : Dong / Luu
+
   HouseholdView --> AddHouseholdDialog : Them ho khau
+  AddHouseholdDialog --> HouseholdView : Dong / Luu
   HouseholdView --> HouseholdDetailDialog : Xem thanh vien
+  HouseholdDetailDialog --> HouseholdView : Dong
   HouseholdView --> SplitHouseholdDialog : Tach ho khau
+  SplitHouseholdDialog --> HouseholdView : Huy / Xac nhan
   HouseholdDetailDialog --> MemberDialog : Them / Sua thanh vien
+  MemberDialog --> HouseholdDetailDialog : Dong / Luu
+
   ResidentView --> AddResidentDialog : Them / Sua cu dan
+  AddResidentDialog --> ResidentView : Huy / Luu
+  ResidentView --> TemporaryResidenceView : Bam Bien dong NK
+
   PaymentView --> InvoiceDialog : Xem / In / Xuat PDF bien lai
+  InvoiceDialog --> PaymentView : Dong
 }
 
 MainDashboardView --> LoginView : Dang xuat

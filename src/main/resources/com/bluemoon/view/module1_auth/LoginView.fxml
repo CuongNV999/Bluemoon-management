@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import java.net.URL?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<StackPane prefHeight="560.0" prefWidth="800.0" styleClass="login-root" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.bluemoon.controller.module1_auth.LoginController">
+   <stylesheets>
+      <URL value="@/css/style.css" />
+      <URL value="@/css/login.css" />
+   </stylesheets>
+   <children>
+      <VBox alignment="CENTER" maxHeight="-Infinity" maxWidth="380.0" prefWidth="380.0" spacing="14.0" styleClass="login-card">
+         <children>
+            <ImageView fitHeight="64.0" fitWidth="64.0" pickOnBounds="true" preserveRatio="true">
+               <image>
+                  <Image url="@/images/logo.png" />
+               </image>
+            </ImageView>
+            <Label styleClass="login-logo" text="BLUE MOON" />
+            <Label styleClass="login-subtitle" text="Hệ thống quản lý chung cư" />
+
+            <VBox spacing="6.0">
+               <children>
+                  <Label styleClass="field-label" text="Tên đăng nhập" />
+                  <TextField fx:id="txtUsername" onAction="#handleUsernameEnter" prefHeight="38.0" promptText="Nhập tên đăng nhập" />
+               </children>
+            </VBox>
+
+            <VBox spacing="6.0">
+               <children>
+                  <Label styleClass="field-label" text="Mật khẩu" />
+                  <PasswordField fx:id="txtPassword" onAction="#handleLogin" prefHeight="38.0" promptText="Nhập mật khẩu" />
+               </children>
+            </VBox>
+
+            <Button fx:id="btnLogin" maxWidth="Infinity" mnemonicParsing="false" onAction="#handleLogin" prefHeight="40.0" text="Đăng nhập" />
+         </children>
+      </VBox>
+   </children>
+</StackPane>

@@ -1,7 +1,9 @@
 ' =====================================================================
 ' TV2 (Tranchien) - Biểu đồ Use Case Tổng quan (Chương 2 - Mục 2.2.1)
-' Hướng dẫn: Copy toàn bộ từ @startuml đến @enduml, dán vào PlantUML View
-' trong Astah -> bấm nút [△toAstah] để sinh Use Case Diagram chuẩn.
+' Đã chuẩn hóa:
+'   - Dùng đường thẳng không mũi tên (--) cho Association Actor - Use Case
+'   - Đồng bộ tên UC009, UC013, UC014 khớp 100% với 5 biểu đồ phân rã mức 2
+'   - Giữ đúng 3 Actor (ADMIN, MANAGER, ACCOUNTANT) khớp PermissionUtils.java
 ' =====================================================================
 
 @startuml
@@ -22,56 +24,56 @@ rectangle "He thong Quan ly Chung cu BlueMoon" {
   usecase "UC007: Tach / Nhap / Chuyen ho khau" as UC007
 
   usecase "UC008: Quan ly ho so cu dan" as UC008
-  usecase "UC009: Dang ky bien dong nhan khau" as UC009
+  usecase "UC009: Quan ly bien dong nhan khau" as UC009
 
   usecase "UC010: Quan ly danh muc loai phi" as UC010
   usecase "UC011: Quan ly ky thu phi" as UC011
   usecase "UC012: Lap hoa don va bang ke thu phi" as UC012
 
-  usecase "UC013: Ghi nhan thanh toan & In bien lai" as UC013
-  usecase "UC014: Thong ke doanh thu & Xuat Excel" as UC014
+  usecase "UC013: Ghi nhan thanh toan" as UC013
+  usecase "UC014: Thong ke doanh thu & Cong no" as UC014
 }
 
 ' Tai khoan & Phan quyen
-Admin --> UC001
-Admin --> UC002
-Admin --> UC003
-Admin --> UC004
+Admin -- UC001
+Admin -- UC002
+Admin -- UC003
+Admin -- UC004
 
-Manager --> UC001
-Manager --> UC002
-Manager --> UC004
+Manager -- UC001
+Manager -- UC002
+Manager -- UC004
 
-Accountant --> UC001
-Accountant --> UC002
-Accountant --> UC004
+Accountant -- UC001
+Accountant -- UC002
+Accountant -- UC004
 
 ' Can ho, Ho khau & Cu dan (ADMIN & MANAGER)
-Admin --> UC005
-Admin --> UC006
-Admin --> UC007
-Admin --> UC008
-Admin --> UC009
+Admin -- UC005
+Admin -- UC006
+Admin -- UC007
+Admin -- UC008
+Admin -- UC009
 
-Manager --> UC005
-Manager --> UC006
-Manager --> UC007
-Manager --> UC008
-Manager --> UC009
+Manager -- UC005
+Manager -- UC006
+Manager -- UC007
+Manager -- UC008
+Manager -- UC009
 
 ' Thu phi & Thanh toan (ADMIN & ACCOUNTANT)
-Admin --> UC010
-Admin --> UC011
-Admin --> UC012
-Admin --> UC013
+Admin -- UC010
+Admin -- UC011
+Admin -- UC012
+Admin -- UC013
 
-Accountant --> UC010
-Accountant --> UC011
-Accountant --> UC012
-Accountant --> UC013
+Accountant -- UC010
+Accountant -- UC011
+Accountant -- UC012
+Accountant -- UC013
 
 ' Thong ke (Ca 3 vai tro)
-Admin --> UC014
-Manager --> UC014
-Accountant --> UC014
+Admin -- UC014
+Manager -- UC014
+Accountant -- UC014
 @enduml

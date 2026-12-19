@@ -1,9 +1,10 @@
 ' =====================================================================
 ' TV4 (hustdangnolub06) - Biểu đồ Trình tự (Sequence Diagram) Mục 3.2
-' Bao gồm các Use Case cốt lõi của Module 1, 2, 3, 5
-' (Module 4 đã có sẵn docs/images/3.2_UC1..UC5.png)
-' Cách dùng trong Astah: Copy từng khối @startuml...@enduml vào PlantUML View
-' -> bấm [△toAstah] để tạo Sequence Diagram trong Astah.
+' Đã rà soát khớp 100% tên hàm thật trong Java Controller & Service:
+'   - M2: thêm loop cho danh sách thành viên tách hộ
+'   - M3: handleSubmit() (thay cho handleSaveChange) và Tam tru/Tam vang/Khai tu
+'   - M5 UC013: recordPayment() (thay cho handleRecordPayment)
+'   - M5 UC014: refresh(), billsInRange(), exportExcel()
 ' =====================================================================
 
 ' ---------- M1 - UC001: ĐĂNG NHẬP & PHÂN QUYỀN ----------
@@ -12,19 +13,19 @@ actor "Nguoi dung" as U
 boundary "LoginView" as V
 control "LoginController" as C
 control "AuthService" as S
-entity "UserDAO" as D
-entity "SessionManager" as SM
+control "UserDAO" as D
+participant "SessionManager" as SM
 
 U -> V : Nhap username, password, bam Dang nhap
 V -> C : handleLogin()
 C -> S : login(username, password)
 S -> D : authenticate(username, password)
-D --> S : Optional<User> (kiem tra BCrypt & ACTIVE)
-alt Hop le
+D --> S : Optional<User> (kiem tra BCrypt)
+alt Hop le & trang thai ACTIVE
   S -> SM : login(user)
   S --> C : user
   C -> V : onLoginSuccess.accept(user) -> Mo MainDashboardView
-else Sai thong tin / Tai khoan bi khoa
+else Sai thong tin / Tai khoan bi khoa (LOCKED)
   S --> C : nem AuthException
   C -> V : AlertUtils.showWarning(...)
 end
@@ -36,14 +37,16 @@ actor "Ban quan ly" as BQL
 boundary "SplitHouseholdDialog" as V
 control "SplitHouseholdDialogController" as C
 control "HouseholdService" as S
-entity "HouseholdDAO" as HD
-entity "ApartmentDAO" as AD
+control "HouseholdDAO" as HD
+control "ApartmentDAO" as AD
 
 BQL -> V : Nhap ma ho moi, chon can ho trong, thanh vien, chu ho moi
 V -> C : handleConfirmSplit()
 C -> S : splitHousehold(newCode, aptId, ownerId, date, memberIds, relationMap)
 S -> HD : insertHousehold(conn, newHousehold)
-S -> HD : updateMemberHousehold(conn, residentId, newHouseholdId, relation)
+loop Moi thanh vien duoc chon
+  S -> HD : updateMemberHousehold(conn, residentId, newHouseholdId, relation)
+end
 S -> HD : assignOwner(conn, newHouseholdId, ownerId)
 S -> AD : updateApartmentStatus(conn, aptId, "OCCUPIED")
 alt Thanh cong
@@ -55,22 +58,22 @@ else Loi nghiep vu / SQL
 end
 @enduml
 
-' ---------- M3 - UC009: ĐĂNG KÝ TẠM TRÚ / TẠM VẮNG ----------
+' ---------- M3 - UC009: ĐĂNG KÝ TẠM TRÚ / TẠM VẮNG / KHAI TỬ ----------
 @startuml
 actor "Ban quan ly" as BQL
 boundary "TemporaryResidenceView" as V
 control "TemporaryResidenceController" as C
 control "ResidentService" as S
-entity "ResidentDAO" as D
+control "ResidentDAO" as D
 
-BQL -> V : Chon cu dan, loai bien dong (Tam tru/Tam vang/Chuyen di), ngay, ly do
-V -> C : handleSaveChange()
+BQL -> V : Chon cu dan, loai bien dong (Tam tru/Tam vang/Khai tu), ngay, ly do
+V -> C : handleSubmit()
 C -> S : registerDemographicChange(change)
 S -> D : insertDemographicChange(conn, change)
-S -> D : updateResidentStatus(conn, residentId, newStatus)
+S -> D : updateResidentStatus(conn, residentId, targetStatus)
 alt Hop le
   S --> C : commit() -> changeId
-  C -> V : Cap nhat bang lich su & AlertUtils.showInfo(...)
+  C -> V : loadHistory() & AlertUtils.showInfo(...)
 else Thieu thong tin / Ngay khong hop le
   S --> C : rollback() -> nem IllegalArgumentException
   C -> V : AlertUtils.showWarning(...)
@@ -83,10 +86,10 @@ actor "Ke toan" as KT
 boundary "PaymentView" as V
 control "PaymentController" as C
 control "PaymentService" as S
-entity "PaymentDAO" as D
+control "PaymentDAO" as D
 
-KT -> V : Chon hoa don con no, nhap so tien, phuong thuc, bam Thu tien
-V -> C : handleRecordPayment()
+KT -> V : Chon hoa don con no, nhap so tien, phuong thuc, bam Xac nhan thu
+V -> C : recordPayment()
 C -> S : recordPayment(billId, collectorId, amount, method, date, notes, receiptCode)
 S -> D : createReceipt(receipt)
 note right of D : Transaction + SELECT ... FOR UPDATE tren bills\nKiem tra quyen ADMIN/ACCOUNTANT & idempotency
@@ -106,22 +109,26 @@ actor "Ke toan / BQL" as U
 boundary "StatisticView" as V
 control "StatisticController" as C
 control "StatisticService" as S
-entity "PaymentDAO" as D
-entity "ExcelExporter" as E
+control "PaymentDAO" as D
+participant "ExcelExporter" as E
 
 U -> V : Chon khoang ngay (from, to) va Granularity (Thang/Quy/Nam)
-V -> C : handleLoadStatistics()
+V -> C : refresh()
 C -> S : revenue(from, to, granularity)
 S -> D : revenueByDate(from, to)
 D --> S : List<RevenueRow>
 S --> C : List<RevenuePoint>
-C -> V : Ve BarChart doanh thu & PieChart ty le thanh toan
+C -> S : billsInRange(from, to, granularity)
+S -> D : listBills(null, null, false)
+D --> S : List<BillSummary>
+S --> C : List<BillSummary>
+C -> V : render() -> Ve BarChart, PieChart & bang cong no
 
-U -> V : Bam nut Xuat bao cao Excel
-V -> C : handleExportExcel()
+U -> V : Bam nut Xuat Excel
+V -> C : exportExcel()
 C -> S : exportExcel(outputPath, from, to, granularity)
 S -> E : export(outputPath, from, to, granularity, revenue, receipts, debts)
 E --> S : Ghi file .xlsx (BigDecimal an toan cong thuc)
 S --> C : Hoan tat
-C -> V : AlertUtils.showInfo("Xuat Excel thanh cong")
+C -> V : Cap nhat statusLabel ("Da xuat Excel")
 @enduml

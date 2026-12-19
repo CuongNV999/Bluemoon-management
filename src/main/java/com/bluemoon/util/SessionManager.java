@@ -1,6 +1,6 @@
 package com.bluemoon.util;
 
-import com.bluemoon.model.User;
+import com.bluemoon.model.module1_auth.User;
 
 /**
  * Lưu phiên đăng nhập hiện tại (ứng dụng JavaFX desktop, một người dùng tại một thời điểm).

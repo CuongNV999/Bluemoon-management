@@ -5,7 +5,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 
-import com.bluemoon.model.User;
+import com.bluemoon.model.module1_auth.User;
 
 /**
  * Phân quyền theo vai trò: vai trò nào được dùng chức năng (mục menu) nào.

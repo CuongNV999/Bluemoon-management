@@ -43,16 +43,17 @@ Nếu bạn cần tự xem hoặc rà soát lại phần Module 5 trước khi T
 
 ### 1. Chụp Mockup Scene Builder (Mục 4.5.2)
 Mở 3 file FXML sau trong **JavaFX Scene Builder**:
-- `src/main/resources/com/bluemoon/view/PaymentView.fxml`
-- `src/main/resources/com/bluemoon/view/InvoiceDialog.fxml`
-- `src/main/resources/com/bluemoon/view/StatisticView.fxml`
+- `src/main/resources/com/bluemoon/view/module5_payment/PaymentView.fxml`
+- `src/main/resources/com/bluemoon/view/module5_payment/InvoiceDialog.fxml`
+- `src/main/resources/com/bluemoon/view/module5_payment/StatisticView.fxml`
 
 ### 2. Chụp màn hình chạy thật trong `MainApp` (Mục 5.3.5)
-Bạn có thể dùng ảnh đã có tại `docs/datlk/images/` (`payment.png`, `receipt.png`, `statistics.png`) HOẶC chụp mới trực tiếp trong khung `MainDashboardView` (khuyên dùng để đồng bộ giao diện toàn nhóm):
-1. Chạy `mvn clean javafx:run`, đăng nhập bằng `ketoan01` / `admin123` (hoặc `admin` / `admin123`).
-2. **`docs/images/5.11_UI_Payment.png`:** Mở mục **Thanh toán & Công nợ**, chọn 1 hóa đơn đang `Còn nợ` hoặc `Chưa nộp`, nhập số tiền mặt lớn hơn công nợ để khung **Tiền thừa trả khách** tự tính và hiển thị rõ ràng trước khi bấm Thu tiền.
-3. **`docs/images/5.12_UI_Receipt.png`:** Sau khi thu tiền thành công (hoặc chọn biên lai cũ), mở `InvoiceDialog` hiển thị đầy đủ thông tin biên lai -> chụp ảnh (nên chụp kèm cửa sổ xem trước file PDF `bien-lai-mau.pdf` xuất từ `PaymentPdfExporter` để minh họa phông tiếng Việt Unicode).
-4. **`docs/images/5.13_UI_Statistics.png`:** Mở mục **Thống kê Báo cáo**, chọn khoảng thời gian có dữ liệu mẫu để hiển thị đồng thời **BarChart doanh thu**, **PieChart tỷ lệ hoàn thành** và bảng công nợ; có thể chụp thêm cửa sổ Excel mở file `bao-cao-mau.xlsx` vừa xuất.
+- Ảnh `docs/datlk/images/receipt.png` đã được **nhúng sẵn** vào báo cáo (`Hình 5.12`) vì là dialog biên lai sạch đẹp, khớp dữ liệu.
+- **2 ảnh cần chụp lại** (`payment.png` và `statistics.png` đã được gỡ khỏi báo cáo vì ảnh cũ chụp ở chế độ standalone không có sidebar `MainDashboardView`, riêng `payment.png` còn dính dòng chữ *"BẢN DEMO ĐỘC LẬP..."* và `statistics.png` bị cắt chữ `"Theo..."`):
+  1. *(Tùy chọn chỉnh trước khi chụp)* Trong `src/main/resources/com/bluemoon/view/module5_payment/PaymentView.fxml` (dòng 15), dòng `<Label text="BẢN DEMO ĐỘC LẬP..." styleClass="demo-banner"/>` đang hiển thị tĩnh; nếu chụp cho báo cáo tích hợp, bạn có thể tạm ẩn/gỡ dòng banner này trên nhánh tích hợp hoặc giữ ghi chú rõ ràng. Trong `StatisticView.fxml`, kéo rộng `granularityCombo` để hiện đủ `"Theo tháng"` thay vì `"Theo..."`.
+  2. Chạy `mvn clean javafx:run` (`com.bluemoon.MainApp`), đăng nhập bằng `ketoan01` / `admin123` (hoặc `admin` / `admin123`) để hiển thị đầy đủ khung `MainDashboardView` (có thanh sidebar bên trái).
+  3. **`docs/images/5.11_UI_Payment.png`:** Mở mục **Thanh toán** trong `MainDashboardView`, chọn 1 hóa đơn đang `Còn nợ`, nhập số tiền mặt lớn hơn công nợ để thấy rõ ô **Ghi nhận** và **Tiền thừa**, đồng thời thấy `collectorCombo` đã khóa đúng tên người thu đang đăng nhập, rồi chụp toàn cửa sổ `MainApp`.
+  4. **`docs/images/5.13_UI_Statistics.png`:** Mở mục **Thống kê** trong `MainDashboardView`, chọn khoảng ngày có dữ liệu mẫu sao cho ComboBox nhóm hiển thị đầy đủ, `BarChart`, `PieChart` và bảng công nợ hiển thị rõ ràng, rồi chụp toàn cửa sổ `MainApp`.
 
 ### 3. Chụp ảnh Chương 7 (`docs/images/7.1_Install_Setup.png` & `7.2_UserGuide_Flow.png`)
 - **`7.1_Install_Setup.png`:** Chụp ghép 2 màn hình: (a) **pgAdmin 4** (hoặc terminal `psql`) hiển thị database `bluemoon_db` với đủ 10 bảng sau khi chạy `init_schema.sql`; (b) Terminal chạy lệnh `mvn clean javafx:run` (hoặc `java -jar target/bluemoon-management-1.0.0.jar`) khởi động thành công.

@@ -1,0 +1,256 @@
+' =====================================================================
+' TV4 (hustdangnolub06) - Bộ sơ đồ Module 4 KHỚP 100% CODE HIỆN TẠI
+' Đã rà soát:
+'   - UC012a: đặt Transaction (setAutoCommit(false) ... commit()) bao ngoài vòng loop
+'   - Class Diagram: dùng Bill "1" *-- "0..*" BillDetail
+' Copy TỪNG KHỐI @startuml ... @enduml dán vào PlantUML View -> [△toAstah].
+' =====================================================================
+
+' ---------- 1. BCE MODULE 4 (CHÍNH XÁC THEO CODE HIỆN TẠI) ----------
+@startuml
+class FeeCategoryView <<boundary>>
+class FeePeriodView <<boundary>>
+class BillingListView <<boundary>>
+
+class FeeCategoryController <<control>>
+class FeePeriodController <<control>>
+class BillingListController <<control>>
+class FeeCalculationService <<control>>
+
+class FeeType <<entity>>
+class FeePeriod <<entity>>
+class Bill <<entity>>
+class BillDetail <<entity>>
+class Apartment <<entity>>
+
+FeeCategoryView --> FeeCategoryController
+FeePeriodView --> FeePeriodController
+BillingListView --> BillingListController
+
+FeeCategoryController --> FeeType
+FeePeriodController --> FeePeriod
+BillingListController --> FeeCalculationService
+BillingListController --> FeePeriod
+BillingListController --> Bill
+
+FeeCalculationService --> FeeType
+FeeCalculationService --> FeePeriod
+FeeCalculationService --> Apartment
+FeeCalculationService --> Bill
+Bill "1" *-- "0..*" BillDetail
+BillDetail --> FeeType
+@enduml
+
+' ---------- 2. SEQUENCE UC010: QUẢN LÝ DANH MỤC LOẠI PHÍ ----------
+@startuml
+actor "Ke toan" as KT
+boundary "FeeCategoryView" as V
+control "FeeCategoryController" as C
+control "FeeDAO" as D
+database "PostgreSQL" as DB
+
+KT -> V : Nhap ma phi, ten, phan loai, don vi, don gia, bam Them/Sua
+V -> C : handleAdd() / handleUpdate()
+C -> C : kiem tra hop le & don gia >= 0
+C -> D : existsFeeCode(code, excludeId)
+D -> DB : SELECT COUNT(*) FROM fee_types WHERE fee_code = ?
+DB --> D : ket qua
+alt Ma phi da ton tai
+  D --> C : true
+  C -> V : AlertUtils.showWarning("Ma phi da ton tai")
+else Hop le
+  D --> C : false
+  C -> D : insertFeeType(feeType) / updateFeeType(feeType)
+  D -> DB : INSERT / UPDATE fee_types
+  DB --> D : OK
+  C -> V : loadFeeTypes() & AlertUtils.showInfo("Thanh cong")
+end
+@enduml
+
+' ---------- 3. SEQUENCE UC011: QUẢN LÝ KỲ THU PHÍ ----------
+@startuml
+actor "Ke toan" as KT
+boundary "FeePeriodView" as V
+control "FeePeriodController" as C
+control "FeeDAO" as D
+database "PostgreSQL" as DB
+
+KT -> V : Nhap ten ky, thang, nam, han nop, bam Luu/Mo ky
+V -> C : handleAdd() / handleOpen()
+C -> D : existsPeriodMonthYear(month, year, excludeId)
+D -> DB : SELECT COUNT(*) FROM fee_periods WHERE month=? AND year=?
+DB --> D : ket qua
+alt Ky da ton tai
+  D --> C : true
+  C -> V : AlertUtils.showWarning("Ky thu da ton tai")
+else Hop le
+  D --> C : false
+  C -> D : insertPeriod(period)
+  D -> DB : INSERT INTO fee_periods (..., status='OPEN')
+  DB --> D : OK
+  C -> V : loadPeriods() & AlertUtils.showInfo("Thanh cong")
+end
+@enduml
+
+' ---------- 4. SEQUENCE UC012a: LẬP HÓA ĐƠN TỰ ĐỘNG ----------
+@startuml
+actor "Ke toan" as KT
+boundary "BillingListView" as V
+control "BillingListController" as C
+control "FeeCalculationService" as S
+control "FeeDAO" as FD
+control "BillDAO" as BD
+database "PostgreSQL" as DB
+
+KT -> V : Chon ky thu OPEN, bam "Lap hoa don"
+V -> C : handleGenerate()
+C -> S : generateBills(selectedPeriod)
+S -> FD : findAllFeeTypes()
+FD -> DB : SELECT * FROM fee_types
+DB --> FD : List<FeeType>
+S -> DB : setAutoCommit(false) (Bat dau Transaction)
+S -> BD : findUnbilledApartments(conn, periodId)
+BD -> DB : SELECT apartments WHERE status='OCCUPIED' AND NOT IN bills
+DB --> BD : List<Apartment>
+loop Moi can ho chua lap hoa don
+  S -> S : calculate(apt, periodId, feeTypes, extras)
+  S -> BD : insert(conn, bill)
+  BD -> DB : INSERT bills + INSERT bill_details
+end
+S -> DB : commit() (Rollback neu loi bat ky buoc nao)
+S --> C : so hoa don da tao (int)
+C -> V : load() & Alert("Da lap ... hoa don moi")
+@enduml
+
+' ---------- 5. SEQUENCE UC012b: XEM & TRA CỨU BẢNG KÊ THU TIỀN ----------
+@startuml
+actor "Ke toan" as KT
+boundary "BillingListView" as V
+control "BillingListController" as C
+control "BillDAO" as BD
+database "PostgreSQL" as DB
+
+KT -> V : Chon ky thu & nhap tu khoa tim kiem
+V -> C : load() / handleSearch()
+C -> BD : findByPeriod(periodId)
+BD -> DB : SELECT bills JOIN apartments, households, residents (PreparedStatement)
+DB --> BD : ket qua
+BD --> C : List<BillRow>
+C -> C : loc theo tu khoa & updateSummary() (tong phi QL, DV, tong thu)
+C -> V : Hien thi bang ke & cac nhan tong hop
+@enduml
+
+' ---------- 6. CLASS DIAGRAM MODULE 4 (KHỚP 100% CODE HIỆN TẠI) ----------
+@startuml
+class FeeCategoryController {
+  - feeDAO : FeeDAO
+  - feeTypes : ObservableList<FeeType>
+  - selectedFeeType : FeeType
+  - handleAdd() : void
+  - handleUpdate() : void
+  - handleDelete() : void
+  - handleSearch() : void
+}
+
+class FeePeriodController {
+  - feeDAO : FeeDAO
+  - periods : ObservableList<FeePeriod>
+  - selectedPeriod : FeePeriod
+  - handleAdd() : void
+  - handleUpdate() : void
+  - handleOpen() : void
+  - handleClose() : void
+}
+
+class BillingListController {
+  - feeDAO : FeeDAO
+  - billDAO : BillDAO
+  - service : FeeCalculationService
+  - rows : ObservableList<BillRow>
+  - handleGenerate() : void
+  - handleSearch() : void
+  - handleExport() : void
+}
+
+class FeeCalculationService {
+  - feeDAO : FeeDAO
+  - billDAO : BillDAO
+  + calculate(apt : Apartment, periodId : int, feeTypes : List<FeeType>, extras : Map) : Bill
+  + generateBills(period : FeePeriod) : int
+  + generateBills(period : FeePeriod, extrasByApartment : Map) : int
+}
+
+class FeeDAO {
+  + findAllFeeTypes() : List<FeeType>
+  + insertFeeType(f : FeeType) : void
+  + updateFeeType(f : FeeType) : void
+  + existsFeeCode(code : String, excludeId : Integer) : boolean
+  + isFeeTypeInUse(feeTypeId : int) : boolean
+  + deleteFeeType(id : int) : void
+  + findAllPeriods() : List<FeePeriod>
+  + insertPeriod(p : FeePeriod) : void
+  + existsPeriodMonthYear(month : int, year : int, excludeId : Integer) : boolean
+  + updatePeriod(p : FeePeriod) : void
+  + updatePeriodStatus(periodId : int, status : String) : void
+}
+
+class BillDAO {
+  + findUnbilledApartments(c : Connection, periodId : int) : List<Apartment>
+  + insert(c : Connection, bill : Bill) : void
+  + addDetail(billId : int, detail : BillDetail) : void
+  + findByPeriod(periodId : int) : List<BillRow>
+}
+
+class FeeType {
+  - id : int
+  - code : String
+  - name : String
+  - category : String
+  - calculationUnit : String
+  - unitPrice : BigDecimal
+  - mandatory : boolean
+}
+
+class FeePeriod {
+  - id : int
+  - month : int
+  - year : int
+  - name : String
+  - dueDate : LocalDate
+  - status : String
+}
+
+class Bill {
+  - id : int
+  - apartmentId : int
+  - feePeriodId : int
+  - totalAmount : BigDecimal
+  - paidAmount : BigDecimal
+  - debtAmount : BigDecimal
+  - paymentStatus : String
+  - details : List<BillDetail>
+}
+
+class BillDetail {
+  - feeTypeId : int
+  - quantity : BigDecimal
+  - unitPrice : BigDecimal
+  - subtotal : BigDecimal
+}
+
+FeeCategoryController --> FeeDAO
+FeePeriodController --> FeeDAO
+BillingListController --> FeeDAO
+BillingListController --> BillDAO
+BillingListController --> FeeCalculationService
+FeeCalculationService --> FeeDAO
+FeeCalculationService --> BillDAO
+
+FeeDAO ..> FeeType
+FeeDAO ..> FeePeriod
+BillDAO ..> Bill
+BillDAO ..> BillDetail
+Bill "1" *-- "0..*" BillDetail
+BillDetail --> FeeType
+Bill --> FeePeriod
+@enduml

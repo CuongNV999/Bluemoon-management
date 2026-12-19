@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.bluemoon.controller.module4_fee.BillingListController"
+            stylesheets="@/css/style.css, @/css/module-ui.css, @/css/fee.css"
+            styleClass="module-root" prefWidth="1120" prefHeight="660">
+    <padding><Insets top="18" right="20" bottom="18" left="20"/></padding>
+
+    <top>
+        <VBox spacing="10">
+            <Label text="BẢNG KÊ THU TIỀN" styleClass="title"/>
+            <HBox spacing="10" alignment="CENTER_LEFT" styleClass="card-panel">
+                <padding><Insets top="10" right="12" bottom="10" left="12"/></padding>
+                <Label text="Đợt thu" styleClass="field-label"/>
+                <ComboBox fx:id="periodBox" prefWidth="175" promptText="Chọn đợt thu phí"/>
+                <Label fx:id="periodStatusLabel" text="—" style="-fx-font-weight: bold; -fx-text-fill: #1e3a8a;"/>
+                <TextField fx:id="searchField" promptText="Tìm số căn hộ / chủ hộ" prefWidth="200" HBox.hgrow="ALWAYS"/>
+                <Button text="Tìm" onAction="#handleSearch" styleClass="primary"/>
+                <Button fx:id="generateButton" text="Lập bảng kê" onAction="#handleGenerate" styleClass="button-navy"/>
+                <Button text="Xuất file" onAction="#handleExport" styleClass="button-secondary"/>
+            </HBox>
+        </VBox>
+    </top>
+
+    <center>
+        <TableView fx:id="billingTable">
+            <BorderPane.margin><Insets top="12" bottom="12"/></BorderPane.margin>
+            <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/></columnResizePolicy>
+            <placeholder><Label text="Chọn đợt thu rồi bấm Lập bảng kê"/></placeholder>
+            <columns>
+                <TableColumn fx:id="colApartment" text="Căn hộ" prefWidth="85" styleClass="text-col"/>
+                <TableColumn fx:id="colOwner" text="Chủ hộ" prefWidth="160" styleClass="text-col"/>
+                <TableColumn fx:id="colArea" text="Diện tích (m²)" prefWidth="125" styleClass="num"/>
+                <TableColumn fx:id="colMotorbikes" text="Xe máy" prefWidth="75" styleClass="num"/>
+                <TableColumn fx:id="colCars" text="Ô tô" prefWidth="70" styleClass="num"/>
+                <TableColumn fx:id="colManagementFee" text="Tiền quản lý" prefWidth="135" styleClass="num"/>
+                <TableColumn fx:id="colServiceFee" text="Tiền dịch vụ" prefWidth="135" styleClass="num"/>
+                <TableColumn fx:id="colTotal" text="Tổng phải nộp" prefWidth="145" styleClass="num"/>
+                <TableColumn fx:id="colStatus" text="Trạng thái" prefWidth="105" styleClass="text-col"/>
+            </columns>
+        </TableView>
+    </center>
+
+    <bottom>
+        <HBox spacing="24" alignment="CENTER_RIGHT" styleClass="form">
+            <Label fx:id="countLabel" text="Số căn hộ: 0"/>
+            <Label fx:id="managementSumLabel" text="Tiền quản lý: 0 VNĐ"/>
+            <Label fx:id="serviceSumLabel" text="Tiền dịch vụ: 0 VNĐ"/>
+            <Label fx:id="totalSumLabel" text="Tổng phải thu: 0 VNĐ" styleClass="subtitle"/>
+        </HBox>
+    </bottom>
+</BorderPane>

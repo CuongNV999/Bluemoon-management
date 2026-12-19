@@ -46,9 +46,9 @@ Hai file đã chuẩn bị sẵn trong `astah-code/`:
 
 ### 1. Chụp Mockup Scene Builder (Mục 4.5.2)
 Mở 3 file FXML sau trong **JavaFX Scene Builder**:
-- `src/main/resources/com/bluemoon/view/ResidentView.fxml`
-- `src/main/resources/com/bluemoon/view/AddResidentDialog.fxml`
-- `src/main/resources/com/bluemoon/view/TemporaryResidenceView.fxml`
+- `src/main/resources/com/bluemoon/view/module3_resident/ResidentView.fxml`
+- `src/main/resources/com/bluemoon/view/module3_resident/AddResidentDialog.fxml`
+- `src/main/resources/com/bluemoon/view/module3_resident/TemporaryResidenceView.fxml`
 
 ### 2. Chụp màn hình chạy thật (Mục 5.3.3)
 1. Chạy `MainApp` (`mvn clean javafx:run`), đăng nhập bằng `quanly01` / `admin123` (hoặc `admin` / `admin123`).

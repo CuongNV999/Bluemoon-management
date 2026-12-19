@@ -1,6 +1,6 @@
 package com.bluemoon.module5;
 
-import com.bluemoon.model.PaymentReceipt;
+import com.bluemoon.model.module5_payment.PaymentReceipt;
 import com.bluemoon.util.PaymentPdfExporter;
 import org.junit.jupiter.api.Test;
 

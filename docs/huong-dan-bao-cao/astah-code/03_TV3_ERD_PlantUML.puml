@@ -1,8 +1,8 @@
 ' =====================================================================
 ' TV3 (NguyenCuong) - Biểu đồ ERD & Logic Schema chuẩn 3NF (10 bảng)
 ' Khớp 100% với src/main/resources/sql/init_schema.sql
-' Dùng PlantUML (plantuml.com hoặc VS Code) để xuất PNG sắc nét cho Mục 3.3 & 4.2,
-' hoặc đối chiếu cột/khóa ngoại khi hoàn thiện ER Diagram trong Astah Professional.
+' Đã ghi rõ khóa duy nhất tổ hợp (composite UNIQUE: UK1) cho fee_periods & bills
+' và sửa quan hệ households |o--o{ residents (vì residents.household_id cho phép NULL).
 ' =====================================================================
 
 @startuml
@@ -72,8 +72,8 @@ entity "demographic_changes" as demographic_changes {
 entity "fee_periods" as fee_periods {
   * fee_period_id : SERIAL <<PK>>
   --
-  * month : INT <<UK>>
-  * year : INT <<UK>>
+  * month : INT <<UK1>>
+  * year : INT <<UK1>>
   * period_name : VARCHAR(100)
   * due_date : DATE
   * status : VARCHAR(50)
@@ -93,8 +93,8 @@ entity "fee_types" as fee_types {
 entity "bills" as bills {
   * bill_id : SERIAL <<PK>>
   --
-  * apartment_id : INT <<FK,UK>>
-  * fee_period_id : INT <<FK,UK>>
+  * apartment_id : INT <<FK,UK1>>
+  * fee_period_id : INT <<FK,UK1>>
   * total_amount : NUMERIC(15,2)
   * paid_amount : NUMERIC(15,2)
   * debt_amount : NUMERIC(15,2)
@@ -124,8 +124,11 @@ entity "payment_receipts" as payment_receipts {
     notes : TEXT
 }
 
+note bottom of fee_periods : UK1: UNIQUE (month, year)
+note bottom of bills : UK1: UNIQUE (apartment_id, fee_period_id)
+
 apartments ||--o{ households : "co"
-households ||--o{ residents : "bao gom"
+households |o--o{ residents : "bao gom"
 residents |o--o| households : "la chu ho"
 residents ||--o{ demographic_changes : "phat sinh"
 households ||--o{ demographic_changes : "lien quan"

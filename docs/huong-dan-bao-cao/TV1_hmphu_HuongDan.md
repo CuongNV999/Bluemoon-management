@@ -46,10 +46,10 @@ File code đã tạo sẵn tại: [`astah-code/01_TV1_BFD_Gantt.puml`](astah-cod
 
 ### 1. Chụp Mockup (Mục 4.5.2)
 Mở 3 file FXML sau trong **JavaFX Scene Builder** (chụp toàn vùng canvas thiết kế thấy rõ bảng `TableView` và các nút):
-- `src/main/resources/view/LoginView.fxml`
-- `src/main/resources/view/UserManagementView.fxml`
-- `src/main/resources/view/ChangePasswordView.fxml`
-- `src/main/resources/com/bluemoon/view/MainDashboardView.fxml`
+- `src/main/resources/com/bluemoon/view/module1_auth/LoginView.fxml`
+- `src/main/resources/com/bluemoon/view/module1_auth/UserManagementView.fxml`
+- `src/main/resources/com/bluemoon/view/module1_auth/ChangePasswordView.fxml`
+- `src/main/resources/com/bluemoon/view/shell/MainDashboardView.fxml`
 
 ### 2. Chụp màn hình chạy thật (Mục 5.3.1)
 1. Đảm bảo PostgreSQL đang chạy và đã nạp `src/main/resources/sql/init_schema.sql`.
