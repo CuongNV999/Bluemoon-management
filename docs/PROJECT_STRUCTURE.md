@@ -1,6 +1,6 @@
 # CẤU TRÚC MÃ NGUỒN DỰ ÁN BLUE MOON MANAGEMENT
 
-Dự án tuân thủ mô hình **Three-Tier MVC** theo [`AGENTS.md`](../AGENTS.md) với **Shared Core** dùng chung (`pom.xml`, `DatabaseConnection.java`, `style.css`, `AlertUtils.java`) và **Pluggable UI Shell** (`MainApp` + `MainDashboardView.fxml` + `com.bluemoon.config.ViewPaths`), đồng thời phân chia subpackage theo **Shell & 5 Module** trong từng tầng MVC.
+Dự án tuân thủ mô hình **Three-Tier MVC** theo [`AGENTS.md`](../.agents/AGENTS.md) với **Shared Core** dùng chung (`pom.xml`, `DatabaseConnection.java`, `style.css`, `AlertUtils.java`) và **Pluggable UI Shell** (`MainApp` + `MainDashboardView.fxml` + `com.bluemoon.config.ViewPaths`), đồng thời phân chia subpackage theo **Shell & 5 Module** trong từng tầng MVC.
 
 ---
 
@@ -9,7 +9,7 @@ Dự án tuân thủ mô hình **Three-Tier MVC** theo [`AGENTS.md`](../AGENTS.m
 ```text
 bluemoon-management/
 ├── pom.xml
-├── AGENTS.md
+├── .agents/                 # Quy tắc AI assistant (AGENTS.md, .cursorrules, copilot-instructions.md, rules/)
 ├── docs/
 │   ├── PROJECT_STRUCTURE.md
 │   ├── Tai_lieu_yeu_cau_phan_mem_SRS.docx

@@ -57,4 +57,4 @@ Cần kiểm tra gói Windows trên máy Windows với JavaFX native đúng nề
 - [Chương 6 — Kiểm thử](CHUONG_6_KIEM_THU.md).
 - [Chương 7 — Cài đặt và HDSD](CHUONG_7_CAI_DAT_HDSD.md).
 - [Bảng Test Cases](TEST_CASES.csv).
-- Nguồn phân công: [README](../../README.md), [AGENTS](../../AGENTS.md), [kế hoạch dự án](../HUONG_DAN_TIEN_HANH_DU_AN.md), [schema PostgreSQL](../../src/main/resources/sql/init_schema.sql) và issue #22–#26 ở trên.
+- Nguồn phân công: [README](../../README.md), [AGENTS](../../.agents/AGENTS.md), [kế hoạch dự án](../HUONG_DAN_TIEN_HANH_DU_AN.md), [schema PostgreSQL](../../src/main/resources/sql/init_schema.sql) và issue #22–#26 ở trên.
