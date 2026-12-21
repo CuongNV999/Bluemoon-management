@@ -1,0 +1,212 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.bluemoon.controller.module6_operations.OperationsHubController"
+            stylesheets="@/css/style.css, @/css/module-ui.css, @/css/pro-features.css"
+            styleClass="module-root" prefWidth="1160.0" prefHeight="720.0">
+    <top>
+        <VBox spacing="4.0" styleClass="module-header">
+            <padding><Insets top="14.0" right="20.0" bottom="10.0" left="20.0"/></padding>
+            <Label text="VẬN HÀNH TÒA NHÀ, TIỆN ÍCH &amp; KIỂM TOÁN" styleClass="title-label"/>
+            <Label text="Xử lý phản ánh cư dân, duyệt lịch tiện ích, bảo trì kỹ thuật CMMS, thông báo và nhật ký kiểm toán." styleClass="subtitle-label"/>
+        </VBox>
+    </top>
+
+    <center>
+        <VBox spacing="10.0">
+            <padding><Insets top="14.0" right="18.0" bottom="14.0" left="18.0"/></padding>
+            <TabPane VBox.vgrow="ALWAYS" tabClosingPolicy="UNAVAILABLE">
+                <tabs>
+                    <Tab text="Phản ánh &amp; Sự cố">
+                        <SplitPane dividerPositions="0.68">
+                            <items>
+                                <VBox spacing="8.0" styleClass="pro-card">
+                                    <HBox spacing="8.0" alignment="CENTER_LEFT">
+                                        <Label text="Lọc trạng thái:"/>
+                                        <ComboBox fx:id="fbStatusFilter" prefWidth="160"/>
+                                        <Button text="Làm mới" onAction="#loadFeedbacks" styleClass="button-secondary"/>
+                                    </HBox>
+                                    <TableView fx:id="feedbackTable" VBox.vgrow="ALWAYS">
+                                        <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/></columnResizePolicy>
+                                        <columns>
+                                            <TableColumn fx:id="colFbCode" text="Mã phiếu" prefWidth="95"/>
+                                            <TableColumn fx:id="colFbRoom" text="Phòng" prefWidth="65"/>
+                                            <TableColumn fx:id="colFbTitle" text="Tiêu đề sự cố" prefWidth="200"/>
+                                            <TableColumn fx:id="colFbPriority" text="Ưu tiên" prefWidth="85"/>
+                                            <TableColumn fx:id="colFbStatus" text="Trạng thái" prefWidth="115"/>
+                                            <TableColumn fx:id="colFbStaff" text="Phụ trách" prefWidth="130"/>
+                                        </columns>
+                                    </TableView>
+                                </VBox>
+                                <VBox spacing="10.0" styleClass="pro-card">
+                                    <Label text="Điều phối xử lý phản ánh" styleClass="section-title"/>
+                                    <Label fx:id="lblFbSelected" text="Chọn 1 phiếu phản ánh bên trái" wrapText="true"/>
+                                    <Label text="Trạng thái mới:"/>
+                                    <ComboBox fx:id="fbNewStatusCombo" maxWidth="1.7976931348623157E308"/>
+                                    <Label text="Nhân viên / Kỹ thuật phụ trách:"/>
+                                    <TextField fx:id="txtFbStaff" promptText="VD: Kỹ thuật viên Hùng"/>
+                                    <Label text="Ghi chú xử lý:"/>
+                                    <TextArea fx:id="txtFbNote" prefRowCount="4" wrapText="true"/>
+                                    <Button text="Cập nhật tiến độ" onAction="#handleUpdateFeedback" maxWidth="1.7976931348623157E308" styleClass="button-primary"/>
+                                </VBox>
+                            </items>
+                        </SplitPane>
+                    </Tab>
+
+                    <Tab text="Đăng ký Tiện ích">
+                        <VBox spacing="10.0" styleClass="pro-card">
+                            <HBox spacing="10.0" alignment="CENTER_LEFT">
+                                <Label text="Lịch đặt Phòng cộng đồng, Khu BBQ, Thang máy chở đồ" styleClass="section-title"/>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <Button text="Duyệt lịch" onAction="#handleApproveBooking" styleClass="button-primary"/>
+                                <Button text="Từ chối" onAction="#handleRejectBooking" styleClass="button-danger"/>
+                                <Button text="Làm mới" onAction="#loadBookings" styleClass="button-secondary"/>
+                            </HBox>
+                            <TableView fx:id="bookingTable" VBox.vgrow="ALWAYS">
+                                <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/></columnResizePolicy>
+                                <columns>
+                                    <TableColumn fx:id="colBkCode" text="Mã đặt" prefWidth="95"/>
+                                    <TableColumn fx:id="colBkRoom" text="Phòng" prefWidth="70"/>
+                                    <TableColumn fx:id="colBkResident" text="Cư dân" prefWidth="150"/>
+                                    <TableColumn fx:id="colBkFacility" text="Tiện ích" prefWidth="190"/>
+                                    <TableColumn fx:id="colBkDate" text="Ngày" prefWidth="105"/>
+                                    <TableColumn fx:id="colBkSlot" text="Khung giờ" prefWidth="115"/>
+                                    <TableColumn fx:id="colBkStatus" text="Trạng thái" prefWidth="100"/>
+                                    <TableColumn fx:id="colBkNotes" text="Ghi chú" prefWidth="170"/>
+                                </columns>
+                            </TableView>
+                        </VBox>
+                    </Tab>
+
+                    <Tab text="Bảo trì Kỹ thuật (CMMS)">
+                        <SplitPane dividerPositions="0.68">
+                            <items>
+                                <VBox spacing="8.0" styleClass="pro-card">
+                                    <HBox spacing="8.0" alignment="CENTER_LEFT">
+                                        <Label text="Kế hoạch bảo trì thiết bị tòa nhà" styleClass="section-title"/>
+                                        <Region HBox.hgrow="ALWAYS"/>
+                                        <Button text="Đang bảo trì" onAction="#handleMarkMaintInProgress" styleClass="button-secondary"/>
+                                        <Button text="Hoàn thành" onAction="#handleMarkMaintDone" styleClass="button-primary"/>
+                                    </HBox>
+                                    <TableView fx:id="maintTable" VBox.vgrow="ALWAYS">
+                                        <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/></columnResizePolicy>
+                                        <columns>
+                                            <TableColumn fx:id="colMtName" text="Thiết bị" prefWidth="190"/>
+                                            <TableColumn fx:id="colMtGroup" text="Hệ thống" prefWidth="105"/>
+                                            <TableColumn fx:id="colMtCycle" text="Chu kỳ" prefWidth="95"/>
+                                            <TableColumn fx:id="colMtDue" text="Hạn bảo trì" prefWidth="100"/>
+                                            <TableColumn fx:id="colMtCost" text="Chi phí dự kiến" prefWidth="115" styleClass="align-right"/>
+                                            <TableColumn fx:id="colMtStatus" text="Trạng thái" prefWidth="100"/>
+                                        </columns>
+                                    </TableView>
+                                </VBox>
+                                <VBox spacing="8.0" styleClass="pro-card">
+                                    <Label text="Lập lịch bảo trì mới" styleClass="section-title"/>
+                                    <Label text="Tên thiết bị:"/>
+                                    <TextField fx:id="txtMtName" promptText="VD: Thang máy T2"/>
+                                    <Label text="Hệ thống:"/>
+                                    <ComboBox fx:id="cbMtGroup" maxWidth="1.7976931348623157E308"/>
+                                    <Label text="Chu kỳ &amp; Ngày bảo trì:"/>
+                                    <HBox spacing="8.0">
+                                        <ComboBox fx:id="cbMtCycle" prefWidth="135"/>
+                                        <DatePicker fx:id="dpMtDue" HBox.hgrow="ALWAYS"/>
+                                    </HBox>
+                                    <Label text="Chi phí dự kiến (VNĐ):"/>
+                                    <TextField fx:id="txtMtCost" text="1500000"/>
+                                    <Label text="Đơn vị thực hiện:"/>
+                                    <TextField fx:id="txtMtAssignee" promptText="Kỹ thuật / Nhà thầu"/>
+                                    <Button text="+ Thêm lịch bảo trì" onAction="#handleAddMaintenance" maxWidth="1.7976931348623157E308" styleClass="button-navy"/>
+                                </VBox>
+                            </items>
+                        </SplitPane>
+                    </Tab>
+
+                    <Tab text="Thông báo BQL &amp; Nhật ký Kiểm toán">
+                        <SplitPane dividerPositions="0.45">
+                            <items>
+                                <VBox spacing="8.0" styleClass="pro-card">
+                                    <Label text="Đăng thông báo lên Cổng Cư Dân" styleClass="section-title"/>
+                                    <TextField fx:id="txtAnnTitle" promptText="Tiêu đề thông báo..."/>
+                                    <HBox spacing="8.0" alignment="CENTER_LEFT">
+                                        <ComboBox fx:id="cbAnnCategory" prefWidth="140"/>
+                                        <CheckBox fx:id="chkAnnPinned" text="Ghim đầu bảng"/>
+                                    </HBox>
+                                    <TextArea fx:id="txtAnnContent" prefRowCount="3" promptText="Nội dung thông báo..." wrapText="true"/>
+                                    <Button text="Đăng thông báo" onAction="#handlePublishAnnouncement" maxWidth="1.7976931348623157E308" styleClass="button-primary"/>
+                                    <TableView fx:id="annTable" VBox.vgrow="ALWAYS">
+                                        <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/></columnResizePolicy>
+                                        <columns>
+                                            <TableColumn fx:id="colAnnTitle" text="Tiêu đề" prefWidth="230"/>
+                                            <TableColumn fx:id="colAnnCat" text="Nhóm" prefWidth="85"/>
+                                            <TableColumn fx:id="colAnnTime" text="Thời gian" prefWidth="125"/>
+                                        </columns>
+                                    </TableView>
+                                </VBox>
+                                <VBox spacing="8.0" styleClass="pro-card">
+                                    <HBox spacing="8.0" alignment="CENTER_LEFT">
+                                        <Label text="Nhật ký kiểm toán hệ thống (Audit Log)" styleClass="section-title"/>
+                                        <Region HBox.hgrow="ALWAYS"/>
+                                        <TextField fx:id="txtAuditSearch" promptText="Lọc thao tác / tài khoản..." prefWidth="180"/>
+                                        <Button text="Lọc" onAction="#loadAuditLogs" styleClass="button-secondary"/>
+                                    </HBox>
+                                    <TableView fx:id="auditTable" VBox.vgrow="ALWAYS">
+                                        <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/></columnResizePolicy>
+                                        <columns>
+                                            <TableColumn fx:id="colAudTime" text="Thời gian" prefWidth="125"/>
+                                            <TableColumn fx:id="colAudUser" text="Người dùng" prefWidth="105"/>
+                                            <TableColumn fx:id="colAudAction" text="Hành động" prefWidth="125"/>
+                                            <TableColumn fx:id="colAudDetail" text="Chi tiết thay đổi" prefWidth="250"/>
+                                        </columns>
+                                    </TableView>
+                                </VBox>
+                            </items>
+                        </SplitPane>
+                    </Tab>
+
+                    <Tab text="Tài khoản Cổng Cư Dân">
+                        <SplitPane dividerPositions="0.68">
+                            <items>
+                                <VBox spacing="8.0" styleClass="pro-card">
+                                    <HBox spacing="8.0" alignment="CENTER_LEFT">
+                                        <TextField fx:id="txtResAccSearch" promptText="Tìm theo phòng, username hoặc chủ hộ..." HBox.hgrow="ALWAYS"/>
+                                        <Button text="Tìm" onAction="#loadResidentAccounts" styleClass="button-primary"/>
+                                        <Button text="Đặt MK mặc định (123456)" onAction="#handleResetResAccPassword" styleClass="button-secondary"/>
+                                        <Button text="Khóa / Mở khóa" onAction="#handleToggleResAccStatus" styleClass="button-danger"/>
+                                    </HBox>
+                                    <TableView fx:id="resAccTable" VBox.vgrow="ALWAYS">
+                                        <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/></columnResizePolicy>
+                                        <columns>
+                                            <TableColumn fx:id="colRaRoom" text="Phòng" prefWidth="70"/>
+                                            <TableColumn fx:id="colRaUser" text="Username" prefWidth="105"/>
+                                            <TableColumn fx:id="colRaName" text="Chủ hộ / Cư dân" prefWidth="180"/>
+                                            <TableColumn fx:id="colRaPhone" text="SĐT" prefWidth="115"/>
+                                            <TableColumn fx:id="colRaStatus" text="Trạng thái" prefWidth="95"/>
+                                        </columns>
+                                    </TableView>
+                                </VBox>
+                                <VBox spacing="8.0" styleClass="pro-card">
+                                    <Label text="Cấp tài khoản Cổng Cư Dân" styleClass="section-title"/>
+                                    <Label text="Căn hộ:"/>
+                                    <ComboBox fx:id="cbRaApartment" maxWidth="1.7976931348623157E308"/>
+                                    <Label text="Tên đăng nhập (vd: p601):"/>
+                                    <TextField fx:id="txtRaUsername" promptText="VD: p601"/>
+                                    <Label text="Mật khẩu khởi tạo:"/>
+                                    <TextField fx:id="txtRaPassword" text="123456"/>
+                                    <Label text="Họ tên hiển thị:"/>
+                                    <TextField fx:id="txtRaFullName" promptText="Họ tên chủ hộ"/>
+                                    <Label text="Số điện thoại:"/>
+                                    <TextField fx:id="txtRaPhone" promptText="09xxxxxxxx"/>
+                                    <Button text="+ Cấp tài khoản cư dân" onAction="#handleCreateResAccount" maxWidth="1.7976931348623157E308" styleClass="button-primary"/>
+                                </VBox>
+                            </items>
+                        </SplitPane>
+                    </Tab>
+                </tabs>
+            </TabPane>
+        </VBox>
+    </center>
+</BorderPane>

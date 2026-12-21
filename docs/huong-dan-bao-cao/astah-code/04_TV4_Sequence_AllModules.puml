@@ -1,14 +1,24 @@
 ' =====================================================================
-' TV4 (hustdangnolub06) - Biểu đồ Trình tự (Sequence Diagram) Mục 3.2
-' Đã rà soát khớp 100% tên hàm thật trong Java Controller & Service:
-'   - M2: thêm loop cho danh sách thành viên tách hộ
-'   - M3: handleSubmit() (thay cho handleSaveChange) và Tam tru/Tam vang/Khai tu
-'   - M5 UC013: recordPayment() (thay cho handleRecordPayment)
-'   - M5 UC014: refresh(), billsInRange(), exportExcel()
+' BỘ BIỂU ĐỒ TRÌNH TỰ (SEQUENCE DIAGRAM) — ĐỒNG BỘ THEO BÁO CÁO MỤC 3.2
+' Gồm đủ 9 biểu đồ (Hình 3.6 -> Hình 3.14):
+'   1. Hình 3.6  - UC001 : Đăng nhập & Phân quyền (Module 1)
+'   2. Hình 3.7  - UC007 : Tách hộ khẩu trong Transaction (Module 2)
+'   3. Hình 3.8  - UC009 : Đăng ký biến động nhân khẩu (Module 3)
+'   4. Hình 3.9  - UC010 : Quản lý danh mục loại phí (Module 4)
+'   5. Hình 3.10 - UC011 : Quản lý kỳ thu phí (Module 4)
+'   6. Hình 3.11 - UC012a: Lập hóa đơn tự động (Module 4)
+'   7. Hình 3.12 - UC012b: Xem & Tra cứu bảng kê thu tiền (Module 4)
+'   8. Hình 3.13 - UC013 : Ghi nhận thanh toán & In biên lai (Module 5)
+'   9. Hình 3.14 - UC014 : Thống kê doanh thu & Xuất Excel (Module 5)
+'
+' Lưu ý: Copy TỪNG KHỐI @startuml ... @enduml vào PlantUML hoặc Astah
+' ([View] -> [Show/Hide Extra View] -> PlantUML View -> [△toAstah]).
 ' =====================================================================
 
-' ---------- M1 - UC001: ĐĂNG NHẬP & PHÂN QUYỀN ----------
+' ---------- 1. HÌNH 3.6 - M1 - UC001: ĐĂNG NHẬP & PHÂN QUYỀN ----------
 @startuml
+title Hình 3.6 - Sequence Diagram UC001: Đăng nhập & Phân quyền (Module 1)
+autonumber
 actor "Nguoi dung" as U
 boundary "LoginView" as V
 control "LoginController" as C
@@ -17,22 +27,34 @@ control "UserDAO" as D
 participant "SessionManager" as SM
 
 U -> V : Nhap username, password, bam Dang nhap
+activate V
 V -> C : handleLogin()
+activate C
 C -> S : login(username, password)
+activate S
 S -> D : authenticate(username, password)
-D --> S : Optional<User> (kiem tra BCrypt)
+activate D
+D --> S : Optional<User> (kiem tra BCrypt & ACTIVE)
+deactivate D
 alt Hop le & trang thai ACTIVE
   S -> SM : login(user)
+  activate SM
+  deactivate SM
   S --> C : user
   C -> V : onLoginSuccess.accept(user) -> Mo MainDashboardView
 else Sai thong tin / Tai khoan bi khoa (LOCKED)
   S --> C : nem AuthException
   C -> V : AlertUtils.showWarning(...)
 end
+deactivate S
+deactivate C
+deactivate V
 @enduml
 
-' ---------- M2 - UC007: TÁCH HỘ KHẨU (TRANSACTION) ----------
+' ---------- 2. HÌNH 3.7 - M2 - UC007: TÁCH HỘ KHẨU (TRANSACTION) ----------
 @startuml
+title Hình 3.7 - Sequence Diagram UC007: Tách hộ khẩu (Module 2)
+autonumber
 actor "Ban quan ly" as BQL
 boundary "SplitHouseholdDialog" as V
 control "SplitHouseholdDialogController" as C
@@ -41,14 +63,25 @@ control "HouseholdDAO" as HD
 control "ApartmentDAO" as AD
 
 BQL -> V : Nhap ma ho moi, chon can ho trong, thanh vien, chu ho moi
+activate V
 V -> C : handleConfirmSplit()
+activate C
 C -> S : splitHousehold(newCode, aptId, ownerId, date, memberIds, relationMap)
+activate S
 S -> HD : insertHousehold(conn, newHousehold)
+activate HD
+deactivate HD
 loop Moi thanh vien duoc chon
   S -> HD : updateMemberHousehold(conn, residentId, newHouseholdId, relation)
+  activate HD
+  deactivate HD
 end
 S -> HD : assignOwner(conn, newHouseholdId, ownerId)
+activate HD
+deactivate HD
 S -> AD : updateApartmentStatus(conn, aptId, "OCCUPIED")
+activate AD
+deactivate AD
 alt Thanh cong
   S --> C : commit() -> newHouseholdId
   C -> V : AlertUtils.showInfo("Tach ho thanh cong")
@@ -56,10 +89,15 @@ else Loi nghiep vu / SQL
   S --> C : rollback() -> nem Exception
   C -> V : AlertUtils.showError(...)
 end
+deactivate S
+deactivate C
+deactivate V
 @enduml
 
-' ---------- M3 - UC009: ĐĂNG KÝ TẠM TRÚ / TẠM VẮNG / KHAI TỬ ----------
+' ---------- 3. HÌNH 3.8 - M3 - UC009: ĐĂNG KÝ BIẾN ĐỘNG NHÂN KHẨU ----------
 @startuml
+title Hình 3.8 - Sequence Diagram UC009: Đăng ký biến động nhân khẩu (Module 3)
+autonumber
 actor "Ban quan ly" as BQL
 boundary "TemporaryResidenceView" as V
 control "TemporaryResidenceController" as C
@@ -67,68 +105,358 @@ control "ResidentService" as S
 control "ResidentDAO" as D
 
 BQL -> V : Chon cu dan, loai bien dong (Tam tru/Tam vang/Khai tu), ngay, ly do
+activate V
 V -> C : handleSubmit()
+activate C
 C -> S : registerDemographicChange(change)
+activate S
 S -> D : insertDemographicChange(conn, change)
+activate D
+deactivate D
 S -> D : updateResidentStatus(conn, residentId, targetStatus)
+activate D
+deactivate D
 alt Hop le
   S --> C : commit() -> changeId
-  C -> V : loadHistory() & AlertUtils.showInfo(...)
+  C -> V : Cap nhat bang lich su & AlertUtils.showInfo(...)
 else Thieu thong tin / Ngay khong hop le
   S --> C : rollback() -> nem IllegalArgumentException
   C -> V : AlertUtils.showWarning(...)
 end
+deactivate S
+deactivate C
+deactivate V
 @enduml
 
-' ---------- M5 - UC013: GHI NHẬN THANH TOÁN & IN BIÊN LAI ----------
+' ---------- 4. HÌNH 3.9 - M4 - UC010: QUẢN LÝ DANH MỤC LOẠI PHÍ ----------
 @startuml
+title Hình 3.9 - Sequence Diagram UC010: Quản lý danh mục loại phí (Module 4)
+autonumber
+actor "Ke toan" as KT
+boundary "FeeCategoryView" as V
+control "FeeCategoryController" as C
+control "FeeDAO" as D
+database "PostgreSQL" as DB
+
+KT -> V : Nhap ma phi, ten, phan loai, don vi, don gia & bam Them/Sua
+activate V
+V -> C : handleAdd() / handleUpdate()
+activate C
+C -> C : readValidatedForm() (kiem tra du lieu & don gia >= 0)
+C -> D : existsFeeCode(code, excludeId)
+activate D
+D -> DB : SELECT 1 FROM fee_types WHERE LOWER(fee_code) = LOWER(?) LIMIT 1
+activate DB
+DB --> D : ResultSet
+deactivate DB
+alt Ma phi da ton tai
+  D --> C : true
+  C -> V : AlertUtils.showWarning("Trung ma phi")
+else Hop le
+  D --> C : false
+  C -> D : insertFeeType(feeType) / updateFeeType(feeType)
+  D -> DB : INSERT / UPDATE fee_types
+  activate DB
+  DB --> D : OK
+  deactivate DB
+  D --> C : hoan tat
+  deactivate D
+  C -> V : loadFeeTypes() & AlertUtils.showInfo("Thanh cong")
+end
+deactivate C
+deactivate V
+@enduml
+
+' ---------- 5. HÌNH 3.10 - M4 - UC011: QUẢN LÝ KỲ THU PHÍ ----------
+@startuml
+title Hình 3.10 - Sequence Diagram UC011: Quản lý kỳ thu phí (Module 4)
+autonumber
+actor "Ke toan" as KT
+boundary "FeePeriodView" as V
+control "FeePeriodController" as C
+control "FeeDAO" as D
+database "PostgreSQL" as DB
+
+KT -> V : Nhap ten ky, thang, nam, han nop & bam Them / Cap nhat / Mo thu
+activate V
+V -> C : handleAdd() / handleUpdate()
+activate C
+C -> C : readValidatedForm()
+C -> D : existsPeriodMonthYear(month, year, excludeId)
+activate D
+D -> DB : SELECT 1 FROM fee_periods WHERE month = ? AND year = ? LIMIT 1
+activate DB
+DB --> D : ResultSet
+deactivate DB
+alt Ky thu thang/nam da ton tai
+  D --> C : true
+  C -> V : AlertUtils.showWarning("Trung ky thu phi")
+else Hop le
+  D --> C : false
+  C -> D : insertPeriod(period) / updatePeriod(period)
+  D -> DB : INSERT / UPDATE fee_periods (PROCESSING / OPEN / CLOSED)
+  activate DB
+  DB --> D : OK
+  deactivate DB
+  D --> C : hoan tat
+  deactivate D
+  C -> V : loadPeriods() & AlertUtils.showInfo("Thanh cong")
+end
+deactivate C
+deactivate V
+@enduml
+
+' ---------- 6. HÌNH 3.11 - M4 - UC012a: LẬP HÓA ĐƠN TỰ ĐỘNG ----------
+@startuml
+title Hình 3.11 - Sequence Diagram UC012a: Lập hóa đơn tự động (Module 4)
+actor "Ke toan" as KT
+boundary "BillingListView" as V
+control "BillingListController" as C
+control "FeeCalculationService" as S
+control "FeeDAO" as FD
+control "BillDAO" as BD
+database "PostgreSQL" as DB
+
+KT -> V : Chon ky thu phi & bam "Lap hoa don"
+activate V
+V -> C : handleGenerate()
+activate C
+alt Chua chon ky thu (period == null)
+  C -> V : AlertUtils.showWarning("Thieu thong tin", "Hay chon dot thu.")
+else Da chon ky thu
+  C -> S : generateBills(period)
+  activate S
+  alt Ky thu da dong (status == "CLOSED")
+    S --> C : nem IllegalStateException("Ky thu da dong...")
+    C -> V : AlertUtils.showError("Loi thao tac", msg)
+  else Ky thu OPEN hoac PROCESSING
+    S -> FD : findAllFeeTypes()
+    activate FD
+    FD -> DB : SELECT * FROM fee_types ORDER BY fee_type_id
+    activate DB
+    DB --> FD : ResultSet
+    deactivate DB
+    FD --> S : List<FeeType>
+    deactivate FD
+
+    S -> DB : setAutoCommit(false) (Bat dau Transaction)
+    S -> BD : findUnbilledApartments(conn, periodId)
+    activate BD
+    BD -> DB : SELECT apartments WHERE status='OCCUPIED' AND NOT EXISTS (bills)
+    activate DB
+    DB --> BD : ResultSet
+    deactivate DB
+    BD --> S : List<Apartment>
+    deactivate BD
+
+    loop Moi can ho chua lap hoa don
+      S -> S : calculate(apt, periodId, feeTypes, extras)
+      S -> BD : insert(conn, bill)
+      activate BD
+      BD -> DB : INSERT INTO bills ... RETURNING bill_id
+      loop Moi dong chi tiet BillDetail
+        BD -> DB : INSERT INTO bill_details (...)
+      end
+      deactivate BD
+    end
+
+    alt Luu thanh cong
+      S -> DB : commit() & khoi phuc autoCommit
+      S --> C : created (so hoa don da tao)
+      C -> BD : findByPeriod(periodId) (qua load())
+      activate BD
+      BD -> DB : SELECT bills JOIN apartments, households, residents
+      DB --> BD : ResultSet
+      BD --> C : List<BillRow>
+      deactivate BD
+      C -> V : Cap nhat billingTable & AlertUtils.showInfo("Da lap ... hoa don moi")
+    else Loi SQL / RuntimeException
+      S -> DB : rollback() & khoi phuc autoCommit
+      S --> C : nem SQLException / RuntimeException
+      C -> V : AlertUtils.showError("Loi thao tac", msg)
+    end
+  end
+  deactivate S
+end
+deactivate C
+deactivate V
+@enduml
+
+' ---------- 7. HÌNH 3.12 - M4 - UC012b: XEM & TRA CỨU BẢNG KÊ THU TIỀN ----------
+@startuml
+title Hình 3.12 - Sequence Diagram UC012b: Xem & Tra cứu bảng kê thu tiền (Module 4)
+autonumber
+actor "Ke toan" as KT
+boundary "BillingListView" as V
+control "BillingListController" as C
+control "FeeDAO" as FD
+control "BillDAO" as BD
+database "PostgreSQL" as DB
+
+KT -> V : Mo man hinh Bang ke thu tien
+activate V
+V -> C : initialize()
+activate C
+C -> FD : findAllPeriods()
+activate FD
+FD -> DB : SELECT * FROM fee_periods ORDER BY year DESC, month DESC
+activate DB
+DB --> FD : ResultSet
+deactivate DB
+FD --> C : List<FeePeriod>
+deactivate FD
+C -> V : Nap danh sach ky vao periodBox & chon ky moi nhat
+
+KT -> V : Chon ky thu phi (hoac tai mac dinh khi mo)
+V -> C : load()
+C -> C : updatePeriodStatusDisplay(period)
+C -> BD : findByPeriod(periodId)
+activate BD
+BD -> DB : SELECT bills JOIN apartments, households, residents
+activate DB
+DB --> BD : ResultSet
+deactivate DB
+BD --> C : List<BillRow>
+deactivate BD
+C -> C : updateSummary() (dem so can ho, tinh tong phi QL/DV)
+C -> V : Hien thi billingTable & cac nhan tong hop
+
+KT -> V : Nhap so phong hoac ten chu ho
+V -> C : handleSearch()
+C -> C : filtered.setPredicate(...) (loc tren FilteredList)
+C -> C : updateSummary()
+C -> V : Cap nhat ket qua loc & tong tien tren giao dien
+deactivate C
+deactivate V
+@enduml
+
+' ---------- 8. HÌNH 3.13 - M5 - UC013: GHI NHẬN THANH TOÁN ----------
+@startuml
+title Hình 3.13 - Sequence Diagram UC013: Ghi nhận thanh toán (Module 5)
+autonumber
 actor "Ke toan" as KT
 boundary "PaymentView" as V
 control "PaymentController" as C
 control "PaymentService" as S
 control "PaymentDAO" as D
+database "PostgreSQL" as DB
+boundary "InvoiceDialog" as INV
 
-KT -> V : Chon hoa don con no, nhap so tien, phuong thuc, bam Xac nhan thu
+KT -> V : Chon hoa don, nhap so tien, phuong thuc, ngay thu & bam Ghi nhan
+activate V
 V -> C : recordPayment()
+activate C
+C -> C : readPayload() (kiem tra du lieu, tinh change & sinh receiptCode)
+C -> V : AlertUtils.confirm("Xac nhan thu tien")
+KT --> V : Xac nhan dong y
+V -> C : submit(payload)
 C -> S : recordPayment(billId, collectorId, amount, method, date, notes, receiptCode)
+activate S
+S -> S : Kiem tra quyen, so tien > 0, ngay & ma bien lai
 S -> D : createReceipt(receipt)
-note right of D : Transaction + SELECT ... FOR UPDATE tren bills\nKiem tra quyen ADMIN/ACCOUNTANT & idempotency
-alt Thanh cong
-  D --> S : PaymentReceipt da luu
+activate D
+D -> DB : setAutoCommit(false) & lockByReceiptCode & findReceiptByCode
+activate DB
+D -> DB : lockBill (SELECT ... FOR UPDATE tren bills JOIN fee_periods)
+D -> DB : findActiveCollector(collectorId)
+alt Hoa don hop le, ky OPEN, amountPaid <= debtAmount, nguoi thu ACTIVE
+  D -> DB : INSERT INTO payment_receipts ... RETURNING receipt_id
+  D -> DB : UPDATE bills SET paid_amount, debt_amount, payment_status
+  D -> DB : commit()
+  D --> S : PaymentReceipt
   S --> C : PaymentReceipt
-  C -> V : Cap nhat bang cong no & mo InvoiceDialog (PDF/In)
-else Vuot cong no / Ky da dong / Loi DB
-  D --> S : rollback() -> nem Exception
-  C -> V : AlertUtils.showWarning/Error(...)
+  C -> S : listBills(keyword, periodId, debtOnly)
+  S -> D : listBills(...)
+  D --> S : List<BillSummary>
+  C -> S : listReceipts(billId)
+  S -> D : listReceipts(billId)
+  D --> S : List<PaymentReceipt>
+  C -> V : Cap nhat billTable, receiptTable & statusLabel("Da ghi nhan...")
+else Loi nghiep vu (ky CLOSED/PROCESSING, vuot no, ngay thu sai)
+  D -> DB : rollback()
+  D --> S : nem IllegalArgumentException / IllegalStateException
+  S --> C : nem Exception
+  C -> V : AlertUtils.showError("Thu phi that bai")
+else Loi ket noi SQL
+  D -> DB : rollback()
+  D --> S : nem SQLException
+  S --> C : nem SQLException
+  C -> V : Hien thi nut Thu lai & giu nguyen truong nhap
 end
+deactivate DB
+deactivate D
+deactivate S
+
+opt Xem truoc hoac in bien lai (tuy chon sau khi ghi nhan)
+  KT -> V : Bam Xem bien lai / In bien lai
+  V -> C : previewReceipt()
+  C -> INV : showReceiptDialog(receipt, print)
+  activate INV
+  deactivate INV
+end
+deactivate C
+deactivate V
 @enduml
 
-' ---------- M5 - UC014: THỐNG KÊ DOANH THU & XUẤT EXCEL ----------
+' ---------- 9. HÌNH 3.14 - M5 - UC014: THỐNG KÊ & XUẤT EXCEL ----------
 @startuml
+title Hình 3.14 - Sequence Diagram UC014: Thống kê & Xuất Excel (Module 5)
+autonumber
 actor "Ke toan / BQL" as U
 boundary "StatisticView" as V
 control "StatisticController" as C
 control "StatisticService" as S
 control "PaymentDAO" as D
-participant "ExcelExporter" as E
+database "PostgreSQL" as DB
+control "ExcelExporter" as E
 
-U -> V : Chon khoang ngay (from, to) va Granularity (Thang/Quy/Nam)
+U -> V : Chon fromDate, toDate, Granularity (Thang/Quy/Nam) & bam Cap nhat
+activate V
 V -> C : refresh()
-C -> S : revenue(from, to, granularity)
-S -> D : revenueByDate(from, to)
-D --> S : List<RevenueRow>
-S --> C : List<RevenuePoint>
-C -> S : billsInRange(from, to, granularity)
-S -> D : listBills(null, null, false)
-D --> S : List<BillSummary>
-S --> C : List<BillSummary>
-C -> V : render() -> Ve BarChart, PieChart & bang cong no
+activate C
+alt Khoang ngay khong hop le (from > to)
+  C -> V : AlertUtils.showWarning("Khoang thoi gian khong hop le")
+else Hop le
+  C -> S : revenue(from, to, granularity)
+  activate S
+  S -> D : revenueByDate(from, to)
+  activate D
+  D -> DB : SELECT payment_date, SUM(amount_paid) FROM payment_receipts ...
+  DB --> D : List<RevenueRow>
+  deactivate D
+  S --> C : List<RevenuePoint>
+  C -> S : billsInRange(from, to, granularity)
+  S -> D : listBills(null, null, false)
+  activate D
+  D -> DB : SELECT bills JOIN apartments, fee_periods ...
+  DB --> D : List<BillSummary>
+  deactivate D
+  S --> C : List<BillSummary> (loc trong khoang ngay)
+  deactivate S
+  C -> C : Loc danh sach con no (debtAmount > 0)
+  C -> V : render() -> Cap nhat 3 the KPI, BarChart, PieChart & debtTable
+end
 
 U -> V : Bam nut Xuat Excel
 V -> C : exportExcel()
-C -> S : exportExcel(outputPath, from, to, granularity)
-S -> E : export(outputPath, from, to, granularity, revenue, receipts, debts)
-E --> S : Ghi file .xlsx (BigDecimal an toan cong thuc)
-S --> C : Hoan tat
-C -> V : Cap nhat statusLabel ("Da xuat Excel")
+C -> V : Mo FileChooser chon noi luu (.xlsx)
+opt Da chon duong dan tep
+  C -> S : exportExcel(outputPath, from, to, granularity)
+  activate S
+  S -> D : revenueByDate(from, to) & listBills(...)
+  S -> E : export(outputPath, from, to, granularity, revenue, receipts, debts)
+  activate E
+  E --> S : Tao Workbook (.xlsx) voi sheet doanh thu, cong no & ghi nhan thu
+  deactivate E
+  alt Thanh cong
+    S --> C : Hoan tat
+    C -> V : Cap nhat statusLabel("Da xuat Excel: ...")
+  else Loi IO / SQL
+    S --> C : nem IOException / SQLException
+    C -> V : AlertUtils.showError("Xuat Excel that bai")
+  end
+  deactivate S
+end
+deactivate C
+deactivate V
 @enduml
