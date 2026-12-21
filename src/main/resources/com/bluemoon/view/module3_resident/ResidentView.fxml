@@ -77,9 +77,10 @@
                                         <Button fx:id="btnDeleteResident" mnemonicParsing="false" onAction="#handleDeleteResident"
                                                 text="Xóa cư dân" styleClass="button-danger"
                                                 style="-fx-font-weight: bold;"/>
-                                        <Separator orientation="VERTICAL"/>
+                                        <Separator orientation="VERTICAL" visible="false" managed="false"/>
                                         <Button fx:id="btnTemporaryResidence" mnemonicParsing="false" onAction="#handleTemporaryResidence"
                                                 text="Tạm trú / Tạm vắng / Khai tử"
+                                                visible="false" managed="false"
                                                 style="-fx-background-color: #0f766e; -fx-text-fill: #ffffff; -fx-font-weight: bold;"/>
                                         <Region HBox.hgrow="ALWAYS"/>
                                         <Label fx:id="lblTotalCount" text="Tổng số: 0 cư dân"

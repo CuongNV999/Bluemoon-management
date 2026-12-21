@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.*?>
+
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.bluemoon.controller.module6_operations.CommandCenterController"
+            stylesheets="@/css/style.css, @/css/module-ui.css, @/css/pro-features.css"
+            styleClass="module-root" prefWidth="1160.0" prefHeight="720.0">
+    <top>
+        <VBox spacing="4.0" styleClass="module-header">
+            <padding><Insets top="14.0" right="20.0" bottom="10.0" left="20.0"/></padding>
+            <Label text="TRUNG TÂM ĐIỀU HÀNH &amp; MẶT BẰNG TÒA NHÀ" styleClass="title-label"/>
+            <Label text="Việc cần làm trong ngày, sơ đồ căn hộ trực quan, phân loại tuổi nợ và xuất phiếu thu VietQR." styleClass="subtitle-label"/>
+        </VBox>
+    </top>
+
+    <center>
+        <VBox spacing="12.0">
+            <padding><Insets top="14.0" right="18.0" bottom="14.0" left="18.0"/></padding>
+
+            <!-- Thanh Morning Briefing -->
+            <HBox spacing="12.0">
+                <VBox spacing="3.0" HBox.hgrow="ALWAYS" styleClass="briefing-card">
+                    <Label text="TẠM TRÚ SẮP HẾT HẠN (≤15 NGÀY)" styleClass="briefing-title"/>
+                    <Label fx:id="lblExpiringCount" text="0 hồ sơ" styleClass="briefing-value-warn"/>
+                    <Label fx:id="lblVacantSub" text="0 căn hộ đang trống" styleClass="briefing-sub"/>
+                </VBox>
+                <VBox spacing="3.0" HBox.hgrow="ALWAYS" styleClass="briefing-card">
+                    <Label text="TỔNG DƯ NỢ &amp; PHÂN BẬC QUÁ HẠN" styleClass="briefing-title"/>
+                    <Label fx:id="lblTotalDebt" text="0 VNĐ" styleClass="briefing-value-warn"/>
+                    <Label fx:id="lblOverdueBuckets" text="1-15d: 0 · 16-30d: 0 · >30d: 0" styleClass="briefing-sub"/>
+                </VBox>
+                <VBox spacing="3.0" HBox.hgrow="ALWAYS" styleClass="briefing-card">
+                    <Label text="PHẢN ÁNH &amp; TIỆN ÍCH CHỜ XỬ LÝ" styleClass="briefing-title"/>
+                    <Label fx:id="lblPendingTickets" text="0 phản ánh" styleClass="briefing-value"/>
+                    <Label fx:id="lblPendingBookings" text="0 lịch tiện ích chờ duyệt" styleClass="briefing-sub"/>
+                </VBox>
+                <VBox spacing="3.0" HBox.hgrow="ALWAYS" styleClass="briefing-card">
+                    <Label text="BẢO TRÌ KỸ THUẬT (≤7 NGÀY)" styleClass="briefing-title"/>
+                    <Label fx:id="lblMaintenanceDue" text="0 hạng mục" styleClass="briefing-value"/>
+                    <HBox spacing="8.0" alignment="CENTER_LEFT">
+                        <Button text="Làm mới" onAction="#handleRefresh" styleClass="button-secondary"/>
+                        <Button fx:id="btnBatchQrPdf" text="Xuất phiếu VietQR hàng loạt" onAction="#handleBatchExportQrNotices" styleClass="button-navy"/>
+                    </HBox>
+                </VBox>
+            </HBox>
+
+            <TabPane VBox.vgrow="ALWAYS" tabClosingPolicy="UNAVAILABLE">
+                <tabs>
+                    <Tab text="Bản đồ Mặt bằng Tầng &amp; VietQR">
+                        <SplitPane dividerPositions="0.68" style="-fx-background-color: transparent;">
+                            <items>
+                                <VBox spacing="10.0" styleClass="pro-card">
+                                    <HBox spacing="10.0" alignment="CENTER_LEFT">
+                                        <Label text="Chế độ hiển thị:" style="-fx-font-weight: bold;"/>
+                                        <ToggleButton fx:id="tglResidencyMode" text="Cư trú" selected="true" onAction="#handleModeSwitch"/>
+                                        <ToggleButton fx:id="tglFinanceMode" text="Tài chính" onAction="#handleModeSwitch"/>
+                                        <Region HBox.hgrow="ALWAYS"/>
+                                        <Label fx:id="lblLegend" text="Xanh dương: Đang ở · Xám: Trống · Vàng: Bảo trì" styleClass="briefing-sub"/>
+                                    </HBox>
+                                    <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS" style="-fx-background-color: transparent;">
+                                        <content>
+                                            <VBox fx:id="floorGridContainer" spacing="10.0">
+                                                <padding><Insets top="4" right="4" bottom="4" left="4"/></padding>
+                                            </VBox>
+                                        </content>
+                                    </ScrollPane>
+                                </VBox>
+
+                                <VBox spacing="10.0" styleClass="pro-card" minWidth="300.0">
+                                    <Label fx:id="lblSelectedRoom" text="Chọn một căn hộ trên sơ đồ" styleClass="section-title"/>
+                                    <Label fx:id="lblRoomDetails" text="Thông tin chủ hộ, nhân khẩu, phương tiện và công nợ kỳ gần nhất." wrapText="true" style="-fx-text-fill: #334155;"/>
+                                    <Separator/>
+                                    <Label text="MÃ VIETQR THANH TOÁN NHANH" styleClass="briefing-title"/>
+                                    <StackPane style="-fx-background-color: #f8fafc; -fx-border-color: #cbd5e1; -fx-border-radius: 8; -fx-padding: 8;">
+                                        <ImageView fx:id="imgQrPreview" fitWidth="185.0" fitHeight="185.0" preserveRatio="true"/>
+                                    </StackPane>
+                                    <Label fx:id="lblQrInfo" text="Chọn căn hộ còn nợ để sinh VietQR động." wrapText="true" styleClass="briefing-sub"/>
+                                    <Button fx:id="btnExportSingleQr" text="Xuất phiếu báo thu PDF (kèm QR)" onAction="#handleExportSingleNotice" maxWidth="1.7976931348623157E308" styleClass="button-primary"/>
+                                </VBox>
+                            </items>
+                        </SplitPane>
+                    </Tab>
+
+                    <Tab text="Phân loại Tuổi nợ &amp; Nhắc cước">
+                        <VBox spacing="10.0" styleClass="pro-card">
+                            <TableView fx:id="debtAgingTable" VBox.vgrow="ALWAYS">
+                                <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/></columnResizePolicy>
+                                <columns>
+                                    <TableColumn fx:id="colDebtRoom" text="Phòng" prefWidth="80"/>
+                                    <TableColumn fx:id="colDebtOwner" text="Chủ hộ" prefWidth="180"/>
+                                    <TableColumn fx:id="colDebtPeriod" text="Kỳ thu" prefWidth="180"/>
+                                    <TableColumn fx:id="colDebtDue" text="Hạn nộp" prefWidth="110"/>
+                                    <TableColumn fx:id="colDebtAmount" text="Còn nợ (VNĐ)" prefWidth="130" styleClass="align-right"/>
+                                    <TableColumn fx:id="colDebtDays" text="Số ngày trễ" prefWidth="95" styleClass="align-right"/>
+                                    <TableColumn fx:id="colDebtBucket" text="Nhóm tuổi nợ" prefWidth="150"/>
+                                </columns>
+                            </TableView>
+                        </VBox>
+                    </Tab>
+
+                    <Tab text="Tạm trú / Tạm vắng sắp hết hạn">
+                        <VBox spacing="10.0" styleClass="pro-card">
+                            <TableView fx:id="expiringTable" VBox.vgrow="ALWAYS">
+                                <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/></columnResizePolicy>
+                                <columns>
+                                    <TableColumn fx:id="colExpName" text="Họ tên cư dân" prefWidth="190"/>
+                                    <TableColumn fx:id="colExpRoom" text="Phòng" prefWidth="80"/>
+                                    <TableColumn fx:id="colExpType" text="Loại biến động" prefWidth="120"/>
+                                    <TableColumn fx:id="colExpDate" text="Ngày hết hạn" prefWidth="120"/>
+                                    <TableColumn fx:id="colExpDays" text="Còn lại (ngày)" prefWidth="110" styleClass="align-right"/>
+                                    <TableColumn fx:id="colExpReason" text="Lý do / Ghi chú" prefWidth="250"/>
+                                </columns>
+                            </TableView>
+                        </VBox>
+                    </Tab>
+                </tabs>
+            </TabPane>
+        </VBox>
+    </center>
+</BorderPane>

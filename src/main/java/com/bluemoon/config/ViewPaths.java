@@ -41,4 +41,10 @@ public final class ViewPaths {
     public static final String INVOICE_DIALOG = "/com/bluemoon/view/module5_payment/InvoiceDialog.fxml";
     public static final String STATISTIC = "/com/bluemoon/view/module5_payment/StatisticView.fxml";
     public static final String STATISTIC_DASHBOARD = "/com/bluemoon/view/module5_payment/StatisticDashboardView.fxml";
+
+    // ==================== MODULE 6: ĐIỀU HÀNH, ĐIỆN/NƯỚC & CỔNG CƯ DÂN ====================
+    public static final String COMMAND_CENTER = "/com/bluemoon/view/module6_operations/CommandCenterView.fxml";
+    public static final String METER_READING = "/com/bluemoon/view/module6_operations/MeterReadingView.fxml";
+    public static final String VEHICLE_MANAGEMENT = "/com/bluemoon/view/module6_operations/VehicleManagementView.fxml";
+    public static final String OPERATIONS_HUB = "/com/bluemoon/view/module6_operations/OperationsHubView.fxml";
 }

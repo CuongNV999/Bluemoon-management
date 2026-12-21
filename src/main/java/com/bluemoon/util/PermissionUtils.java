@@ -24,7 +24,11 @@ public final class PermissionUtils {
         RESIDENT_MANAGEMENT,
         FEE_MANAGEMENT,
         PAYMENT,
-        STATISTICS
+        STATISTICS,
+        COMMAND_CENTER,
+        METER_READING,
+        VEHICLE_MANAGEMENT,
+        OPERATIONS_HUB
     }
 
     private static final Map<String, Set<Feature>> ROLE_FEATURES = new HashMap<>();
@@ -32,9 +36,11 @@ public final class PermissionUtils {
     static {
         ROLE_FEATURES.put(User.ROLE_ADMIN, EnumSet.allOf(Feature.class));
         ROLE_FEATURES.put(User.ROLE_MANAGER, EnumSet.of(
-                Feature.HOUSEHOLD_MANAGEMENT, Feature.RESIDENT_MANAGEMENT, Feature.STATISTICS));
+                Feature.COMMAND_CENTER, Feature.HOUSEHOLD_MANAGEMENT, Feature.RESIDENT_MANAGEMENT,
+                Feature.VEHICLE_MANAGEMENT, Feature.OPERATIONS_HUB, Feature.STATISTICS));
         ROLE_FEATURES.put(User.ROLE_ACCOUNTANT, EnumSet.of(
-                Feature.FEE_MANAGEMENT, Feature.PAYMENT, Feature.STATISTICS));
+                Feature.COMMAND_CENTER, Feature.FEE_MANAGEMENT, Feature.METER_READING,
+                Feature.PAYMENT, Feature.STATISTICS));
     }
 
     private PermissionUtils() {

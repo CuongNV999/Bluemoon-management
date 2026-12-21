@@ -90,6 +90,17 @@
                                         onAction="#openPayment" styleClass="nav-button" text="Thu phí &amp; Biên lai"/>
                                 <Button fx:id="btnStatistics" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
                                         onAction="#openStatistics" styleClass="nav-button" text="Thống kê &amp; Công nợ"/>
+
+                                <!-- Module 6: Điều hành & Tiện ích -->
+                                <Label fx:id="lblSectionOperations" styleClass="nav-section-label" text="ĐIỀU HÀNH &amp; VẬN HÀNH"/>
+                                <Button fx:id="btnCommandCenter" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
+                                        onAction="#openCommandCenter" styleClass="nav-button" text="Mặt bằng &amp; Việc cần làm"/>
+                                <Button fx:id="btnMeterReading" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
+                                        onAction="#openMeterReading" styleClass="nav-button" text="Điện / Nước &amp; Phí ngoài"/>
+                                <Button fx:id="btnVehicleManagement" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
+                                        onAction="#openVehicleManagement" styleClass="nav-button" text="Thẻ xe &amp; Biển số"/>
+                                <Button fx:id="btnOperationsHub" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
+                                        onAction="#openOperationsHub" styleClass="nav-button" text="Phản ánh, CMMS &amp; Log"/>
                             </children>
                         </VBox>
                     </content>
@@ -126,6 +137,8 @@
                             </children>
                         </VBox>
                         <Region HBox.hgrow="ALWAYS"/>
+                        <Button fx:id="btnPortalToggle" mnemonicParsing="false" onAction="#handleTogglePortal"
+                                styleClass="button-secondary" text="Bật Cổng Cư Dân (:8080)"/>
                         <HBox alignment="CENTER_LEFT" spacing="10.0" styleClass="user-pill">
                             <children>
                                 <Label fx:id="lblAvatarInitial" styleClass="avatar-circle" text="U"/>
