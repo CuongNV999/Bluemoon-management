@@ -1,5 +1,6 @@
 package com.bluemoon.controller.module2_household;
 
+import com.bluemoon.database.DatabaseConnection;
 import com.bluemoon.model.module2_household.HouseholdMember;
 import com.bluemoon.model.module3_resident.Resident;
 import com.bluemoon.service.module3_resident.ResidentService;
@@ -13,6 +14,9 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.stage.Stage;
 
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
 
@@ -72,17 +76,43 @@ public class MemberDialogController {
         String fullName = txtFullName.getText() != null ? txtFullName.getText().trim() : "";
         if (fullName.isEmpty()) {
             AlertUtils.showWarning("Thiếu thông tin", "Vui lòng nhập họ và tên.");
+            txtFullName.requestFocus();
             return;
         }
 
         LocalDate dob = dpDob.getValue();
+        if (dob != null && dob.isAfter(LocalDate.now())) {
+            AlertUtils.showWarning("Ngày sinh không hợp lệ", "Ngày sinh không được lớn hơn ngày hiện tại.");
+            dpDob.requestFocus();
+            return;
+        }
+
         String gender = cbGender.getValue();
         String idCard = txtIdCard.getText() != null ? txtIdCard.getText().trim() : "";
+        if (!idCard.isEmpty() && !idCard.matches("\\d{9}|\\d{12}")) {
+            AlertUtils.showWarning("Số CCCD/CMND không hợp lệ", "CCCD/CMND phải gồm 9 hoặc 12 chữ số (hoặc để trống).");
+            txtIdCard.requestFocus();
+            return;
+        }
+
         String relation = cbRelation.getValue();
         String phone = txtPhone.getText() != null ? txtPhone.getText().trim() : "";
+        if (!phone.isEmpty() && !phone.matches("\\d{9,11}")) {
+            AlertUtils.showWarning("Số điện thoại không hợp lệ", "Số điện thoại phải gồm 9 đến 11 chữ số.");
+            txtPhone.requestFocus();
+            return;
+        }
+
         String status = cbStatus.getValue();
 
         try {
+            // 1. CHẶN TRÙNG CHỦ HỘ: Mỗi hộ khẩu chỉ được phép có 1 "Chủ hộ"
+            int currentResidentId = editingMember != null ? editingMember.getResidentId() : 0;
+            if ("Chủ hộ".equalsIgnoreCase(relation) && householdId > 0) {
+                checkDuplicateOwner(householdId, currentResidentId);
+            }
+
+            // 2. Chuẩn bị dữ liệu Resident
             Resident resident;
             if (editingMember != null) {
                 Resident existing = residentService.getResidentById(editingMember.getResidentId());
@@ -104,13 +134,100 @@ public class MemberDialogController {
             resident.setPhone(phone.isEmpty() ? null : phone);
             resident.setStatus(status);
 
+            // 3. Lưu xuống bảng residents
             residentService.saveResident(resident);
+
+            // 4. ĐỒNG BỘ SANG BẢNG HOUSEHOLDS & APARTMENTS
+            if (householdId > 0) {
+                syncHouseholdAfterSave(resident, currentResidentId);
+            }
+
             saved = true;
             closeDialog();
         } catch (IllegalArgumentException | IllegalStateException e) {
             AlertUtils.showWarning("Dữ liệu chưa hợp lệ", e.getMessage());
         } catch (SQLException e) {
-            AlertUtils.showError("Lỗi cơ sở dữ liệu", e.getMessage());
+            if ("23505".equals(e.getSQLState())) {
+                AlertUtils.showWarning("Trùng dữ liệu", "Số CCCD/CMND \"" + idCard + "\" đã tồn tại trong hệ thống.");
+            } else {
+                AlertUtils.showError("Lỗi cơ sở dữ liệu", e.getMessage());
+            }
+        }
+    }
+
+    /**
+     * Kiểm tra hộ khẩu đã có chủ hộ khác chưa. Nếu có -> báo lỗi ngay.
+     */
+    private void checkDuplicateOwner(int targetHouseholdId, int currentResidentId) throws SQLException {
+        String sql = "SELECT full_name FROM residents "
+                   + "WHERE household_id = ? "
+                   + "AND LOWER(TRIM(relation_with_owner)) = LOWER('Chủ hộ') "
+                   + "AND resident_id <> ?";
+        try (Connection conn = DatabaseConnection.getInstance().getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, targetHouseholdId);
+            ps.setInt(2, currentResidentId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    throw new IllegalStateException(
+                            "Hộ khẩu này đã có chủ hộ là \"" + rs.getString("full_name")
+                                    + "\". Vui lòng đổi quan hệ của người đó trước khi gán chủ hộ mới!"
+                    );
+                }
+            }
+        }
+    }
+
+    /**
+     * Đồng bộ sau khi lưu nhân khẩu:
+     * - Là "Chủ hộ" -> cập nhật households.owner_resident_id.
+     * - Không còn là "Chủ hộ" nhưng trước đó là owner_resident_id -> đặt lại NULL.
+     * - Căn hộ đang VACANT -> tự động chuyển sang OCCUPIED.
+     */
+    private void syncHouseholdAfterSave(Resident target, int existingResidentId) throws SQLException {
+        try (Connection conn = DatabaseConnection.getInstance().getConnection()) {
+            Integer savedResidentId = existingResidentId > 0 ? existingResidentId : null;
+            if (savedResidentId == null) {
+                String findIdSql = "SELECT resident_id FROM residents "
+                                 + "WHERE household_id = ? AND full_name = ? "
+                                 + "ORDER BY resident_id DESC LIMIT 1";
+                try (PreparedStatement ps = conn.prepareStatement(findIdSql)) {
+                    ps.setInt(1, householdId);
+                    ps.setString(2, target.getFullName());
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (rs.next()) {
+                            savedResidentId = rs.getInt("resident_id");
+                        }
+                    }
+                }
+            }
+
+            if (savedResidentId != null && savedResidentId > 0) {
+                if ("Chủ hộ".equalsIgnoreCase(target.getRelationWithOwner())) {
+                    String updateOwnerSql = "UPDATE households SET owner_resident_id = ? WHERE household_id = ?";
+                    try (PreparedStatement ps = conn.prepareStatement(updateOwnerSql)) {
+                        ps.setInt(1, savedResidentId);
+                        ps.setInt(2, householdId);
+                        ps.executeUpdate();
+                    }
+                } else {
+                    String clearOldOwnerSql = "UPDATE households SET owner_resident_id = NULL "
+                                            + "WHERE household_id = ? AND owner_resident_id = ?";
+                    try (PreparedStatement ps = conn.prepareStatement(clearOldOwnerSql)) {
+                        ps.setInt(1, householdId);
+                        ps.setInt(2, savedResidentId);
+                        ps.executeUpdate();
+                    }
+                }
+            }
+
+            String updateAptSql = "UPDATE apartments SET status = 'OCCUPIED' "
+                                + "WHERE apartment_id = (SELECT apartment_id FROM households WHERE household_id = ?) "
+                                + "AND status = 'VACANT'";
+            try (PreparedStatement ps = conn.prepareStatement(updateAptSql)) {
+                ps.setInt(1, householdId);
+                ps.executeUpdate();
+            }
         }
     }
 

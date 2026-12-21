@@ -65,7 +65,7 @@ public class ApartmentDialogController {
             return;
         }
 
-        int floor;
+       int floor;
         int motorbikes;
         int cars;
         BigDecimal area;
@@ -74,14 +74,28 @@ public class ApartmentDialogController {
             motorbikes = Integer.parseInt(txtMotorbikeCount.getText().trim());
             cars = Integer.parseInt(txtCarCount.getText().trim());
             area = new BigDecimal(txtAreaM2.getText().trim());
-            if (area.compareTo(BigDecimal.ZERO) <= 0 || motorbikes < 0 || cars < 0) {
-                throw new NumberFormatException();
-            }
         } catch (NumberFormatException e) {
-            AlertUtils.showWarning("Sai định dạng", "Tầng, số xe phải là số nguyên hợp lệ và diện tích phải > 0.");
+            AlertUtils.showWarning("Sai định dạng",
+                    "Tầng, số xe phải là số nguyên và diện tích phải là số hợp lệ.");
             return;
         }
 
+        if (roomNumber.length() > 20) {
+            AlertUtils.showWarning("Dữ liệu không hợp lệ", "Số phòng tối đa 20 ký tự.");
+            return;
+        }
+        if (floor <= 0) {
+            AlertUtils.showWarning("Dữ liệu không hợp lệ", "Tầng phải lớn hơn 0.");
+            return;
+        }
+        if (area.compareTo(BigDecimal.ZERO) <= 0) {
+            AlertUtils.showWarning("Dữ liệu không hợp lệ", "Diện tích phải lớn hơn 0.");
+            return;
+        }
+        if (motorbikes < 0 || cars < 0) {
+            AlertUtils.showWarning("Dữ liệu không hợp lệ", "Số xe máy và số ô tô không được âm.");
+            return;
+        }
         try {
             if (editingApartment == null) {
                 Apartment created = new Apartment(0, roomNumber, floor, area, motorbikes, cars, status);
@@ -101,11 +115,15 @@ public class ApartmentDialogController {
             } else {
                 AlertUtils.showError("Thất bại", "Không thể lưu thông tin căn hộ.");
             }
-        } catch (SQLException e) {
-            AlertUtils.showError("Lỗi cơ sở dữ liệu", e.getMessage());
+         } catch (SQLException e) {
+            if ("23505".equals(e.getSQLState())) {
+                AlertUtils.showWarning("Số phòng đã tồn tại",
+                        "Số phòng " + roomNumber + " đã có trong hệ thống.");
+            } else {
+                AlertUtils.showError("Lỗi cơ sở dữ liệu", e.getMessage());
+            }
         }
     }
-
     @FXML
     private void handleCancel() {
         closeDialog();
