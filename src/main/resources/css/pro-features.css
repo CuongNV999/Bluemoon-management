@@ -1,0 +1,94 @@
+.pro-card {
+    -fx-background-color: #ffffff;
+    -fx-background-radius: 10;
+    -fx-border-color: #dbe4f0;
+    -fx-border-radius: 10;
+    -fx-border-width: 1;
+    -fx-padding: 12 14 12 14;
+}
+
+.briefing-card {
+    -fx-background-color: #ffffff;
+    -fx-background-radius: 10;
+    -fx-border-color: #dbe4f0;
+    -fx-border-radius: 10;
+    -fx-padding: 10 14 10 14;
+}
+
+.briefing-value {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #1e3a8a;
+}
+
+.briefing-value-warn {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #b91c1c;
+}
+
+.briefing-title {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #475569;
+}
+
+.briefing-sub {
+    -fx-font-size: 11px;
+    -fx-text-fill: #64748b;
+}
+
+.floor-tile {
+    -fx-background-radius: 8;
+    -fx-border-radius: 8;
+    -fx-border-width: 1.5;
+    -fx-padding: 8 10 8 10;
+    -fx-cursor: hand;
+    -fx-alignment: CENTER_LEFT;
+}
+
+.floor-tile-occupied {
+    -fx-background-color: #eff6ff;
+    -fx-border-color: #3b82f6;
+}
+
+.floor-tile-vacant {
+    -fx-background-color: #f8fafc;
+    -fx-border-color: #94a3b8;
+}
+
+.floor-tile-maintenance {
+    -fx-background-color: #fef3c7;
+    -fx-border-color: #f59e0b;
+}
+
+.floor-tile-paid {
+    -fx-background-color: #ecfdf5;
+    -fx-border-color: #10b981;
+}
+
+.floor-tile-partial {
+    -fx-background-color: #fff7ed;
+    -fx-border-color: #f97316;
+}
+
+.floor-tile-unpaid {
+    -fx-background-color: #fef2f2;
+    -fx-border-color: #ef4444;
+}
+
+.floor-tile-selected {
+    -fx-border-width: 2.5;
+    -fx-effect: dropshadow(gaussian, rgba(30, 58, 138, 0.28), 8, 0, 0, 2);
+}
+
+.anomaly-row {
+    -fx-background-color: #fef2f2;
+}
+
+.badge-portal-on {
+    -fx-background-color: #dcfce7;
+    -fx-text-fill: #166534;
+    -fx-font-weight: bold;
+    -fx-background-radius: 6;
+}

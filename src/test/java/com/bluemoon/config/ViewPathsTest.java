@@ -38,7 +38,7 @@ class ViewPathsTest {
                 checked++;
             }
         }
-        assertEquals(21, checked, "Hệ thống phải đăng ký đủ 21 tệp FXML");
+        assertEquals(25, checked, "Hệ thống phải đăng ký đủ 25 tệp FXML");
     }
 
     @Test

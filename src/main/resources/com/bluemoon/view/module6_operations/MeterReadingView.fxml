@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.bluemoon.controller.module6_operations.MeterReadingController"
+            stylesheets="@/css/style.css, @/css/module-ui.css, @/css/pro-features.css"
+            styleClass="module-root" prefWidth="1140.0" prefHeight="700.0">
+    <top>
+        <VBox spacing="4.0" styleClass="module-header">
+            <padding><Insets top="14.0" right="20.0" bottom="10.0" left="20.0"/></padding>
+            <Label text="DỮ LIỆU CÔNG TƠ TỰ ĐỘNG &amp; KHOẢN THU NGOÀI" styleClass="title-label"/>
+            <Label text="Tiếp nhận chỉ số điện/nước tự động hàng tháng, phát hiện bất thường và bổ sung khoản tự nguyện vào bảng kê." styleClass="subtitle-label"/>
+        </VBox>
+    </top>
+
+    <center>
+        <VBox spacing="12.0">
+            <padding><Insets top="14.0" right="18.0" bottom="14.0" left="18.0"/></padding>
+
+            <HBox spacing="10.0" alignment="CENTER_LEFT" styleClass="pro-card">
+                <Label text="Kỳ thu:"/>
+                <ComboBox fx:id="periodCombo" prefWidth="190.0"/>
+                <Label text="Loại công tơ:"/>
+                <ComboBox fx:id="meterTypeCombo" prefWidth="175.0"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Button text="Nhận dữ liệu Công tơ tự động" onAction="#handlePullSmartMeters" styleClass="button-primary"/>
+                <Button text="Xuất mẫu (.xlsx)" onAction="#handleExportTemplate" styleClass="button-secondary"/>
+                <Button text="Import (.xlsx)" onAction="#handleImportExcel" styleClass="button-secondary"/>
+                <Button text="Đồng bộ vào Hóa đơn" onAction="#handleSyncToBills" styleClass="button-navy"/>
+            </HBox>
+
+            <SplitPane dividerPositions="0.72" VBox.vgrow="ALWAYS">
+                <items>
+                    <VBox spacing="8.0" styleClass="pro-card">
+                        <HBox alignment="CENTER_LEFT" spacing="10.0">
+                            <Label text="Chỉ số công tơ tự động gửi về &amp; Cảnh báo bất thường" styleClass="section-title"/>
+                            <Region HBox.hgrow="ALWAYS"/>
+                            <Label fx:id="lblAnomalySummary" text="Bất thường: 0" style="-fx-font-weight: bold; -fx-text-fill: #b91c1c;"/>
+                        </HBox>
+                        <TableView fx:id="meterTable" VBox.vgrow="ALWAYS">
+                            <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/></columnResizePolicy>
+                            <columns>
+                                <TableColumn fx:id="colRoom" text="Phòng" prefWidth="65"/>
+                                <TableColumn fx:id="colPrev" text="Số cũ" prefWidth="80" styleClass="align-right"/>
+                                <TableColumn fx:id="colCurr" text="Số mới" prefWidth="80" styleClass="align-right"/>
+                                <TableColumn fx:id="colUsage" text="Tiêu thụ" prefWidth="80" styleClass="align-right"/>
+                                <TableColumn fx:id="colAvg3" text="TB 3 kỳ" prefWidth="80" styleClass="align-right"/>
+                                <TableColumn fx:id="colSource" text="Nguồn dữ liệu" prefWidth="115"/>
+                                <TableColumn fx:id="colAlert" text="Cảnh báo bất thường" prefWidth="195"/>
+                                <TableColumn fx:id="colSynced" text="Áp hóa đơn" prefWidth="85"/>
+                            </columns>
+                        </TableView>
+                    </VBox>
+
+                    <VBox spacing="10.0" styleClass="pro-card">
+                        <Label text="Bổ sung khoản tự nguyện / phí khác" styleClass="section-title"/>
+                        <Label text="Cộng trực tiếp vào hóa đơn kỳ đang chọn của căn hộ (quỹ từ thiện, phí phát sinh)." wrapText="true" styleClass="briefing-sub"/>
+                        <Label text="Căn hộ:"/>
+                        <ComboBox fx:id="aptExtraCombo" maxWidth="1.7976931348623157E308"/>
+                        <Label text="Khoản phí:"/>
+                        <ComboBox fx:id="feeExtraCombo" maxWidth="1.7976931348623157E308"/>
+                        <HBox spacing="8.0">
+                            <VBox spacing="3.0" HBox.hgrow="ALWAYS">
+                                <Label text="Số lượng"/>
+                                <TextField fx:id="txtExtraQty" text="1"/>
+                            </VBox>
+                            <VBox spacing="3.0" HBox.hgrow="ALWAYS">
+                                <Label text="Đơn giá (VNĐ)"/>
+                                <TextField fx:id="txtExtraPrice" promptText="50000"/>
+                            </VBox>
+                        </HBox>
+                        <Button text="Cộng vào hóa đơn kỳ này" onAction="#handleAddExtraFee" maxWidth="1.7976931348623157E308" styleClass="button-navy"/>
+                        <Separator/>
+                        <Label text="Cổng tiếp nhận tự động" styleClass="briefing-title"/>
+                        <Label text="Hệ thống công tơ thông minh có thể đẩy JSON cuối tháng vào endpoint POST /api/smart-meters/ingest khi Cổng Web (:8080) đang bật." wrapText="true" styleClass="briefing-sub"/>
+                    </VBox>
+                </items>
+            </SplitPane>
+        </VBox>
+    </center>
+</BorderPane>

@@ -4,6 +4,7 @@ import com.bluemoon.config.ViewPaths;
 import com.bluemoon.controller.module1_auth.ChangePasswordController;
 import com.bluemoon.controller.module5_payment.PaymentController;
 import com.bluemoon.model.module1_auth.User;
+import com.bluemoon.portal.PortalServer;
 import com.bluemoon.service.module1_auth.AuthService;
 import com.bluemoon.util.AlertUtils;
 import com.bluemoon.util.PermissionUtils;
@@ -18,7 +19,10 @@ import javafx.scene.control.Label;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Window;
 
+import java.awt.Desktop;
 import java.io.IOException;
+import java.net.URI;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -41,6 +45,7 @@ public class MainDashboardController {
     @FXML private Label lblSectionResident;
     @FXML private Label lblSectionFee;
     @FXML private Label lblSectionPayment;
+    @FXML private Label lblSectionOperations;
 
     @FXML private Button btnUserManagement;
     @FXML private Button btnApartments;
@@ -52,6 +57,11 @@ public class MainDashboardController {
     @FXML private Button btnBillingList;
     @FXML private Button btnPayment;
     @FXML private Button btnStatistics;
+    @FXML private Button btnCommandCenter;
+    @FXML private Button btnMeterReading;
+    @FXML private Button btnVehicleManagement;
+    @FXML private Button btnOperationsHub;
+    @FXML private Button btnPortalToggle;
 
     private final AuthService authService = new AuthService();
     private final List<Button> navButtons = new ArrayList<>();
@@ -64,7 +74,8 @@ public class MainDashboardController {
                 btnUserManagement, btnApartments, btnHouseholds,
                 btnResidents, btnTemporaryResidence,
                 btnFeeCategories, btnFeePeriods, btnBillingList,
-                btnPayment, btnStatistics
+                btnPayment, btnStatistics,
+                btnCommandCenter, btnMeterReading, btnVehicleManagement, btnOperationsHub
         ));
     }
 
@@ -99,6 +110,10 @@ public class MainDashboardController {
         boolean canFee = PermissionUtils.canAccess(currentUser, Feature.FEE_MANAGEMENT);
         boolean canPayment = PermissionUtils.canAccess(currentUser, Feature.PAYMENT);
         boolean canStats = PermissionUtils.canAccess(currentUser, Feature.STATISTICS);
+        boolean canCommand = PermissionUtils.canAccess(currentUser, Feature.COMMAND_CENTER);
+        boolean canMeter = PermissionUtils.canAccess(currentUser, Feature.METER_READING);
+        boolean canVehicle = PermissionUtils.canAccess(currentUser, Feature.VEHICLE_MANAGEMENT);
+        boolean canOps = PermissionUtils.canAccess(currentUser, Feature.OPERATIONS_HUB);
 
         setVisibleManaged(lblSectionSystem, canUser);
         setVisibleManaged(btnUserManagement, canUser);
@@ -119,6 +134,12 @@ public class MainDashboardController {
         setVisibleManaged(lblSectionPayment, canPayment || canStats);
         setVisibleManaged(btnPayment, canPayment);
         setVisibleManaged(btnStatistics, canStats);
+
+        setVisibleManaged(lblSectionOperations, canCommand || canMeter || canVehicle || canOps);
+        setVisibleManaged(btnCommandCenter, canCommand);
+        setVisibleManaged(btnMeterReading, canMeter);
+        setVisibleManaged(btnVehicleManagement, canVehicle);
+        setVisibleManaged(btnOperationsHub, canOps);
     }
 
     private void openDefaultScreen() {
@@ -212,6 +233,59 @@ public class MainDashboardController {
     }
 
     @FXML
+    private void openCommandCenter() {
+        loadView(ViewPaths.COMMAND_CENTER, "Trung tâm Điều hành & Mặt bằng Tòa nhà",
+                Feature.COMMAND_CENTER, btnCommandCenter, null);
+    }
+
+    @FXML
+    private void openMeterReading() {
+        loadView(ViewPaths.METER_READING, "Chỉ số Điện/Nước & Khoản thu ngoài",
+                Feature.METER_READING, btnMeterReading, null);
+    }
+
+    @FXML
+    private void openVehicleManagement() {
+        loadView(ViewPaths.VEHICLE_MANAGEMENT, "Quản lý Thẻ xe & Biển số",
+                Feature.VEHICLE_MANAGEMENT, btnVehicleManagement, null);
+    }
+
+    @FXML
+    private void openOperationsHub() {
+        loadView(ViewPaths.OPERATIONS_HUB, "Vận hành, Phản ánh, Tiện ích & Kiểm toán",
+                Feature.OPERATIONS_HUB, btnOperationsHub, null);
+    }
+
+    @FXML
+    private void handleTogglePortal() {
+        PortalServer server = PortalServer.getInstance();
+        try {
+            if (!server.isRunning()) {
+                server.start(8080);
+                String urls = String.join("\n", server.getAccessUrls());
+                if (btnPortalToggle != null) {
+                    btnPortalToggle.setText("Mở Cổng Cư Dân (Đang chạy :8080)");
+                    btnPortalToggle.getStyleClass().add("badge-portal-on");
+                    btnPortalToggle.setTooltip(new javafx.scene.control.Tooltip("Truy cập tại:\n" + urls));
+                }
+            }
+            String url = server.getBaseUrl();
+            if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)) {
+                Desktop.getDesktop().browse(URI.create(url));
+            } else {
+                AlertUtils.showInfo("Cổng Cư Dân đang hoạt động",
+                        "Mở trình duyệt trên máy hoặc điện thoại cùng Wi-Fi:\n" + String.join("\n", server.getAccessUrls()));
+            }
+        } catch (java.net.BindException e) {
+            AlertUtils.showWarning("Cổng 8080 đang bận",
+                    "Có một cửa sổ BlueMoon cũ (hoặc dịch vụ khác) đang giữ cổng 8080.\n"
+                    + "Hãy đóng hết các cửa sổ BlueMoon đang mở rồi khởi chạy lại để dùng bản Cổng Cư Dân mới nhất.");
+        } catch (IOException | SQLException e) {
+            AlertUtils.showError("Không thể khởi chạy Cổng Cư Dân", e.getMessage());
+        }
+    }
+
+    @FXML
     private void handleChangePassword() {
         Window owner = contentArea != null && contentArea.getScene() != null
                 ? contentArea.getScene().getWindow()
@@ -280,6 +354,10 @@ public class MainDashboardController {
             case FEE_MANAGEMENT -> "Tài chính  ›  Khoản phí & Bảng kê";
             case PAYMENT -> "Tài chính  ›  Thu phí & Biên lai";
             case STATISTICS -> "Báo cáo  ›  Thống kê & Công nợ";
+            case COMMAND_CENTER -> "Điều hành  ›  Mặt bằng & Việc cần làm";
+            case METER_READING -> "Tài chính  ›  Điện / Nước & Khoản thu ngoài";
+            case VEHICLE_MANAGEMENT -> "Vận hành  ›  Thẻ xe & Biển số";
+            case OPERATIONS_HUB -> "Vận hành  ›  Phản ánh, CMMS & Kiểm toán";
         };
     }
 

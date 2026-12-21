@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BlueMoon — Cổng Thông Tin Cư Dân</title>
+    <style>
+        :root {
+            --navy: #073461;
+            --blue: #2563eb;
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --border: #dbe4f0;
+            --text: #0f172a;
+            --muted: #64748b;
+            --danger: #dc2626;
+            --warn: #d97706;
+            --ok: #15803d;
+        }
+        * { box-sizing: border-box; font-family: "Segoe UI", Arial, sans-serif; }
+        body { margin: 0; background: var(--bg); color: var(--text); }
+        header { background: linear-gradient(120deg, var(--navy), #1e40af); color: #fff; padding: 16px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+        header h1 { margin: 0; font-size: 20px; }
+        header p { margin: 4px 0 0; font-size: 13px; opacity: 0.88; }
+        .user-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .user-chip { background: rgba(255,255,255,0.16); padding: 7px 14px; border-radius: 999px; font-size: 13.5px; font-weight: 700; }
+        .btn-outline { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,0.55); padding: 7px 13px; border-radius: 8px; font-weight: 600; cursor: pointer; }
+        .btn-outline:hover { background: rgba(255,255,255,0.14); }
+        nav { display: flex; gap: 8px; padding: 12px 24px; background: #fff; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+        .tab-btn { border: 1px solid var(--border); background: #f8fafc; color: var(--navy); padding: 9px 16px; border-radius: 8px; font-weight: 600; cursor: pointer; }
+        .tab-btn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+        main { max-width: 1160px; margin: 20px auto; padding: 0 16px 40px; }
+        .login-shell { max-width: 960px; margin: 28px auto; padding: 0 16px; display: grid; grid-template-columns: 1fr 1.1fr; gap: 20px; }
+        @media (max-width: 820px) { .login-shell, .two-col { grid-template-columns: 1fr; } }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 18px; }
+        .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; box-shadow: 0 2px 8px rgba(15,23,42,0.04); }
+        .kpi-lbl { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+        .kpi-val { font-size: 22px; font-weight: 800; color: var(--navy); margin-top: 6px; }
+        .two-col { display: grid; grid-template-columns: 1.1fr 1.25fr; gap: 16px; }
+        label { display: block; font-size: 13px; font-weight: 600; margin: 10px 0 4px; color: #334155; }
+        input, select, textarea { width: 100%; padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; }
+        button.primary { margin-top: 12px; background: var(--blue); color: #fff; border: none; padding: 10px 16px; border-radius: 8px; font-weight: 700; cursor: pointer; width: 100%; }
+        button.primary:hover { background: #1d4ed8; }
+        button.sm-btn { background: #eff6ff; color: var(--navy); border: 1px solid #bfdbfe; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; }
+        button.sm-btn:hover { background: #dbeafe; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13.5px; }
+        th { background: var(--navy); color: #fff; text-align: left; padding: 9px 10px; }
+        td { padding: 8px 10px; border-bottom: 1px solid #e2e8f0; }
+        tr.selected-row { background: #eff6ff; }
+        .num { text-align: right; }
+        .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
+        .badge-ok { background: #dcfce7; color: var(--ok); }
+        .badge-warn { background: #fee2e2; color: var(--danger); }
+        .badge-maint { background: #fef3c7; color: #b45309; }
+        .badge-info { background: #dbeafe; color: #1d4ed8; }
+        .hidden { display: none !important; }
+        .qr-wrap { text-align: center; background: #f8fafc; border: 1px dashed #94a3b8; border-radius: 10px; padding: 12px; margin-top: 12px; }
+        .ann-item { border-left: 4px solid var(--blue); padding: 10px 12px; background: #f8fafc; border-radius: 6px; margin-bottom: 10px; }
+        .maint-card { border: 1px solid var(--border); border-left: 5px solid var(--blue); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; background: #fff; }
+        .maint-card.is-active { border-left-color: var(--warn); background: #fffbeb; }
+        .maint-card.is-overdue { border-left-color: var(--danger); background: #fef2f2; }
+        .msg-box { margin-top: 10px; padding: 10px; border-radius: 8px; font-size: 13px; display: none; }
+    </style>
+</head>
+<body>
+<header>
+    <div>
+        <h1>BLUE MOON RESIDENT PORTAL</h1>
+        <p>Cổng thông tin dành riêng cho Cư dân — Hóa đơn từng tháng, Bảo trì &amp; Tiện ích</p>
+    </div>
+    <div id="userBar" class="user-bar hidden">
+        <span id="userChip" class="user-chip">—</span>
+        <button class="btn-outline" onclick="openChangePassword()">Đổi mật khẩu</button>
+        <button class="btn-outline" onclick="doLogout()">Đăng xuất</button>
+    </div>
+</header>
+
+<!-- MÀN HÌNH ĐĂNG NHẬP CƯ DÂN -->
+<section id="loginView" class="login-shell">
+    <div class="card">
+        <h2 style="margin-top:0;color:var(--navy)">Đăng nhập Tài khoản Cư dân</h2>
+        <p style="font-size:13.5px;color:var(--muted);margin-top:0;">
+            Đăng nhập bằng tài khoản căn hộ do Ban Quản lý cấp để xem lịch sử hóa đơn từng tháng, mã VietQR, lịch bảo trì và gửi phản ánh.
+        </p>
+        <label>Tên đăng nhập (Mã căn hộ)</label>
+        <input id="loginUser" placeholder="VD: p104" value="p104">
+        <label>Mật khẩu</label>
+        <input id="loginPass" type="password" placeholder="Nhập mật khẩu..." value="123456" onkeydown="if(event.key==='Enter')doLogin()">
+        <button class="primary" onclick="doLogin()">Đăng nhập Cổng Cư Dân</button>
+        <div id="loginMsg" class="msg-box"></div>
+        <div style="margin-top:14px;padding:10px;background:#f8fafc;border-radius:8px;font-size:12.5px;color:#475569;">
+            <strong>Tài khoản mẫu mặc định:</strong> <code>p101</code>, <code>p102</code>, <code>p103</code>, <code>p104</code> · Mật khẩu: <code>123456</code>
+        </div>
+    </div>
+    <div class="card">
+        <h3 style="margin-top:0;color:var(--navy)">Bảng tin chung Ban Quản lý</h3>
+        <div id="publicNoticeSub" style="font-size:13px;color:var(--muted);margin-bottom:10px;"></div>
+        <div id="publicAnnouncements">Đang tải thông báo...</div>
+    </div>
+</section>
+
+<!-- GIAO DIỆN SAU KHI ĐĂNG NHẬP -->
+<div id="appView" class="hidden">
+    <nav>
+        <button class="tab-btn active" onclick="switchTab('bills', this)">Lịch sử Hóa đơn &amp; VietQR</button>
+        <button class="tab-btn" onclick="switchTab('maintenance', this)">Hạng mục Bảo trì &amp; Thông báo</button>
+        <button class="tab-btn" onclick="switchTab('service', this)">Phản ánh &amp; Đặt Tiện ích</button>
+        <button class="tab-btn hidden" id="btnTabPwd" onclick="switchTab('password', this)">Đổi mật khẩu</button>
+    </nav>
+
+    <main>
+        <div class="grid">
+            <div class="card"><div class="kpi-lbl">Căn hộ của bạn</div><div class="kpi-val" id="kpiApt">—</div></div>
+            <div class="card"><div class="kpi-lbl">Tổng công nợ hiện tại</div><div class="kpi-val" id="kpiDebt" style="color:var(--danger)">—</div></div>
+            <div class="card"><div class="kpi-lbl">Số kỳ hóa đơn</div><div class="kpi-val" id="kpiBillCount">—</div></div>
+            <div class="card"><div class="kpi-lbl">Đang / Sắp bảo trì</div><div class="kpi-val" id="kpiMaintCount" style="color:var(--warn)">—</div></div>
+        </div>
+
+        <!-- TAB 1: LỊCH SỬ HÓA ĐƠN TỪNG THÁNG -->
+        <section id="tab-bills">
+            <div class="two-col">
+                <div class="card">
+                    <h3 style="margin-top:0;color:var(--navy)">Lịch sử Hóa đơn từng tháng</h3>
+                    <table>
+                        <thead><tr><th>Kỳ thu / Tháng</th><th class="num">Tổng tiền</th><th class="num">Còn nợ</th><th>Trạng thái</th><th></th></tr></thead>
+                        <tbody id="monthlyBillsBody"></tbody>
+                    </table>
+                    <h4 style="margin:16px 0 6px;color:var(--navy)">Thẻ xe đã đăng ký của căn hộ</h4>
+                    <div id="vehicleList" style="font-size:13.5px;color:#334155;"></div>
+                </div>
+                <div class="card">
+                    <h3 style="margin-top:0;color:var(--navy)">Chi tiết kỳ: <span id="detailPeriodTitle">—</span></h3>
+                    <div id="detailMeta" style="font-size:13.5px;color:#334155;margin-bottom:8px;"></div>
+                    <table>
+                        <thead><tr><th>Khoản phí</th><th>ĐVT</th><th class="num">SL</th><th class="num">Thành tiền</th></tr></thead>
+                        <tbody id="billDetailsBody"></tbody>
+                    </table>
+                    <h4 style="margin:14px 0 6px;color:var(--navy)">Biên lai đã nộp trong kỳ</h4>
+                    <div id="receiptHistory" style="font-size:13px;color:#334155;"></div>
+                    <div class="qr-wrap">
+                        <div id="qrBox">Chọn một kỳ hóa đơn để xem mã QR</div>
+                        <div id="qrAmountText" style="font-weight:700;margin-top:8px;color:var(--navy)"></div>
+                        <div style="font-size:12px;color:var(--muted);margin-top:4px;">Vietcombank · STK 1026889999 · BQL CHUNG CU BLUE MOON</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: DANH SÁCH HẠNG MỤC ĐANG BẢO TRÌ & THÔNG BÁO -->
+        <section id="tab-maintenance" class="hidden">
+            <div class="two-col">
+                <div class="card">
+                    <h3 style="margin-top:0;color:var(--navy)">Danh sách Hạng mục Bảo trì Tòa nhà</h3>
+                    <p style="font-size:13px;color:var(--muted);margin-top:0;">Theo dõi các thiết bị đang bảo trì và lịch bảo dưỡng sắp tới để chủ động sinh hoạt.</p>
+                    <div id="maintenanceList"></div>
+                </div>
+                <div class="card">
+                    <h3 style="margin-top:0;color:var(--navy)">Thông báo từ Ban Quản lý</h3>
+                    <div id="residentAnnouncements"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: PHẢN ÁNH & ĐẶT TIỆN ÍCH -->
+        <section id="tab-service" class="hidden">
+            <div class="two-col">
+                <div class="card">
+                    <h3 style="margin-top:0;color:var(--navy)">Gửi Phản ánh / Yêu cầu Sửa chữa</h3>
+                    <label>Danh mục</label>
+                    <select id="fbCat"><option>Điện - Nước</option><option>Thang máy - Kỹ thuật</option><option>An ninh - Vệ sinh</option><option>Thẻ xe - Bãi đỗ</option></select>
+                    <label>Mức độ ưu tiên</label>
+                    <select id="fbPrio"><option>Trung bình</option><option>Cao</option><option>Khẩn cấp</option><option>Thấp</option></select>
+                    <label>Tiêu đề</label><input id="fbTitle" placeholder="VD: Bóng đèn hành lang bị hỏng">
+                    <label>Mô tả chi tiết</label><textarea id="fbDesc" rows="3"></textarea>
+                    <button class="primary" onclick="submitFeedback()">Gửi phản ánh tới Ban Quản lý</button>
+                    <div id="fbMsg" class="msg-box"></div>
+                </div>
+                <div class="card">
+                    <h3 style="margin-top:0;color:var(--navy)">Đăng ký Tiện ích Nội khu</h3>
+                    <label>Tiện ích</label>
+                    <select id="bkFac"><option>Khu BBQ sân vườn</option><option>Phòng sinh hoạt cộng đồng</option><option>Thang máy chở đồ (Hàng)</option><option>Sân thể thao đa năng</option></select>
+                    <label>Ngày sử dụng</label><input id="bkDate" type="date">
+                    <label>Khung giờ</label>
+                    <select id="bkSlot"><option>09:00 - 11:30</option><option>14:00 - 17:00</option><option>17:30 - 21:00</option></select>
+                    <label>Ghi chú</label><input id="bkNotes" placeholder="Số lượng khách / mục đích">
+                    <button class="primary" onclick="submitBooking()">Gửi đăng ký lịch</button>
+                    <div id="bkMsg" class="msg-box"></div>
+                </div>
+            </div>
+            <div class="card" style="margin-top:16px;">
+                <h3 style="margin-top:0;color:var(--navy)">Yêu cầu Phản ánh &amp; Lịch Tiện ích của căn hộ</h3>
+                <table>
+                    <thead><tr><th>Mã</th><th>Loại</th><th>Nội dung</th><th>Trạng thái</th><th>Ghi chú</th></tr></thead>
+                    <tbody id="recentTicketsBody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- TAB 4: ĐỔI MẬT KHẨU -->
+        <section id="tab-password" class="hidden">
+            <div class="card" style="max-width:460px;">
+                <h3 style="margin-top:0;color:var(--navy)">Đổi mật khẩu Cổng Cư Dân</h3>
+                <label>Mật khẩu hiện tại</label><input id="oldPwd" type="password">
+                <label>Mật khẩu mới (tối thiểu 4 ký tự)</label><input id="newPwd" type="password">
+                <button class="primary" onclick="submitChangePassword()">Cập nhật mật khẩu</button>
+                <div id="pwdMsg" class="msg-box"></div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<script>
+const fmtVnd = n => Number(n || 0).toLocaleString('vi-VN') + ' VNĐ';
+let authToken = localStorage.getItem('bm_portal_token') || '';
+let selectedBillId = null;
+
+function authHeaders() {
+    const h = { 'Content-Type': 'application/json' };
+    if (authToken) h['Authorization'] = 'Bearer ' + authToken;
+    return h;
+}
+
+function switchTab(id, btn) {
+    document.querySelectorAll('#appView main > section').forEach(s => s.classList.add('hidden'));
+    document.getElementById('tab-' + id).classList.remove('hidden');
+    document.querySelectorAll('nav .tab-btn').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+}
+
+function openChangePassword() {
+    document.getElementById('btnTabPwd').classList.remove('hidden');
+    switchTab('password', document.getElementById('btnTabPwd'));
+}
+
+async function loadPublicOverview() {
+    const res = await fetch('/api/overview');
+    const ov = await res.json();
+    document.getElementById('publicNoticeSub').textContent =
+        `Hiện có ${ov.activeMaintenanceCount || 0} hạng mục đang / sắp bảo trì trong tòa nhà.`;
+    document.getElementById('publicAnnouncements').innerHTML = (ov.announcements || []).map(a =>
+        `<div class="ann-item"><strong>[${a.category}] ${a.title}</strong><div style="font-size:13px;margin-top:4px">${a.content}</div></div>`
+    ).join('') || 'Chưa có thông báo.';
+}
+
+async function doLogin() {
+    const username = document.getElementById('loginUser').value.trim();
+    const password = document.getElementById('loginPass').value;
+    const msg = document.getElementById('loginMsg');
+    const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+        msg.style.display = 'block';
+        msg.style.background = '#fee2e2';
+        msg.textContent = data.error || 'Đăng nhập thất bại';
+        return;
+    }
+    msg.style.display = 'none';
+    authToken = data.token;
+    localStorage.setItem('bm_portal_token', authToken);
+    await loadResidentDashboard();
+}
+
+async function doLogout() {
+    await fetch('/api/auth/logout', { method: 'POST', headers: authHeaders() });
+    authToken = '';
+    localStorage.removeItem('bm_portal_token');
+    document.getElementById('appView').classList.add('hidden');
+    document.getElementById('userBar').classList.add('hidden');
+    document.getElementById('loginView').classList.remove('hidden');
+}
+
+async function loadResidentDashboard() {
+    const res = await fetch('/api/resident/dashboard', { headers: authHeaders() });
+    if (res.status === 401) {
+        await loadPublicOverview();
+        return false;
+    }
+    const d = await res.json();
+    document.getElementById('loginView').classList.add('hidden');
+    document.getElementById('appView').classList.remove('hidden');
+    document.getElementById('userBar').classList.remove('hidden');
+    document.getElementById('userChip').textContent = `${d.account.fullName} · Căn ${d.account.roomNumber}`;
+
+    const apt = d.apartment || {};
+    document.getElementById('kpiApt').textContent = `${d.account.roomNumber} (${apt.areaM2 || 0} m²)`;
+    const bills = d.bills || [];
+    const totalDebt = bills.reduce((sum, b) => sum + Number(b.debtAmount || 0), 0);
+    document.getElementById('kpiDebt').textContent = fmtVnd(totalDebt);
+    document.getElementById('kpiBillCount').textContent = `${bills.length} kỳ`;
+
+    const maint = d.maintenance || [];
+    const activeMaint = maint.filter(m => m.status === 'Đang bảo trì' || m.status === 'Sắp tới' || m.status === 'Quá hạn');
+    document.getElementById('kpiMaintCount').textContent = `${activeMaint.length} mục`;
+
+    renderBillsTable(bills);
+    if (bills.length > 0) {
+        await selectBill(bills[0].billId);
+    } else {
+        document.getElementById('detailPeriodTitle').textContent = 'Chưa phát sinh';
+        document.getElementById('billDetailsBody').innerHTML = '<tr><td colspan="4">Chưa có hóa đơn.</td></tr>';
+    }
+
+    document.getElementById('vehicleList').innerHTML = (d.vehicles || []).map(v =>
+        `• <strong>${v.plate}</strong> (${v.type} · Thẻ ${v.cardCode}) — <span class="badge ${v.status==='ACTIVE'?'badge-ok':'badge-warn'}">${v.status}</span>`
+    ).join('<br>') || 'Chưa có thẻ xe nào đăng ký.';
+
+    renderMaintenance(maint);
+    document.getElementById('residentAnnouncements').innerHTML = (d.announcements || []).map(a =>
+        `<div class="ann-item"><strong>[${a.category}] ${a.title}</strong><div style="font-size:13px;margin-top:4px">${a.content}</div></div>`
+    ).join('') || 'Chưa có thông báo.';
+
+    const dt = new Date(); dt.setDate(dt.getDate() + 2);
+    document.getElementById('bkDate').value = dt.toISOString().slice(0, 10);
+    await loadTicketsAndBookings();
+    return true;
+}
+
+function renderBillsTable(bills) {
+    document.getElementById('monthlyBillsBody').innerHTML = bills.map(b => {
+        const badgeClass = b.paymentStatus === 'Đã nộp' ? 'badge-ok' : (b.paymentStatus === 'Còn nợ' ? 'badge-maint' : 'badge-warn');
+        const selClass = selectedBillId === b.billId ? 'selected-row' : '';
+        return `<tr class="${selClass}" id="bill-row-${b.billId}">
+            <td><strong>${b.periodName}</strong><br><span style="font-size:11.5px;color:#64748b">Hạn: ${b.dueDate || '—'}</span></td>
+            <td class="num">${fmtVnd(b.totalAmount)}</td>
+            <td class="num" style="color:${Number(b.debtAmount)>0?'var(--danger)':'var(--ok)'};font-weight:700">${fmtVnd(b.debtAmount)}</td>
+            <td><span class="badge ${badgeClass}">${b.paymentStatus}</span></td>
+            <td><button class="sm-btn" onclick="selectBill(${b.billId})">Chi tiết</button></td>
+        </tr>`;
+    }).join('') || '<tr><td colspan="5">Chưa có lịch sử hóa đơn.</td></tr>';
+}
+
+async function selectBill(billId) {
+    selectedBillId = billId;
+    document.querySelectorAll('#monthlyBillsBody tr').forEach(tr => tr.classList.remove('selected-row'));
+    const activeRow = document.getElementById('bill-row-' + billId);
+    if (activeRow) activeRow.classList.add('selected-row');
+
+    const res = await fetch('/api/resident/bills/detail?billId=' + billId, { headers: authHeaders() });
+    const d = await res.json();
+    if (!res.ok) return;
+
+    document.getElementById('detailPeriodTitle').textContent = d.periodName;
+    document.getElementById('detailMeta').innerHTML =
+        `Tổng phải nộp: <strong>${fmtVnd(d.totalAmount)}</strong> · Đã nộp: <strong>${fmtVnd(d.paidAmount)}</strong> · Còn nợ: <strong style="color:var(--danger)">${fmtVnd(d.debtAmount)}</strong>`;
+
+    document.getElementById('billDetailsBody').innerHTML = (d.details || []).map(item =>
+        `<tr><td>${item.feeName}</td><td>${item.unit}</td><td class="num">${item.quantity}</td><td class="num">${fmtVnd(item.subtotal)}</td></tr>`
+    ).join('') || '<tr><td colspan="4">Không có chi tiết khoản phí.</td></tr>';
+
+    document.getElementById('receiptHistory').innerHTML = (d.receipts || []).map(r =>
+        `• <strong>${r.receiptCode}</strong> (${r.paymentDate}): ${fmtVnd(r.amountPaid)} qua ${r.method}`
+    ).join('<br>') || 'Chưa có biên lai thanh toán trong kỳ này.';
+
+    document.getElementById('qrBox').innerHTML = d.qrSvg || '';
+    document.getElementById('qrAmountText').textContent = Number(d.debtAmount) > 0
+        ? 'Quét VietQR nộp đúng số nợ kỳ này: ' + fmtVnd(d.debtAmount)
+        : 'Kỳ này đã hoàn tất thanh toán';
+}
+
+function renderMaintenance(list) {
+    const order = { 'Đang bảo trì': 1, 'Quá hạn': 2, 'Sắp tới': 3, 'Hoàn thành': 4 };
+    const sorted = [...list].sort((a, b) => (order[a.status] || 9) - (order[b.status] || 9));
+    document.getElementById('maintenanceList').innerHTML = sorted.map(m => {
+        const cls = m.status === 'Đang bảo trì' ? 'is-active' : (m.status === 'Quá hạn' ? 'is-overdue' : '');
+        const bdg = m.status === 'Đang bảo trì' ? 'badge-maint'
+            : (m.status === 'Quá hạn' ? 'badge-warn' : (m.status === 'Hoàn thành' ? 'badge-ok' : 'badge-info'));
+        return `<div class="maint-card ${cls}">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <strong>${m.equipmentName}</strong>
+                <span class="badge ${bdg}">${m.status}</span>
+            </div>
+            <div style="font-size:12.5px;color:#475569;margin-top:4px;">
+                Hệ thống: <strong>${m.systemGroup}</strong> · Chu kỳ: ${m.scheduleCycle} · Ngày: <strong>${m.nextDueDate || '—'}</strong> · Phụ trách: ${m.assignee}
+            </div>
+            ${m.notes ? `<div style="font-size:13px;margin-top:6px;color:#1e293b;">${m.notes}</div>` : ''}
+        </div>`;
+    }).join('') || 'Không có hạng mục bảo trì nào.';
+}
+
+async function loadTicketsAndBookings() {
+    const [fbRes, bkRes] = await Promise.all([
+        fetch('/api/feedbacks', { headers: authHeaders() }),
+        fetch('/api/bookings', { headers: authHeaders() })
+    ]);
+    const fbs = await fbRes.json();
+    const bks = await bkRes.json();
+    const rows = [
+        ...(Array.isArray(fbs) ? fbs : []).map(f => `<tr><td>${f.ticketCode}</td><td>Phản ánh</td><td>${f.title}</td><td><span class="badge badge-info">${f.status}</span></td><td>${f.assignedStaff}</td></tr>`),
+        ...(Array.isArray(bks) ? bks : []).map(b => `<tr><td>${b.bookingCode}</td><td>Tiện ích</td><td>${b.facilityName} (${b.bookingDate} ${b.timeSlot})</td><td><span class="badge ${b.status==='APPROVED'?'badge-ok':'badge-info'}">${b.status}</span></td><td>${b.roomNumber}</td></tr>`)
+    ];
+    document.getElementById('recentTicketsBody').innerHTML = rows.join('') || '<tr><td colspan="5">Chưa có phản ánh hay lịch đặt tiện ích nào.</td></tr>';
+}
+
+async function submitFeedback() {
+    const payload = {
+        category: document.getElementById('fbCat').value,
+        priority: document.getElementById('fbPrio').value,
+        title: document.getElementById('fbTitle').value,
+        description: document.getElementById('fbDesc').value
+    };
+    const res = await fetch('/api/feedbacks', { method: 'POST', headers: authHeaders(), body: JSON.stringify(payload) });
+    const data = await res.json();
+    const box = document.getElementById('fbMsg');
+    box.style.display = 'block';
+    if (res.ok) {
+        box.style.background = '#dcfce7';
+        box.textContent = 'Đã gửi thành công! Mã phiếu: ' + data.ticketCode;
+        document.getElementById('fbTitle').value = '';
+        document.getElementById('fbDesc').value = '';
+        await loadTicketsAndBookings();
+    } else {
+        box.style.background = '#fee2e2';
+        box.textContent = data.error || 'Lỗi gửi phản ánh';
+    }
+}
+
+async function submitBooking() {
+    const payload = {
+        facilityName: document.getElementById('bkFac').value,
+        bookingDate: document.getElementById('bkDate').value,
+        timeSlot: document.getElementById('bkSlot').value,
+        notes: document.getElementById('bkNotes').value
+    };
+    const res = await fetch('/api/bookings', { method: 'POST', headers: authHeaders(), body: JSON.stringify(payload) });
+    const data = await res.json();
+    const box = document.getElementById('bkMsg');
+    box.style.display = 'block';
+    if (res.ok) {
+        box.style.background = '#dcfce7';
+        box.textContent = 'Đã gửi lịch chờ duyệt! Mã: ' + data.bookingCode;
+        await loadTicketsAndBookings();
+    } else {
+        box.style.background = '#fee2e2';
+        box.textContent = data.error || 'Lỗi đăng ký lịch';
+    }
+}
+
+async function submitChangePassword() {
+    const res = await fetch('/api/auth/change-password', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({
+            oldPassword: document.getElementById('oldPwd').value,
+            newPassword: document.getElementById('newPwd').value
+        })
+    });
+    const data = await res.json();
+    const box = document.getElementById('pwdMsg');
+    box.style.display = 'block';
+    if (res.ok) {
+        box.style.background = '#dcfce7';
+        box.textContent = 'Đổi mật khẩu thành công!';
+        document.getElementById('oldPwd').value = '';
+        document.getElementById('newPwd').value = '';
+    } else {
+        box.style.background = '#fee2e2';
+        box.textContent = data.error || 'Đổi mật khẩu thất bại';
+    }
+}
+
+(async function bootstrap() {
+    if (authToken) {
+        const ok = await loadResidentDashboard();
+        if (ok) return;
+    }
+    await loadPublicOverview();
+})();
+</script>
+</body>
+</html>

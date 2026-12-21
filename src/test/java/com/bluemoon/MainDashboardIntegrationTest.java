@@ -96,7 +96,8 @@ class MainDashboardIntegrationTest {
                         "#btnUserManagement", "#btnApartments", "#btnHouseholds",
                         "#btnResidents", "#btnTemporaryResidence",
                         "#btnFeeCategories", "#btnFeePeriods", "#btnBillingList",
-                        "#btnPayment", "#btnStatistics"
+                        "#btnPayment", "#btnStatistics",
+                        "#btnCommandCenter", "#btnMeterReading", "#btnVehicleManagement", "#btnOperationsHub"
                 };
                 for (String id : allButtons) {
                     Button btn = (Button) scene.lookup(id);
@@ -111,7 +112,8 @@ class MainDashboardIntegrationTest {
                         "openUserManagement", "openApartments", "openHouseholds",
                         "openResidents", "openTemporaryResidence",
                         "openFeeCategories", "openFeePeriods", "openBillingList",
-                        "openPayment", "openStatistics"
+                        "openPayment", "openStatistics",
+                        "openCommandCenter", "openMeterReading", "openVehicleManagement", "openOperationsHub"
                 };
                 for (String methodName : navMethods) {
                     Method m = MainDashboardController.class.getDeclaredMethod(methodName);
@@ -167,6 +169,10 @@ class MainDashboardIntegrationTest {
                 assertFalse(scene1.lookup("#btnFeeCategories").isVisible());
                 assertFalse(scene1.lookup("#btnPayment").isVisible());
                 assertTrue(scene1.lookup("#btnStatistics").isVisible());
+                assertTrue(scene1.lookup("#btnCommandCenter").isVisible());
+                assertFalse(scene1.lookup("#btnMeterReading").isVisible());
+                assertTrue(scene1.lookup("#btnVehicleManagement").isVisible());
+                assertTrue(scene1.lookup("#btnOperationsHub").isVisible());
 
                 SessionManager.login(accountant);
                 FXMLLoader loader2 = new FXMLLoader(getClass().getResource(ViewPaths.MAIN_DASHBOARD));
@@ -183,6 +189,10 @@ class MainDashboardIntegrationTest {
                 assertTrue(scene2.lookup("#btnBillingList").isVisible());
                 assertTrue(scene2.lookup("#btnPayment").isVisible());
                 assertTrue(scene2.lookup("#btnStatistics").isVisible());
+                assertTrue(scene2.lookup("#btnCommandCenter").isVisible());
+                assertTrue(scene2.lookup("#btnMeterReading").isVisible());
+                assertFalse(scene2.lookup("#btnVehicleManagement").isVisible());
+                assertFalse(scene2.lookup("#btnOperationsHub").isVisible());
             } catch (Exception e) {
                 throw new RuntimeException(e);
             }

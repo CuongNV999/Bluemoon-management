@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.bluemoon.controller.module6_operations.VehicleManagementController"
+            stylesheets="@/css/style.css, @/css/module-ui.css, @/css/pro-features.css"
+            styleClass="module-root" prefWidth="1120.0" prefHeight="680.0">
+    <top>
+        <VBox spacing="4.0" styleClass="module-header">
+            <padding><Insets top="14.0" right="20.0" bottom="10.0" left="20.0"/></padding>
+            <Label text="QUẢN LÝ THẺ XE &amp; BIỂN SỐ" styleClass="title-label"/>
+            <Label text="Cấp/khóa thẻ từ theo biển số, đồng bộ tự động số xe căn hộ và cảnh báo vượt định mức lũy tiến." styleClass="subtitle-label"/>
+        </VBox>
+    </top>
+
+    <center>
+        <VBox spacing="12.0">
+            <padding><Insets top="14.0" right="18.0" bottom="14.0" left="18.0"/></padding>
+
+            <HBox spacing="10.0" alignment="CENTER_LEFT" styleClass="pro-card">
+                <TextField fx:id="txtSearch" promptText="Tìm theo phòng, biển số, mã thẻ hoặc chủ xe..." HBox.hgrow="ALWAYS"/>
+                <Button text="Tìm" onAction="#handleRefresh" styleClass="button-primary"/>
+                <Button text="Khóa / Mở thẻ" onAction="#handleToggleStatus" styleClass="button-secondary"/>
+                <Button text="Xóa thẻ" onAction="#handleDelete" styleClass="button-danger"/>
+            </HBox>
+
+            <SplitPane dividerPositions="0.68" VBox.vgrow="ALWAYS">
+                <items>
+                    <VBox spacing="8.0" styleClass="pro-card">
+                        <HBox alignment="CENTER_LEFT">
+                            <Label text="Danh sách thẻ xe cư dân" styleClass="section-title"/>
+                            <Region HBox.hgrow="ALWAYS"/>
+                            <Label fx:id="lblQuotaNote" text="Định mức chuẩn: ≤ 2 xe máy, ≤ 1 ô tô/căn hộ" styleClass="briefing-sub"/>
+                        </HBox>
+                        <TableView fx:id="vehicleTable" VBox.vgrow="ALWAYS">
+                            <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/></columnResizePolicy>
+                            <columns>
+                                <TableColumn fx:id="colRoom" text="Phòng" prefWidth="70"/>
+                                <TableColumn fx:id="colType" text="Loại xe" prefWidth="95"/>
+                                <TableColumn fx:id="colPlate" text="Biển số" prefWidth="120"/>
+                                <TableColumn fx:id="colCard" text="Mã thẻ từ" prefWidth="125"/>
+                                <TableColumn fx:id="colOwner" text="Chủ phương tiện" prefWidth="150"/>
+                                <TableColumn fx:id="colStatus" text="Trạng thái" prefWidth="90"/>
+                                <TableColumn fx:id="colNotes" text="Ghi chú" prefWidth="130"/>
+                            </columns>
+                        </TableView>
+                    </VBox>
+
+                    <VBox spacing="10.0" styleClass="pro-card">
+                        <Label text="Cấp thẻ xe mới" styleClass="section-title"/>
+                        <Label text="Căn hộ:"/>
+                        <ComboBox fx:id="aptCombo" maxWidth="1.7976931348623157E308"/>
+                        <Label text="Loại phương tiện:"/>
+                        <ComboBox fx:id="typeCombo" maxWidth="1.7976931348623157E308"/>
+                        <Label text="Biển số:"/>
+                        <TextField fx:id="txtPlate" promptText="VD: 29B1-998.88"/>
+                        <Label text="Mã thẻ từ:"/>
+                        <TextField fx:id="txtCardCode" promptText="VD: CARD-P101-M3"/>
+                        <Label text="Chủ phương tiện:"/>
+                        <TextField fx:id="txtOwner" promptText="Họ tên người sử dụng"/>
+                        <Label text="Ghi chú vị trí / tầng hầm:"/>
+                        <TextField fx:id="txtNotes" promptText="VD: Hầm B1 - Khu A"/>
+                        <Button text="+ Cấp thẻ &amp; Đồng bộ căn hộ" onAction="#handleAddVehicle" maxWidth="1.7976931348623157E308" styleClass="button-primary"/>
+                    </VBox>
+                </items>
+            </SplitPane>
+        </VBox>
+    </center>
+</BorderPane>

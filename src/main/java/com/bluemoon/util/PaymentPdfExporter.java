@@ -84,6 +84,121 @@ public final class PaymentPdfExporter {
         writePdf(path, pages);
     }
 
+    /** Xuất phiếu báo thu phí / nhắc nợ PDF kèm mã VietQR quét thanh toán trực tiếp. */
+    public static void exportPaymentNoticeWithQr(
+            Path path,
+            String roomNumber,
+            String ownerName,
+            String periodName,
+            String dueDateText,
+            BigDecimal totalAmount,
+            BigDecimal paidAmount,
+            BigDecimal debtAmount,
+            String bankName,
+            String bankBin,
+            String accountNo,
+            String accountName) throws IOException {
+        Objects.requireNonNull(path, "path");
+        String purpose = "BM " + sanitizeRoom(roomNumber) + " " + sanitizeRoom(periodName);
+        String qrPayload = QrCodeGenerator.buildVietQrPayload(bankBin, accountNo, debtAmount, purpose);
+        boolean[][] qrMatrix = QrCodeGenerator.encode(qrPayload);
+
+        PageLayout page = new PageLayout();
+        page.rects.add(new RectItem(0f, 765f, PAGE_WIDTH, 77f, 0.027f, 0.204f, 0.380f));
+        page.items.add(new TextItem("PHIẾU BÁO NỘP PHÍ CHUNG CƯ", MARGIN, 804f, 18f, 1f, 1f, 1f));
+        page.items.add(new TextItem("BLUE MOON MANAGEMENT — THÔNG BÁO CÔNG NỢ & VIETQR", MARGIN, 782f, 9.5f, 0.85f, 0.91f, 0.98f));
+
+        float y = 730f;
+        List<Field> rows = List.of(
+                new Field("Căn hộ", text(roomNumber)),
+                new Field("Chủ hộ", text(ownerName == null || ownerName.isBlank() ? "Chưa cập nhật" : ownerName)),
+                new Field("Kỳ thu phí", text(periodName)),
+                new Field("Hạn thanh toán", text(dueDateText)),
+                new Field("Tổng phải nộp", money(totalAmount)),
+                new Field("Đã thanh toán", money(paidAmount)),
+                new Field("Số tiền còn nợ", money(debtAmount))
+        );
+        for (Field row : rows) {
+            page.items.add(new TextItem(row.label(), MARGIN, y, 10.5f, 0.118f, 0.227f, 0.541f));
+            boolean isDebt = "Số tiền còn nợ".equals(row.label());
+            page.items.add(new TextItem(row.value(), 188f, y, isDebt ? 13f : 11f,
+                    isDebt ? 0.714f : 0.10f, isDebt ? 0.098f : 0.10f, isDebt ? 0.196f : 0.12f));
+            y -= 24f;
+        }
+
+        // Hộp VietQR bên dưới
+        page.rects.add(new RectItem(MARGIN, 290f, CONTENT_WIDTH, 220f, 0.945f, 0.965f, 0.988f));
+        page.items.add(new TextItem("QUÉT MÃ VIETQR ĐỂ THANH TOÁN NHANH", MARGIN + 16f, 486f, 12f, 0.027f, 0.204f, 0.380f));
+        page.items.add(new TextItem("Ngân hàng: " + text(bankName) + " (BIN " + text(bankBin) + ")", MARGIN + 16f, 456f, 10.5f, 0.10f, 0.10f, 0.12f));
+        page.items.add(new TextItem("Số tài khoản: " + text(accountNo), MARGIN + 16f, 434f, 10.5f, 0.10f, 0.10f, 0.12f));
+        page.items.add(new TextItem("Chủ tài khoản: " + text(accountName), MARGIN + 16f, 412f, 10.5f, 0.10f, 0.10f, 0.12f));
+        page.items.add(new TextItem("Nội dung CK: " + text(purpose), MARGIN + 16f, 390f, 10.5f, 0.118f, 0.227f, 0.541f));
+        page.items.add(new TextItem("Số tiền tự động điền đúng phần còn nợ trên hóa đơn.", MARGIN + 16f, 340f, 9.5f, 0.35f, 0.38f, 0.43f));
+
+        float qrBoxSize = 156f;
+        float qrX = MARGIN + CONTENT_WIDTH - qrBoxSize - 16f;
+        float qrY = 320f;
+        page.rects.add(new RectItem(qrX - 6f, qrY - 6f, qrBoxSize + 12f, qrBoxSize + 12f, 1f, 1f, 1f));
+        float cell = qrBoxSize / qrMatrix.length;
+        for (int r = 0; r < qrMatrix.length; r++) {
+            for (int c = 0; c < qrMatrix.length; c++) {
+                if (qrMatrix[r][c]) {
+                    float px = qrX + c * cell;
+                    float py = qrY + (qrMatrix.length - 1 - r) * cell;
+                    page.rects.add(new RectItem(px, py, cell + 0.05f, cell + 0.05f, 0.06f, 0.09f, 0.16f));
+                }
+            }
+        }
+
+        page.items.add(new TextItem("Ban Quản lý Chung cư BlueMoon — Mọi thắc mắc vui lòng gửi qua Cổng Cư Dân.", MARGIN, 240f, 9.5f, 0.35f, 0.38f, 0.43f));
+        writePdf(path, List.of(page));
+    }
+
+    public static int exportBatchDebtNotices(
+            Path outputDirectory,
+            List<DebtNoticeRequest> notices,
+            String bankName,
+            String bankBin,
+            String accountNo,
+            String accountName) throws IOException {
+        Objects.requireNonNull(outputDirectory, "outputDirectory");
+        Files.createDirectories(outputDirectory);
+        int count = 0;
+        for (DebtNoticeRequest n : notices) {
+            if (n.debtAmount() == null || n.debtAmount().signum() <= 0) {
+                continue;
+            }
+            String safeRoom = n.roomNumber().replaceAll("[^A-Za-z0-9_-]", "");
+            Path outFile = outputDirectory.resolve("PhieuBaoThu_" + safeRoom + "_Bill" + n.billId() + ".pdf");
+            exportPaymentNoticeWithQr(
+                    outFile, n.roomNumber(), n.ownerName(), n.periodName(), n.dueDateText(),
+                    n.totalAmount(), n.paidAmount(), n.debtAmount(),
+                    bankName, bankBin, accountNo, accountName
+            );
+            count++;
+        }
+        return count;
+    }
+
+    public record DebtNoticeRequest(
+            int billId,
+            String roomNumber,
+            String ownerName,
+            String periodName,
+            String dueDateText,
+            BigDecimal totalAmount,
+            BigDecimal paidAmount,
+            BigDecimal debtAmount
+    ) {
+    }
+
+    private static String sanitizeRoom(String raw) {
+        if (raw == null) return "";
+        String norm = Normalizer.normalize(raw, Normalizer.Form.NFD).replaceAll("\\p{M}+", "")
+                .replace('đ', 'd').replace('Đ', 'D');
+        return norm.replaceAll("[^A-Za-z0-9_-]", "");
+    }
+
     private static List<PageLayout> receiptPages(PaymentReceipt receipt) {
         List<PageLayout> pages = new ArrayList<>();
         PageLayout page = new PageLayout();
@@ -242,8 +357,14 @@ public final class PaymentPdfExporter {
     }
 
     private static byte[] renderPage(PageLayout page, GlyphEncoder encoder) {
-        StringBuilder content = new StringBuilder(2_048);
+        StringBuilder content = new StringBuilder(4_096);
         content.append("q\n");
+        for (RectItem rect : page.rects) {
+            content.append(format(rect.red())).append(' ').append(format(rect.green())).append(' ')
+                    .append(format(rect.blue())).append(" rg\n")
+                    .append(format(rect.x())).append(' ').append(format(rect.y())).append(' ')
+                    .append(format(rect.width())).append(' ').append(format(rect.height())).append(" re f\n");
+        }
         for (TextItem item : page.items) {
             content.append(format(item.red())).append(' ').append(format(item.green())).append(' ')
                     .append(format(item.blue())).append(" rg\nBT\n/F1 ")
@@ -372,7 +493,12 @@ public final class PaymentPdfExporter {
                             float red, float green, float blue) {
     }
 
+    private record RectItem(float x, float y, float width, float height,
+                            float red, float green, float blue) {
+    }
+
     private static final class PageLayout {
+        private final List<RectItem> rects = new ArrayList<>();
         private final List<TextItem> items = new ArrayList<>();
     }
 

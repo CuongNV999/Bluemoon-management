@@ -5,6 +5,7 @@ import com.bluemoon.controller.module1_auth.LoginController;
 import com.bluemoon.controller.shell.MainDashboardController;
 import com.bluemoon.database.DatabaseConnection;
 import com.bluemoon.model.module1_auth.User;
+import com.bluemoon.portal.PortalServer;
 import com.bluemoon.util.AlertUtils;
 import com.bluemoon.util.SessionManager;
 import javafx.animation.PauseTransition;
@@ -58,6 +59,7 @@ public final class MainApp {
 
         @Override
         public void stop() {
+            PortalServer.getInstance().stop();
             SessionManager.logout();
             DatabaseConnection.getInstance().close();
         }
