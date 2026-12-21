@@ -33,6 +33,7 @@ public class AddHouseholdDialogController {
     @FXML
     public void initialize() {
         dpDateIssued.setValue(LocalDate.now());
+        // Khi lập sổ hộ khẩu mới mặc định là ACTIVE để tránh tạo nhầm MOVED/TRANSFERRED
         cbStatus.setItems(FXCollections.observableArrayList("ACTIVE", "MOVED", "TRANSFERRED"));
         cbStatus.getSelectionModel().select("ACTIVE");
 
@@ -52,8 +53,14 @@ public class AddHouseholdDialogController {
         });
 
         try {
-            List<Apartment> apartments = apartmentDAO.getAllApartments();
-            cbApartment.setItems(FXCollections.observableArrayList(apartments));
+            // Chỉ nạp các căn hộ trống (VACANT) để không chọn nhầm phòng đang có hộ khẩu ACTIVE
+            List<Apartment> vacantApartments = apartmentDAO.getAllApartments().stream()
+                    .filter(a -> "VACANT".equalsIgnoreCase(a.getStatus()))
+                    .toList();
+            cbApartment.setItems(FXCollections.observableArrayList(vacantApartments));
+            if (vacantApartments.isEmpty()) {
+                cbApartment.setPromptText("Không còn căn hộ trống");
+            }
         } catch (SQLException e) {
             AlertUtils.showError("Lỗi cơ sở dữ liệu", "Không thể tải danh sách căn hộ: " + e.getMessage());
         }
@@ -79,10 +86,27 @@ public class AddHouseholdDialogController {
             householdService.createHousehold(code, selectedApt.getApartmentId(), dateIssued, status);
             saved = true;
             closeDialog();
-        } catch (IllegalArgumentException e) {
-            AlertUtils.showWarning("Thiếu thông tin", e.getMessage());
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            // Bắt cả lỗi định dạng mã HK- lẫn lỗi căn hộ đã có hộ khẩu ACTIVE
+            AlertUtils.showWarning("Không thể lập hộ khẩu", e.getMessage());
+            txtHouseholdCode.requestFocus();
+            txtHouseholdCode.selectAll();
         } catch (SQLException e) {
-            AlertUtils.showError("Lỗi lưu dữ liệu", e.getMessage());
+            if ("23505".equals(e.getSQLState())) {
+                String detail = e.getMessage() != null ? e.getMessage().toLowerCase() : "";
+                if (detail.contains("households_household_code_key") || detail.contains("household_code")) {
+                    AlertUtils.showWarning(
+                            "Trùng mã hộ khẩu",
+                            "Mã hộ khẩu \"" + code + "\" đã tồn tại trong hệ thống. Vui lòng nhập mã khác!"
+                    );
+                    txtHouseholdCode.requestFocus();
+                    txtHouseholdCode.selectAll();
+                } else {
+                    AlertUtils.showWarning("Trùng dữ liệu", "Dữ liệu bạn nhập đã tồn tại trong hệ thống.");
+                }
+            } else {
+                AlertUtils.showError("Lỗi lưu dữ liệu", "Đã xảy ra lỗi cơ sở dữ liệu: " + e.getMessage());
+            }
         }
     }
 

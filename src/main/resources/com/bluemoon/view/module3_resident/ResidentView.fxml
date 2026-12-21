@@ -32,7 +32,7 @@
             </padding>
             <children>
                 <Label text="QUẢN LÝ NHÂN KHẨU &amp; CƯ DÂN" styleClass="title-label"/>
-                <Label text="Tra cứu hồ sơ cư dân, cập nhật thông tin nhân khẩu và quản lý biến động tạm trú, tạm vắng, khai tử."
+                <Label text="Tra cứu hồ sơ cư dân, cập nhật thông tin nhân khẩu và quản lý biến động cư trú."
                        styleClass="subtitle-label"/>
             </children>
         </VBox>
@@ -77,9 +77,10 @@
                                         <Button fx:id="btnDeleteResident" mnemonicParsing="false" onAction="#handleDeleteResident"
                                                 text="Xóa cư dân" styleClass="button-danger"
                                                 style="-fx-font-weight: bold;"/>
-                                        <Separator orientation="VERTICAL"/>
+                                        <Separator orientation="VERTICAL" visible="false" managed="false"/>
                                         <Button fx:id="btnTemporaryResidence" mnemonicParsing="false" onAction="#handleTemporaryResidence"
                                                 text="Tạm trú / Tạm vắng / Khai tử"
+                                                visible="false" managed="false"
                                                 style="-fx-background-color: #0f766e; -fx-text-fill: #ffffff; -fx-font-weight: bold;"/>
                                         <Region HBox.hgrow="ALWAYS"/>
                                         <Label fx:id="lblTotalCount" text="Tổng số: 0 cư dân"
@@ -223,7 +224,7 @@
                 <!-- Thanh trạng thái -->
                 <HBox alignment="CENTER_LEFT" spacing="10.0">
                     <children>
-                        <Label fx:id="lblStatus" text="Sẵn sàng. Chọn một cư dân để xem chi tiết, sửa hoặc đăng ký biến động."
+                        <Label fx:id="lblStatus" text="Sẵn sàng. Chọn một cư dân để xem chi tiết hoặc sửa hồ sơ."
                                style="-fx-text-fill: #475569; -fx-font-size: 12.5px;"/>
                     </children>
                 </HBox>
