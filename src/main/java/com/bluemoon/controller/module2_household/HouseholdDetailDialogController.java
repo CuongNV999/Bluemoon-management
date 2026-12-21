@@ -6,6 +6,8 @@ import com.bluemoon.model.module2_household.Household;
 import com.bluemoon.model.module2_household.HouseholdMember;
 import com.bluemoon.service.module2_household.HouseholdService;
 import com.bluemoon.util.AlertUtils;
+import com.bluemoon.util.HouseholdPdfExporter;
+import com.bluemoon.util.TableColumnUtils;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
@@ -15,71 +17,48 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ChoiceDialog;
 import javafx.scene.control.Label;
+import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.stage.FileChooser;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 
+import java.awt.Desktop;
+import java.io.File;
 import java.io.IOException;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
 public class HouseholdDetailDialogController {
 
-    @FXML
-    private Label lblHouseholdCode;
+    private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
-    @FXML
-    private Label lblRoomNumber;
+    @FXML private Label lblHouseholdCode;
+    @FXML private Label lblRoomNumber;
+    @FXML private Label lblOwnerName;
+    @FXML private Label lblDateAndStatus;
 
-    @FXML
-    private Label lblOwnerName;
+    @FXML private TableView<HouseholdMember> tableMembers;
+    @FXML private TableColumn<HouseholdMember, String> colFullName;
+    @FXML private TableColumn<HouseholdMember, LocalDate> colDob;
+    @FXML private TableColumn<HouseholdMember, String> colGender;
+    @FXML private TableColumn<HouseholdMember, String> colIdCard;
+    @FXML private TableColumn<HouseholdMember, String> colRelation;
+    @FXML private TableColumn<HouseholdMember, String> colPhone;
+    @FXML private TableColumn<HouseholdMember, String> colStatus;
 
-    @FXML
-    private Label lblDateAndStatus;
-
-    @FXML
-    private TableView<HouseholdMember> tableMembers;
-
-    @FXML
-    private TableColumn<HouseholdMember, String> colFullName;
-
-    @FXML
-    private TableColumn<HouseholdMember, LocalDate> colDob;
-
-    @FXML
-    private TableColumn<HouseholdMember, String> colGender;
-
-    @FXML
-    private TableColumn<HouseholdMember, String> colIdCard;
-
-    @FXML
-    private TableColumn<HouseholdMember, String> colRelation;
-
-    @FXML
-    private TableColumn<HouseholdMember, String> colPhone;
-
-    @FXML
-    private TableColumn<HouseholdMember, String> colStatus;
-
-    @FXML
-    private Button btnAddMember;
-
-    @FXML
-    private Button btnEditMember;
-
-    @FXML
-    private Button btnTransferMember;
-
-    @FXML
-    private Button btnRemoveMember;
-
-    @FXML
-    private Button btnClose;
+    @FXML private Button btnAddMember;
+    @FXML private Button btnEditMember;
+    @FXML private Button btnTransferMember;
+    @FXML private Button btnRemoveMember;
+    @FXML private Button btnExportPdf;
+    @FXML private Button btnClose;
 
     private final HouseholdDAO householdDAO = new HouseholdDAO();
     private final HouseholdService householdService = new HouseholdService();
@@ -96,7 +75,24 @@ public class HouseholdDetailDialogController {
         colPhone.setCellValueFactory(new PropertyValueFactory<>("phone"));
         colStatus.setCellValueFactory(new PropertyValueFactory<>("status"));
 
+        // Định dạng ngày sinh dd/MM/yyyy
+        colDob.setCellFactory(col -> new TableCell<>() {
+            @Override
+            protected void updateItem(LocalDate item, boolean empty) {
+                super.updateItem(item, empty);
+                setText(empty || item == null ? "" : item.format(DATE_FORMAT));
+            }
+        });
+
         tableMembers.setItems(memberList);
+        TableColumnUtils.enableAutoFit(tableMembers);
+
+        // Nhấp đúp vào 1 dòng thành viên để mở nhanh form sửa
+        tableMembers.setOnMouseClicked(event -> {
+            if (event.getClickCount() == 2 && tableMembers.getSelectionModel().getSelectedItem() != null) {
+                handleEditMember();
+            }
+        });
     }
 
     public void setHousehold(Household household) {
@@ -104,16 +100,25 @@ public class HouseholdDetailDialogController {
         if (household == null) {
             return;
         }
-        lblHouseholdCode.setText(household.getHouseholdCode());
-        lblRoomNumber.setText(household.getRoomNumber() != null ? household.getRoomNumber() : "---");
-        lblOwnerName.setText(household.getOwnerName() != null ? household.getOwnerName() : "---");
-        String dateText = household.getDateIssued() != null ? household.getDateIssued().toString() : "---";
-        String statusText = household.getStatus() != null ? household.getStatus() : "";
-        lblDateAndStatus.setText(dateText + "  |  " + statusText);
-
+        updateHeaderLabels(household);
         loadMembers();
     }
 
+    private void updateHeaderLabels(Household household) {
+        lblHouseholdCode.setText(household.getHouseholdCode());
+        lblRoomNumber.setText(household.getRoomNumber() != null && !household.getRoomNumber().isBlank()
+                ? household.getRoomNumber() : "---");
+        lblOwnerName.setText(household.getOwnerName() != null && !household.getOwnerName().isBlank()
+                ? household.getOwnerName() : "---");
+        String dateText = household.getDateIssued() != null
+                ? household.getDateIssued().format(DATE_FORMAT) : "---";
+        String statusText = household.getStatus() != null ? household.getStatus() : "";
+        lblDateAndStatus.setText(dateText + "  |  " + statusText);
+    }
+
+    /**
+     * Tải lại cả thông tin chung (Chủ hộ, Trạng thái) lẫn danh sách thành viên mới nhất từ DB.
+     */
     public void loadMembers() {
         if (currentHousehold == null) {
             return;
@@ -121,6 +126,13 @@ public class HouseholdDetailDialogController {
         try {
             List<HouseholdMember> members = householdDAO.getMembersByHouseholdId(currentHousehold.getHouseholdId());
             memberList.setAll(members);
+
+            Household refreshed = householdDAO.getAllHouseholds().stream()
+                    .filter(h -> h.getHouseholdId() == currentHousehold.getHouseholdId())
+                    .findFirst()
+                    .orElse(currentHousehold);
+            this.currentHousehold = refreshed;
+            updateHeaderLabels(refreshed);
         } catch (SQLException e) {
             AlertUtils.showError("Lỗi cơ sở dữ liệu", "Không thể tải danh sách thành viên: " + e.getMessage());
         }
@@ -185,12 +197,71 @@ public class HouseholdDetailDialogController {
                     loadMembers();
                     AlertUtils.showInfo("Thành công",
                             "Đã chuyển khẩu cho " + selected.getFullName() + " sang hộ " + target.getHouseholdCode() + ".");
-                } catch (IllegalArgumentException | SQLException ex) {
+                } catch (IllegalArgumentException | IllegalStateException | SQLException ex) {
                     AlertUtils.showError("Lỗi chuyển khẩu", ex.getMessage());
                 }
             });
         } catch (SQLException e) {
             AlertUtils.showError("Lỗi cơ sở dữ liệu", "Không thể tải danh sách sổ hộ khẩu: " + e.getMessage());
+        }
+    }
+
+    @FXML
+    private void handleExportPdf() {
+        if (currentHousehold == null) {
+            AlertUtils.showWarning("Thiếu dữ liệu", "Không có thông tin hộ khẩu để xuất PDF.");
+            return;
+        }
+
+        FileChooser fileChooser = new FileChooser();
+        fileChooser.setTitle("Lưu Phiếu xác nhận Sổ hộ khẩu");
+        fileChooser.setInitialFileName("PhieuXacNhan_" + currentHousehold.getHouseholdCode() + ".pdf");
+        fileChooser.getExtensionFilters().add(
+                new FileChooser.ExtensionFilter("PDF Files (*.pdf)", "*.pdf")
+        );
+
+        Stage stage = (Stage) (btnExportPdf != null ? btnExportPdf.getScene().getWindow() : tableMembers.getScene().getWindow());
+        File file = fileChooser.showSaveDialog(stage);
+        if (file == null) {
+            return;
+        }
+
+        try {
+            HouseholdPdfExporter.exportHouseholdConfirmation(file, currentHousehold, memberList);
+            boolean openNow = AlertUtils.confirm(
+                    "Xuất PDF thành công",
+                    "Đã xuất phiếu xác nhận ra file:\n" + file.getAbsolutePath() + "\n\nBạn có muốn mở file PDF ngay bây giờ không?"
+            );
+            if (openNow && Desktop.isDesktopSupported()) {
+                Desktop.getDesktop().open(file);
+            }
+        } catch (Exception e) {
+            AlertUtils.showError("Lỗi xuất PDF", "Không thể tạo file PDF: " + e.getMessage());
+        }
+    }
+
+    @FXML
+    private void handleRemoveMember() {
+        if (currentHousehold == null) {
+            return;
+        }
+        HouseholdMember selected = tableMembers.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            AlertUtils.showWarning("Chưa chọn thành viên", "Vui lòng chọn một thành viên để xóa khỏi hộ.");
+            return;
+        }
+        if (!AlertUtils.confirm("Xác nhận xóa",
+                "Bạn có chắc muốn gỡ " + selected.getFullName() + " khỏi sổ hộ khẩu "
+                        + currentHousehold.getHouseholdCode() + "?")) {
+            return;
+        }
+        try {
+            if (householdService.removeMemberFromHousehold(selected.getResidentId())) {
+                loadMembers();
+                AlertUtils.showInfo("Thành công", "Đã gỡ thành viên " + selected.getFullName() + " khỏi hộ.");
+            }
+        } catch (SQLException e) {
+            AlertUtils.showError("Lỗi cơ sở dữ liệu", "Không thể xóa thành viên khỏi hộ: " + e.getMessage());
         }
     }
 
@@ -213,22 +284,6 @@ public class HouseholdDetailDialogController {
             }
         } catch (IOException e) {
             AlertUtils.showError("Lỗi giao diện", "Không thể mở form nhân khẩu: " + e.getMessage());
-        }
-    }
-
-    @FXML
-    private void handleRemoveMember() {
-        HouseholdMember selected = tableMembers.getSelectionModel().getSelectedItem();
-        if (selected == null) {
-            AlertUtils.showWarning("Chưa chọn thành viên", "Vui lòng chọn một thành viên để xóa khỏi hộ.");
-            return;
-        }
-        try {
-            if (householdService.removeMemberFromHousehold(selected.getResidentId())) {
-                loadMembers();
-            }
-        } catch (SQLException e) {
-            AlertUtils.showError("Lỗi cơ sở dữ liệu", "Không thể xóa thành viên khỏi hộ: " + e.getMessage());
         }
     }
 

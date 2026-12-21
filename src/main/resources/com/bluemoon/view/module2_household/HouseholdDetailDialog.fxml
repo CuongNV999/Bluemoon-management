@@ -13,7 +13,7 @@
 <?import javafx.scene.layout.RowConstraints?>
 <?import javafx.scene.layout.VBox?>
 
-<VBox prefHeight="640.0" prefWidth="960.0" spacing="14.0" styleClass="module-root"
+<VBox prefHeight="640.0" prefWidth="980.0" spacing="14.0" styleClass="module-root"
       xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="com.bluemoon.controller.module2_household.HouseholdDetailDialogController">
    <stylesheets>
@@ -56,6 +56,9 @@
       <Label styleClass="section-title" text="Danh sách thành viên trong hộ" />
 
       <TableView fx:id="tableMembers" prefHeight="200.0" prefWidth="200.0" VBox.vgrow="ALWAYS">
+         <placeholder>
+            <Label styleClass="field-label" text="Chưa có thành viên nào trong sổ hộ khẩu này." />
+         </placeholder>
          <columns>
             <TableColumn fx:id="colFullName" prefWidth="175.0" styleClass="align-left" text="Họ và tên" />
             <TableColumn fx:id="colDob" prefWidth="110.0" styleClass="align-left" text="Ngày sinh" />
@@ -72,12 +75,15 @@
 
       <HBox alignment="CENTER_LEFT" spacing="10.0">
          <children>
-            <Button fx:id="btnAddMember" mnemonicParsing="false" onAction="#handleAddMember" prefHeight="35.0" text="+ Thêm thành viên" />
-            <Button fx:id="btnEditMember" mnemonicParsing="false" onAction="#handleEditMember" prefHeight="35.0" styleClass="button-navy" text="Sửa thành viên" />
-            <Button fx:id="btnTransferMember" mnemonicParsing="false" onAction="#handleTransferMember" prefHeight="35.0" styleClass="button-teal" text="Chuyển khẩu" />
-            <Button fx:id="btnRemoveMember" mnemonicParsing="false" onAction="#handleRemoveMember" prefHeight="35.0" styleClass="button-danger" text="Xóa khỏi hộ" />
+            <Button fx:id="btnAddMember" minWidth="-Infinity" mnemonicParsing="false" onAction="#handleAddMember" prefHeight="35.0" text="+ Thêm thành viên" />
+            <Button fx:id="btnEditMember" minWidth="-Infinity" mnemonicParsing="false" onAction="#handleEditMember" prefHeight="35.0" styleClass="button-navy" text="Sửa thành viên" />
+            <Button fx:id="btnTransferMember" minWidth="-Infinity" mnemonicParsing="false" onAction="#handleTransferMember" prefHeight="35.0" styleClass="button-teal" text="Chuyển khẩu" />
+            <Button fx:id="btnRemoveMember" minWidth="-Infinity" mnemonicParsing="false" onAction="#handleRemoveMember" prefHeight="35.0" styleClass="button-danger" text="Xóa khỏi hộ" />
             <Region HBox.hgrow="ALWAYS" />
-            <Button fx:id="btnClose" mnemonicParsing="false" onAction="#handleClose" prefHeight="35.0" prefWidth="95.0" styleClass="button-secondary" text="Đóng" />
+            <Button fx:id="btnExportPdf" minWidth="-Infinity" mnemonicParsing="false" onAction="#handleExportPdf" prefHeight="35.0"
+                    style="-fx-background-color: #b91c1c; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 6;"
+                    text="In phiếu PDF" />
+            <Button fx:id="btnClose" minWidth="-Infinity" mnemonicParsing="false" onAction="#handleClose" prefHeight="35.0" prefWidth="95.0" styleClass="button-secondary" text="Đóng" />
          </children>
       </HBox>
    </children>
