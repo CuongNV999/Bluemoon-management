@@ -1,10 +1,14 @@
 package com.bluemoon.controller.module2_household;
 
 import com.bluemoon.database.DatabaseConnection;
+import com.bluemoon.model.module1_auth.User;
 import com.bluemoon.model.module2_household.HouseholdMember;
 import com.bluemoon.model.module3_resident.Resident;
 import com.bluemoon.service.module3_resident.ResidentService;
 import com.bluemoon.util.AlertUtils;
+import com.bluemoon.util.PasswordUtils;
+import com.bluemoon.util.SensitiveDataUtils;
+import com.bluemoon.util.SessionManager;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
@@ -12,6 +16,7 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
+import javafx.scene.control.Tooltip;
 import javafx.stage.Stage;
 
 import java.sql.Connection;
@@ -38,6 +43,10 @@ public class MemberDialogController {
     private HouseholdMember editingMember;
     private boolean saved = false;
 
+    // Lưu CCCD gốc và trạng thái mở khóa
+    private String originalIdCard = "";
+    private boolean idCardUnlocked = true;
+
     @FXML
     public void initialize() {
         cbGender.setItems(FXCollections.observableArrayList("Nam", "Nữ", "Khác"));
@@ -55,16 +64,78 @@ public class MemberDialogController {
         this.editingMember = member;
         if (member == null) {
             lblTitle.setText("THÊM NHÂN KHẨU VÀO HỘ");
+            setupMaskedIdCard(null);
             return;
         }
         lblTitle.setText("CẬP NHẬT NHÂN KHẨU");
         txtFullName.setText(member.getFullName());
         dpDob.setValue(member.getDob());
         if (member.getGender() != null) cbGender.setValue(member.getGender());
-        txtIdCard.setText(member.getIdCard());
+        setupMaskedIdCard(member.getIdCard());
         if (member.getRelationWithOwner() != null) cbRelation.setValue(member.getRelationWithOwner());
         txtPhone.setText(member.getPhone());
         if (member.getStatus() != null) cbStatus.setValue(member.getStatus());
+    }
+
+    private void setupMaskedIdCard(String idCardFromDb) {
+        this.originalIdCard = idCardFromDb != null ? idCardFromDb.trim() : "";
+        this.idCardUnlocked = this.originalIdCard.isEmpty();
+
+        if (!idCardUnlocked) {
+            txtIdCard.setText(SensitiveDataUtils.maskIdCard(originalIdCard));
+            txtIdCard.setEditable(false);
+            txtIdCard.setStyle("-fx-cursor: hand;");
+            txtIdCard.setTooltip(new Tooltip("Bấm đúp để nhập mật khẩu xem / sửa CCCD"));
+
+            txtIdCard.setOnMouseClicked(event -> {
+                if (event.getClickCount() == 2 && !idCardUnlocked) {
+                    boolean ok = SensitiveDataUtils.promptAndVerifyPassword(
+                            "Xác thực bảo mật",
+                            this::verifyCurrentUserPassword
+                    );
+                    if (ok) {
+                        idCardUnlocked = true;
+                        txtIdCard.setText(originalIdCard);
+                        txtIdCard.setEditable(true);
+                        txtIdCard.setStyle("");
+                        txtIdCard.setTooltip(null);
+                        txtIdCard.setOnMouseClicked(null);
+                        txtIdCard.requestFocus();
+                    }
+                }
+            });
+        } else {
+            txtIdCard.setText(originalIdCard);
+            txtIdCard.setEditable(true);
+            txtIdCard.setStyle("");
+            txtIdCard.setTooltip(null);
+            txtIdCard.setOnMouseClicked(null);
+        }
+    }
+
+    private boolean verifyCurrentUserPassword(String enteredPassword) {
+        if (enteredPassword == null || enteredPassword.isEmpty()) {
+            return false;
+        }
+        User currentUser = SessionManager.getCurrentUser();
+        if (currentUser == null) {
+            AlertUtils.showWarning("Chưa đăng nhập", "Không tìm thấy phiên đăng nhập hiện tại.");
+            return false;
+        }
+        String sql = "SELECT password_hash FROM users WHERE user_id = ? LIMIT 1";
+        try (Connection conn = DatabaseConnection.getInstance().getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, currentUser.getUserId());
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    String storedHash = rs.getString("password_hash");
+                    return PasswordUtils.verifyPassword(enteredPassword, storedHash);
+                }
+            }
+        } catch (SQLException e) {
+            AlertUtils.showError("Lỗi xác thực", "Không thể kiểm tra mật khẩu: " + e.getMessage());
+        }
+        return false;
     }
 
     public boolean isSaved() {
@@ -88,7 +159,10 @@ public class MemberDialogController {
         }
 
         String gender = cbGender.getValue();
-        String idCard = txtIdCard.getText() != null ? txtIdCard.getText().trim() : "";
+        // Nếu chưa mở khóa CCCD thì giữ nguyên giá trị gốc từ DB, tránh lưu chuỗi đã che
+        String idCard = idCardUnlocked
+                ? (txtIdCard.getText() != null ? txtIdCard.getText().trim() : "")
+                : originalIdCard;
         if (!idCard.isEmpty() && !idCard.matches("\\d{9}|\\d{12}")) {
             AlertUtils.showWarning("Số CCCD/CMND không hợp lệ", "CCCD/CMND phải gồm 9 hoặc 12 chữ số (hoặc để trống).");
             txtIdCard.requestFocus();

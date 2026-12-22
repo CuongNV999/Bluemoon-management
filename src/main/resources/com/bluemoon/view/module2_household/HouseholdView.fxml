@@ -28,14 +28,15 @@
    <children>
       <Label styleClass="title-label" text="QUẢN LÝ SỔ HỘ KHẨU" />
 
-      <!-- Hàng 1: Tìm kiếm, Bộ lọc & Xuất Excel -->
+      <!-- Hàng 1: Tìm kiếm (đã kéo dài lên 520px), Bộ lọc & Xuất Excel -->
       <HBox alignment="CENTER_LEFT" spacing="10.0" styleClass="card-panel">
          <padding>
             <Insets bottom="10.0" left="12.0" right="12.0" top="10.0" />
          </padding>
          <children>
-            <TextField fx:id="txtSearch" minWidth="240.0" prefHeight="35.0"
-                       promptText="Tìm theo mã hộ, chủ hộ hoặc số phòng..." HBox.hgrow="ALWAYS" />
+            <TextField fx:id="txtSearch" maxWidth="520.0" minWidth="280.0" prefHeight="35.0" prefWidth="520.0"
+                       promptText="Tìm theo mã hộ, chủ hộ hoặc số phòng..." />
+            <Region HBox.hgrow="ALWAYS" />
             <Button fx:id="btnFilterToggle" minWidth="-Infinity" mnemonicParsing="false"
                     onAction="#toggleFilterPopover" prefHeight="35.0"
                     styleClass="filter-funnel-button" text="Bộ lọc" />
@@ -104,7 +105,8 @@
 
             <Pane fx:id="filterBackdrop" managed="false" styleClass="filter-backdrop" visible="false" />
 
-            <VBox fx:id="filterPopover" managed="false" maxHeight="-Infinity" maxWidth="300.0" spacing="12.0"
+            <!-- Popup bộ lọc đã mở rộng đủ chỗ, không còn bị cắt chữ -->
+            <VBox fx:id="filterPopover" managed="false" maxHeight="-Infinity" maxWidth="380.0" prefWidth="380.0" spacing="12.0"
                   styleClass="filter-popover" visible="false" StackPane.alignment="TOP_RIGHT">
                <StackPane.margin>
                   <Insets right="0.0" top="2.0" />
@@ -112,10 +114,10 @@
                <children>
                   <HBox alignment="CENTER_LEFT" spacing="8.0">
                      <children>
-                        <Label styleClass="section-title" text="Lọc sổ hộ khẩu" />
+                        <Label minWidth="-Infinity" styleClass="section-title" text="Lọc sổ hộ khẩu" />
                         <Region HBox.hgrow="ALWAYS" />
-                        <Button mnemonicParsing="false" onAction="#resetFilterOptions" styleClass="button-secondary" text="Đặt lại" />
-                        <Button mnemonicParsing="false" onAction="#closeFilterPopover" styleClass="button-secondary" text="Đóng" />
+                        <Button minWidth="-Infinity" mnemonicParsing="false" onAction="#resetFilterOptions" styleClass="button-secondary" text="Đặt lại" />
+                        <Button minWidth="-Infinity" mnemonicParsing="false" onAction="#closeFilterPopover" styleClass="button-secondary" text="Đóng" />
                      </children>
                   </HBox>
                   <VBox spacing="4.0">

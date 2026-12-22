@@ -11,6 +11,15 @@ public class FeeType {
     private String calculationUnit;   // 'm2/tháng', 'xe/tháng', 'hộ/tháng', 'm3', ...
     private BigDecimal unitPrice = BigDecimal.ZERO;
     private boolean mandatory = true;
+    private boolean active = true;
+
+    public boolean isActive() {
+        return active;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
+    }
 
     public int getId() { return id; }
     public void setId(int id) { this.id = id; }

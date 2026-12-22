@@ -12,29 +12,52 @@ import java.util.List;
 public class FeeDAO {
 
     public List<FeeType> findAllFeeTypes() throws SQLException {
-        String sql = "SELECT * FROM fee_types ORDER BY fee_type_id";
+        String sql = "SELECT fee_type_id, fee_code, fee_name, fee_category, calculation_unit, "
+                + "default_unit_price, is_mandatory, COALESCE(is_active, TRUE) AS is_active "
+                + "FROM fee_types ORDER BY fee_type_id";
         Connection c = DatabaseConnection.getInstance().getConnection();
         try (PreparedStatement ps = c.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
             List<FeeType> list = new ArrayList<>();
             while (rs.next()) {
-                FeeType f = new FeeType();
-                f.setId(rs.getInt("fee_type_id"));
-                f.setCode(rs.getString("fee_code"));
-                f.setName(rs.getString("fee_name"));
-                f.setCategory(rs.getString("fee_category"));
-                f.setCalculationUnit(rs.getString("calculation_unit"));
-                f.setUnitPrice(rs.getBigDecimal("default_unit_price"));
-                f.setMandatory(rs.getBoolean("is_mandatory"));
-                list.add(f);
+                list.add(mapFeeType(rs));
             }
             return list;
         }
     }
 
+    /** Chỉ lấy các loại phí đang hoạt động (is_active = TRUE) để tính vào bảng kê/hóa đơn mới. */
+    public List<FeeType> findActiveFeeTypes() throws SQLException {
+        String sql = "SELECT fee_type_id, fee_code, fee_name, fee_category, calculation_unit, "
+                + "default_unit_price, is_mandatory, COALESCE(is_active, TRUE) AS is_active "
+                + "FROM fee_types WHERE COALESCE(is_active, TRUE) = TRUE ORDER BY fee_type_id";
+        Connection c = DatabaseConnection.getInstance().getConnection();
+        try (PreparedStatement ps = c.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            List<FeeType> list = new ArrayList<>();
+            while (rs.next()) {
+                list.add(mapFeeType(rs));
+            }
+            return list;
+        }
+    }
+
+    private FeeType mapFeeType(ResultSet rs) throws SQLException {
+        FeeType f = new FeeType();
+        f.setId(rs.getInt("fee_type_id"));
+        f.setCode(rs.getString("fee_code"));
+        f.setName(rs.getString("fee_name"));
+        f.setCategory(rs.getString("fee_category"));
+        f.setCalculationUnit(rs.getString("calculation_unit"));
+        f.setUnitPrice(rs.getBigDecimal("default_unit_price"));
+        f.setMandatory(rs.getBoolean("is_mandatory"));
+        f.setActive(rs.getBoolean("is_active"));
+        return f;
+    }
+
     public void insertFeeType(FeeType f) throws SQLException {
         String sql = "INSERT INTO fee_types (fee_code, fee_name, fee_category, calculation_unit, "
-                + "default_unit_price, is_mandatory) VALUES (?, ?, ?, ?, ?, ?)";
+                + "default_unit_price, is_mandatory, is_active) VALUES (?, ?, ?, ?, ?, ?, TRUE)";
         Connection c = DatabaseConnection.getInstance().getConnection();
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             bind(ps, f);
@@ -59,7 +82,7 @@ public class FeeDAO {
                 : "SELECT 1 FROM fee_types WHERE LOWER(fee_code) = LOWER(?) AND fee_type_id <> ? LIMIT 1";
         Connection c = DatabaseConnection.getInstance().getConnection();
         try (PreparedStatement ps = c.prepareStatement(sql)) {
-            ps.setString(1, code.trim());
+            ps.setString(1, code == null ? "" : code.trim());
             if (excludeFeeTypeId != null) {
                 ps.setInt(2, excludeFeeTypeId);
             }
@@ -80,25 +103,59 @@ public class FeeDAO {
         }
     }
 
+    /** Xóa mềm: tạm ngưng áp dụng loại phí (không mất lịch sử hóa đơn cũ). */
     public void deleteFeeType(int id) throws SQLException {
+        updateFeeTypeActive(id, false);
+    }
+
+    /** Xóa cứng khỏi DB (chỉ gọi khi isFeeTypeInUse == false). */
+    public void hardDeleteFeeType(int id) throws SQLException {
         Connection c = DatabaseConnection.getInstance().getConnection();
-        try (PreparedStatement ps = c.prepareStatement("DELETE FROM fee_types WHERE fee_type_id = ?")) {
+        try (PreparedStatement ps = c.prepareStatement(
+                "DELETE FROM fee_types WHERE fee_type_id = ?")) {
             ps.setInt(1, id);
             ps.executeUpdate();
         }
     }
 
+    /** Khôi phục lại loại phí đã tạm ngưng. */
+    public void restoreFeeType(int id) throws SQLException {
+        updateFeeTypeActive(id, true);
+    }
+
+    public void updateFeeTypeActive(int id, boolean active) throws SQLException {
+        Connection c = DatabaseConnection.getInstance().getConnection();
+        try (PreparedStatement ps = c.prepareStatement(
+                "UPDATE fee_types SET is_active = ? WHERE fee_type_id = ?")) {
+            ps.setBoolean(1, active);
+            ps.setInt(2, id);
+            ps.executeUpdate();
+        }
+    }
+
     private void bind(PreparedStatement ps, FeeType f) throws SQLException {
-        ps.setString(1, f.getCode());
-        ps.setString(2, f.getName());
+        ps.setString(1, f.getCode() == null ? "" : f.getCode().trim());
+        ps.setString(2, f.getName() == null ? "" : f.getName().trim());
         ps.setString(3, f.getCategory());
-        ps.setString(4, f.getCalculationUnit());
+        ps.setString(4, f.getCalculationUnit() == null ? "" : f.getCalculationUnit().trim());
         ps.setBigDecimal(5, f.getUnitPrice());
         ps.setBoolean(6, f.isMandatory());
     }
 
+    /** Tự động đóng (CLOSED) các đợt thu PROCESSING/OPEN đã quá hạn nộp. */
+    public int autoCloseExpiredPeriods() throws SQLException {
+        String sql = "UPDATE fee_periods SET status = 'CLOSED' "
+                + "WHERE status IN ('PROCESSING', 'OPEN') "
+                + "AND due_date IS NOT NULL AND due_date < CURRENT_DATE";
+        Connection c = DatabaseConnection.getInstance().getConnection();
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            return ps.executeUpdate();
+        }
+    }
+
     public List<FeePeriod> findAllPeriods() throws SQLException {
-        String sql = "SELECT * FROM fee_periods ORDER BY year DESC, month DESC";
+        String sql = "SELECT fee_period_id, month, year, period_name, due_date, status "
+                + "FROM fee_periods ORDER BY year DESC, month DESC";
         Connection c = DatabaseConnection.getInstance().getConnection();
         try (PreparedStatement ps = c.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
@@ -109,7 +166,8 @@ public class FeeDAO {
                 p.setMonth(rs.getInt("month"));
                 p.setYear(rs.getInt("year"));
                 p.setName(rs.getString("period_name"));
-                p.setDueDate(rs.getDate("due_date").toLocalDate());
+                Date due = rs.getDate("due_date");
+                p.setDueDate(due == null ? null : due.toLocalDate());
                 p.setStatus(rs.getString("status"));
                 list.add(p);
             }
@@ -125,7 +183,7 @@ public class FeeDAO {
             ps.setInt(1, p.getMonth());
             ps.setInt(2, p.getYear());
             ps.setString(3, p.getName());
-            ps.setDate(4, Date.valueOf(p.getDueDate()));
+            ps.setDate(4, p.getDueDate() == null ? null : Date.valueOf(p.getDueDate()));
             ps.setString(5, p.getStatus());
             ps.executeUpdate();
         }
@@ -156,7 +214,7 @@ public class FeeDAO {
             ps.setInt(1, p.getMonth());
             ps.setInt(2, p.getYear());
             ps.setString(3, p.getName());
-            ps.setDate(4, Date.valueOf(p.getDueDate()));
+            ps.setDate(4, p.getDueDate() == null ? null : Date.valueOf(p.getDueDate()));
             ps.setString(5, p.getStatus());
             ps.setInt(6, p.getId());
             ps.executeUpdate();
@@ -166,7 +224,7 @@ public class FeeDAO {
     public void updatePeriodStatus(int periodId, String status) throws SQLException {
         Connection c = DatabaseConnection.getInstance().getConnection();
         try (PreparedStatement ps = c.prepareStatement(
-                     "UPDATE fee_periods SET status = ? WHERE fee_period_id = ?")) {
+                "UPDATE fee_periods SET status = ? WHERE fee_period_id = ?")) {
             ps.setString(1, status);
             ps.setInt(2, periodId);
             ps.executeUpdate();
