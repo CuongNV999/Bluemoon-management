@@ -1,4 +1,5 @@
 package com.bluemoon.controller.module2_household;
+import java.util.Map;
 
 import com.bluemoon.config.ViewPaths;
 import com.bluemoon.dao.module2_household.HouseholdDAO;
@@ -11,6 +12,8 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
@@ -18,12 +21,18 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ChoiceDialog;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.SelectionMode;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
+import javafx.scene.control.ToggleButton;
 import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import javafx.stage.Modality;
@@ -36,13 +45,16 @@ import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 
+
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
 
 public class HouseholdController {
@@ -72,10 +84,14 @@ public class HouseholdController {
     @FXML private TableColumn<Household, String> colStatus;
 
     private final HouseholdDAO householdDAO = new HouseholdDAO();
+    private ToggleButton btnToggleMap;
+    private ScrollPane scrollHouseholdMap;
+    private VBox vboxHouseholdMap;
+
     private final HouseholdService householdService = new HouseholdService();
     private final ObservableList<Household> householdList = FXCollections.observableArrayList();
 
-    @FXML
+        @FXML
     public void initialize() {
         FilterPopoverUtils.configurePopover(btnFilterToggle, filterBackdrop, filterPopover);
         colHouseholdCode.setCellValueFactory(new PropertyValueFactory<>("householdCode"));
@@ -94,8 +110,158 @@ public class HouseholdController {
         cbStatusFilter.valueProperty().addListener((obs, oldVal, newVal) -> reloadHouseholds());
 
         tableHousehold.setItems(householdList);
+        // Cho phép giữ Ctrl / Shift để chọn nhiều hộ khẩu cùng lúc
+        tableHousehold.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
         TableColumnUtils.enableAutoFit(tableHousehold);
+
+        addQuickCleanButton();
+        setupMapView();
         reloadHouseholds();
+    }
+
+    private void setupMapView() {
+        if (btnFilterToggle != null && btnFilterToggle.getParent() instanceof HBox topBar) {
+            btnToggleMap = new ToggleButton("Xem sơ đồ");
+            btnToggleMap.getStyleClass().add("button-secondary");
+            btnToggleMap.setStyle("-fx-background-color: #ffffff; -fx-border-color: #cbd5e1; "
+                    + "-fx-border-radius: 8; -fx-background-radius: 8; -fx-font-weight: bold; "
+                    + "-fx-text-fill: #1e3a8a; -fx-padding: 7 14 7 14; -fx-cursor: hand;");
+            btnToggleMap.setOnAction(e -> toggleMapView());
+
+            int filterIdx = topBar.getChildren().indexOf(btnFilterToggle);
+            topBar.getChildren().add(Math.max(0, filterIdx), btnToggleMap);
+        }
+
+        vboxHouseholdMap = new VBox(12);
+        vboxHouseholdMap.setPadding(new Insets(12));
+
+        scrollHouseholdMap = new ScrollPane(vboxHouseholdMap);
+        scrollHouseholdMap.setFitToWidth(true);
+        scrollHouseholdMap.setVisible(false);
+        scrollHouseholdMap.setManaged(false);
+        scrollHouseholdMap.setStyle("-fx-background-color: transparent; -fx-background: transparent;");
+
+        // Gắn scrollHouseholdMap ngay sau tableHousehold trong cùng container (VBox)
+        if (tableHousehold.getParent() instanceof VBox parentBox) {
+            int tableIdx = parentBox.getChildren().indexOf(tableHousehold);
+            parentBox.getChildren().add(tableIdx + 1, scrollHouseholdMap);
+            VBox.setVgrow(scrollHouseholdMap, Priority.ALWAYS);
+        }
+    }
+
+    private void toggleMapView() {
+        boolean showMap = btnToggleMap != null && btnToggleMap.isSelected();
+        tableHousehold.setVisible(!showMap);
+        tableHousehold.setManaged(!showMap);
+        scrollHouseholdMap.setVisible(showMap);
+        scrollHouseholdMap.setManaged(showMap);
+        if (btnToggleMap != null) {
+            btnToggleMap.setText(showMap ? "Xem bảng" : "Xem sơ đồ");
+        }
+        if (showMap) {
+            renderHouseholdMap(tableHousehold.getItems());
+        }
+    }
+
+    private void renderHouseholdMap(List<Household> households) {
+        if (vboxHouseholdMap == null) {
+            return;
+        }
+        vboxHouseholdMap.getChildren().clear();
+
+        if (households == null || households.isEmpty()) {
+            vboxHouseholdMap.getChildren().add(new Label("Không có hộ khẩu nào phù hợp bộ lọc."));
+            return;
+        }
+
+        Map<String, List<Household>> byFloor = households.stream()
+                .collect(Collectors.groupingBy(h -> {
+                    String room = h.getRoomNumber() != null ? h.getRoomNumber().trim() : "";
+                    String digits = room.replaceAll("\\D+", "");
+                    return digits.length() >= 3 ? "Tầng " + digits.substring(0, digits.length() - 2) : "Khác";
+                }, TreeMap::new, Collectors.toList()));
+
+        for (Map.Entry<String, List<Household>> entry : byFloor.entrySet()) {
+            VBox floorBox = new VBox(8);
+            floorBox.setPadding(new Insets(12));
+            floorBox.setStyle("-fx-background-color: #ffffff; -fx-border-color: #e2e8f0; "
+                    + "-fx-border-radius: 10; -fx-background-radius: 10;");
+
+            Label lblFloor = new Label(entry.getKey() + " (" + entry.getValue().size() + " hộ)");
+            lblFloor.setStyle("-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #1e3a8a;");
+
+            FlowPane grid = new FlowPane(10, 10);
+            for (Household h : entry.getValue()) {
+                grid.getChildren().add(createHouseholdCard(h));
+            }
+            floorBox.getChildren().addAll(lblFloor, grid);
+            vboxHouseholdMap.getChildren().add(floorBox);
+        }
+    }
+
+    private VBox createHouseholdCard(Household h) {
+        String status = h.getStatus() != null ? h.getStatus().toUpperCase() : "ACTIVE";
+        String bg = switch (status) {
+            case "ACTIVE" -> "#dcfce7";
+            case "TRANSFERRED" -> "#fef9c3";
+            default -> "#f1f5f9";
+        };
+        String border = switch (status) {
+            case "ACTIVE" -> "#16a34a";
+            case "TRANSFERRED" -> "#ca8a04";
+            default -> "#94a3b8";
+        };
+        String text = switch (status) {
+            case "ACTIVE" -> "#14532d";
+            case "TRANSFERRED" -> "#854d0e";
+            default -> "#334155";
+        };
+
+        VBox card = new VBox(4);
+        card.setPrefSize(170, 92);
+        card.setPadding(new Insets(8));
+        card.setAlignment(Pos.CENTER_LEFT);
+        card.setStyle("-fx-background-color: " + bg + "; -fx-border-color: " + border
+                + "; -fx-border-width: 1.5; -fx-border-radius: 8; -fx-background-radius: 8; -fx-cursor: hand;");
+
+        Label lblCode = new Label(h.getHouseholdCode() + " • " + (h.getRoomNumber() != null ? h.getRoomNumber() : "---"));
+        lblCode.setStyle("-fx-font-weight: bold; -fx-font-size: 13px; -fx-text-fill: " + text + ";");
+
+        Label lblOwner = new Label("Chủ hộ: " + (h.getOwnerName() != null && !h.getOwnerName().isBlank() ? h.getOwnerName() : "---"));
+        lblOwner.setStyle("-fx-font-size: 11px; -fx-text-fill: " + text + ";");
+
+        Label lblMeta = new Label(h.getMemberCount() + " thành viên | " + status);
+        lblMeta.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: " + text + ";");
+
+        card.getChildren().addAll(lblCode, lblOwner, lblMeta);
+        card.setOnMouseClicked(e -> {
+            tableHousehold.getSelectionModel().select(h);
+            if (e.getClickCount() == 2) {
+                handleViewMembers();
+            }
+        });
+        return card;
+    }
+
+
+    /** Tự động thêm nút "Dọn hộ đã chuyển" ngay cạnh nút "Xóa hộ khẩu" mà không cần sửa FXML. */
+    private void addQuickCleanButton() {
+        if (btnDeleteHousehold == null || !(btnDeleteHousehold.getParent() instanceof HBox bar)) {
+            return;
+        }
+        boolean exists = bar.getChildren().stream()
+                .anyMatch(node -> "btnQuickCleanInactive".equals(node.getId()));
+        if (exists) {
+            return;
+        }
+        Button btnQuickClean = new Button("Dọn hộ đã chuyển");
+        btnQuickClean.setId("btnQuickCleanInactive");
+        btnQuickClean.setStyle("-fx-background-color: #7c2d12; -fx-text-fill: white; "
+                + "-fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 7 12 7 12; -fx-cursor: hand;");
+        btnQuickClean.setOnAction(e -> handleQuickDeleteInactive());
+
+        int idx = bar.getChildren().indexOf(btnDeleteHousehold);
+        bar.getChildren().add(idx + 1, btnQuickClean);
     }
 
     @FXML
@@ -137,6 +303,10 @@ public class HouseholdController {
             if (lblTotalCount != null) {
                 lblTotalCount.setText("Tổng số: " + results.size() + " hộ");
             }
+            if (scrollHouseholdMap != null && scrollHouseholdMap.isVisible()) {
+            renderHouseholdMap(householdList);
+            }
+
         } catch (SQLException e) {
             AlertUtils.showError("Lỗi cơ sở dữ liệu", "Không thể tải danh sách sổ hộ khẩu: " + e.getMessage());
         }
@@ -357,47 +527,96 @@ public class HouseholdController {
 
     @FXML
     private void handleDeleteHousehold() {
-        Household selected = tableHousehold.getSelectionModel().getSelectedItem();
-        if (selected == null) {
-            AlertUtils.showWarning("Chưa chọn hộ khẩu", "Vui lòng chọn một sổ hộ khẩu để xóa.");
+        List<Household> selectedList = new ArrayList<>(tableHousehold.getSelectionModel().getSelectedItems());
+        if (selectedList.isEmpty()) {
+            AlertUtils.showWarning("Chưa chọn hộ khẩu",
+                    "Vui lòng chọn một hoặc nhiều sổ hộ khẩu (giữ Ctrl/Shift để chọn nhiều) để xóa.");
             return;
         }
 
-        String status = selected.getStatus() != null ? selected.getStatus().toUpperCase() : "";
-        if (!"MOVED".equals(status) && !"TRANSFERRED".equals(status)) {
+        List<Household> deletable = selectedList.stream()
+                .filter(h -> isInactiveStatus(h.getStatus()))
+                .toList();
+
+        if (deletable.isEmpty()) {
             AlertUtils.showWarning(
                     "Không thể xóa",
-                    "Chỉ cho phép xóa sổ hộ khẩu ở trạng thái MOVED hoặc TRANSFERRED.\n"
-                            + "Hộ khẩu " + selected.getHouseholdCode() + " hiện đang là " + status + "."
+                    "Chỉ cho phép xóa sổ hộ khẩu ở trạng thái MOVED hoặc TRANSFERRED."
             );
             return;
         }
 
-        boolean confirmed = AlertUtils.confirm(
-                "Xác nhận xóa sổ hộ khẩu",
-                "Bạn có chắc muốn xóa vĩnh viễn sổ hộ khẩu " + selected.getHouseholdCode() + "?"
-        );
-        if (!confirmed) {
+        int skippedActive = selectedList.size() - deletable.size();
+        String msg = deletable.size() == 1
+                ? "Bạn có chắc muốn xóa vĩnh viễn sổ hộ khẩu " + deletable.get(0).getHouseholdCode() + "?"
+                : "Bạn có chắc muốn xóa vĩnh viễn " + deletable.size() + " sổ hộ khẩu đã chọn?"
+                  + (skippedActive > 0 ? "\n(Bỏ qua " + skippedActive + " hộ đang ACTIVE)" : "");
+
+        if (!AlertUtils.confirm("Xác nhận xóa sổ hộ khẩu", msg)) {
             return;
         }
 
         try {
-            householdService.deleteInactiveHousehold(selected.getHouseholdId());
+            List<Integer> ids = deletable.stream().map(Household::getHouseholdId).toList();
+            int deleted = householdDAO.deleteHouseholds(ids);
             reloadHouseholds();
-            AlertUtils.showInfo("Thành công", "Đã xóa sổ hộ khẩu " + selected.getHouseholdCode() + ".");
-        } catch (IllegalArgumentException | IllegalStateException e) {
-            AlertUtils.showWarning("Không thể xóa", e.getMessage());
+            AlertUtils.showInfo("Thành công", "Đã xóa " + deleted + " sổ hộ khẩu.");
         } catch (SQLException e) {
             if ("23503".equals(e.getSQLState())) {
                 AlertUtils.showWarning(
                         "Không thể xóa",
-                        "Không thể xóa sổ hộ khẩu " + selected.getHouseholdCode()
-                                + " vì đang có dữ liệu liên quan trong hệ thống."
+                        "Một hoặc nhiều sổ hộ khẩu đang có dữ liệu liên quan (thành viên/hóa đơn) trong hệ thống."
                 );
             } else {
                 AlertUtils.showError("Lỗi cơ sở dữ liệu", e.getMessage());
             }
         }
+    }
+
+    /** Xóa nhanh toàn bộ hộ khẩu MOVED / TRANSFERRED không còn thành viên. */
+    private void handleQuickDeleteInactive() {
+        try {
+            List<Household> targets = householdDAO.getAllHouseholds().stream()
+                    .filter(h -> isInactiveStatus(h.getStatus()) && h.getMemberCount() == 0)
+                    .toList();
+
+            if (targets.isEmpty()) {
+                AlertUtils.showInfo("Không có hộ cần dọn",
+                        "Hiện không có sổ hộ khẩu MOVED hoặc TRANSFERRED nào trống thành viên.");
+                return;
+            }
+
+            String preview = targets.stream()
+                    .map(Household::getHouseholdCode)
+                    .collect(Collectors.joining(", "));
+            boolean confirmed = AlertUtils.confirm(
+                    "Dọn nhanh hộ đã chuyển đi",
+                    "Tìm thấy " + targets.size() + " sổ hộ khẩu đã chuyển đi (0 thành viên):\n"
+                            + preview + "\n\nBạn có chắc chắn muốn xóa toàn bộ?"
+            );
+            if (!confirmed) {
+                return;
+            }
+
+            List<Integer> ids = targets.stream().map(Household::getHouseholdId).toList();
+            int deleted = householdDAO.deleteHouseholds(ids);
+            // Thu ngắn thanh tìm kiếm để giao diện cân đối hơn
+            if (txtSearch != null) {
+                javafx.scene.layout.HBox.setHgrow(txtSearch, javafx.scene.layout.Priority.NEVER);
+                txtSearch.setPrefWidth(360);
+                txtSearch.setMaxWidth(360);
+            }
+            reloadHouseholds();
+            AlertUtils.showInfo("Dọn dẹp hoàn tất", "Đã xóa nhanh " + deleted + " sổ hộ khẩu đã chuyển đi.");
+        } catch (SQLException e) {
+            AlertUtils.showError("Lỗi cơ sở dữ liệu", "Không thể dọn nhanh hộ khẩu: " + e.getMessage());
+        }
+    }
+
+    private static boolean isInactiveStatus(String status) {
+        if (status == null) return false;
+        String upper = status.toUpperCase();
+        return "MOVED".equals(upper) || "TRANSFERRED".equals(upper);
     }
 
     private void openDialog(String fxmlPath, String title, Household household, boolean isDetail) {

@@ -29,24 +29,24 @@
             <TableView fx:id="feeTable">
                 <placeholder><Label text="Chưa có loại phí nào"/></placeholder>
                 <columns>
-                    <TableColumn fx:id="colCode" text="Mã phí" prefWidth="120" styleClass="text-col"/>
-                    <TableColumn fx:id="colName" text="Tên phí" prefWidth="220" styleClass="text-col"/>
-                    <TableColumn fx:id="colType" text="Loại phí" prefWidth="105" styleClass="text-col"/>
-                    <TableColumn fx:id="colUnit" text="Đơn vị tính" prefWidth="105" styleClass="text-col"/>
-                    <TableColumn fx:id="colPrice" text="Đơn giá" prefWidth="135" styleClass="num"/>
-                    <TableColumn fx:id="colMandatory" text="Áp dụng" prefWidth="120" styleClass="text-col"/>
+                    <TableColumn fx:id="colCode" text="Mã phí" prefWidth="120" minWidth="95" styleClass="text-col"/>
+                    <TableColumn fx:id="colName" text="Tên phí" prefWidth="220" minWidth="160" styleClass="text-col"/>
+                    <TableColumn fx:id="colType" text="Loại phí" prefWidth="105" minWidth="85" styleClass="text-col"/>
+                    <TableColumn fx:id="colUnit" text="Đơn vị tính" prefWidth="105" minWidth="85" styleClass="text-col"/>
+                    <TableColumn fx:id="colPrice" text="Đơn giá" prefWidth="135" minWidth="110" styleClass="num"/>
+                    <TableColumn fx:id="colMandatory" text="Áp dụng" prefWidth="120" minWidth="95" styleClass="text-col"/>
                 </columns>
             </TableView>
 
             <Pane fx:id="filterBackdrop" styleClass="filter-backdrop" visible="false" managed="false"/>
 
-            <VBox fx:id="filterPopover" spacing="12" maxWidth="280" maxHeight="-Infinity"
+            <VBox fx:id="filterPopover" spacing="12" prefWidth="300" maxWidth="300" maxHeight="-Infinity"
                   visible="false" managed="false" styleClass="filter-popover" StackPane.alignment="TOP_RIGHT">
                 <StackPane.margin><Insets top="2" right="0"/></StackPane.margin>
                 <HBox alignment="CENTER_LEFT" spacing="8">
-                    <Label text="Lọc loại phí" styleClass="section-title"/>
+                    <Label text="Lọc loại phí" styleClass="section-title" minWidth="-Infinity"/>
                     <Region HBox.hgrow="ALWAYS"/>
-                    <Button text="Đóng" onAction="#closeFilterPopover" styleClass="button-secondary"/>
+                    <Button text="Đóng" onAction="#closeFilterPopover" styleClass="button-secondary" minWidth="-Infinity"/>
                 </HBox>
                 <VBox spacing="4">
                     <Label text="Phân loại" styleClass="field-label"/>
@@ -89,10 +89,12 @@
                         GridPane.columnIndex="0" GridPane.rowIndex="0"/>
                 <Button text="Cập nhật" onAction="#handleUpdate" maxWidth="Infinity" styleClass="button-navy"
                         GridPane.columnIndex="1" GridPane.rowIndex="0"/>
-                <Button text="Xóa" onAction="#handleDelete" maxWidth="Infinity" styleClass="danger"
-                        GridPane.columnIndex="0" GridPane.rowIndex="1"/>
+                <Button fx:id="btnToggleActive" text="Tạm ngưng" onAction="#handleToggleActive" maxWidth="Infinity"
+                        styleClass="button-warning" GridPane.columnIndex="0" GridPane.rowIndex="1"/>
+                <Button fx:id="btnDelete" text="Xóa" onAction="#handleDelete" maxWidth="Infinity"
+                        styleClass="danger" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
                 <Button text="Làm mới" onAction="#handleClear" maxWidth="Infinity" styleClass="button-secondary"
-                        GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+                        GridPane.columnIndex="0" GridPane.rowIndex="2" GridPane.columnSpan="2"/>
             </GridPane>
         </VBox>
     </right>

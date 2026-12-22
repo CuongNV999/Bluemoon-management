@@ -1,47 +1,221 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <?import java.net.URL?>
-<?import javafx.scene.image.Image?>
-<?import javafx.scene.image.ImageView?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.Group?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.PasswordField?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.effect.DropShadow?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Pane?>
+<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
+<?import javafx.scene.shape.Circle?>
+<?import javafx.scene.shape.SVGPath?>
 
-<StackPane prefHeight="560.0" prefWidth="800.0" styleClass="login-root" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.bluemoon.controller.module1_auth.LoginController">
-   <stylesheets>
-      <URL value="@/css/style.css" />
-      <URL value="@/css/login.css" />
-   </stylesheets>
-   <children>
-      <VBox alignment="CENTER" maxHeight="-Infinity" maxWidth="380.0" prefWidth="380.0" spacing="14.0" styleClass="login-card">
-         <children>
-            <ImageView fitHeight="64.0" fitWidth="64.0" pickOnBounds="true" preserveRatio="true">
-               <image>
-                  <Image url="@/images/logo.png" />
-               </image>
-            </ImageView>
-            <Label styleClass="login-logo" text="BLUE MOON" />
-            <Label styleClass="login-subtitle" text="Hệ thống quản lý chung cư" />
+<StackPane prefHeight="620.0"
+           prefWidth="860.0"
+           styleClass="login-root"
+           xmlns="http://javafx.com/javafx/21"
+           xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="com.bluemoon.controller.module1_auth.LoginController">
 
-            <VBox spacing="6.0">
-               <children>
-                  <Label styleClass="field-label" text="Tên đăng nhập" />
-                  <TextField fx:id="txtUsername" onAction="#handleUsernameEnter" prefHeight="38.0" promptText="Nhập tên đăng nhập" />
-               </children>
-            </VBox>
+    <stylesheets>
+        <URL value="@/css/style.css"/>
+        <URL value="@/css/login.css"/>
+    </stylesheets>
 
-            <VBox spacing="6.0">
-               <children>
-                  <Label styleClass="field-label" text="Mật khẩu" />
-                  <PasswordField fx:id="txtPassword" onAction="#handleLogin" prefHeight="38.0" promptText="Nhập mật khẩu" />
-               </children>
-            </VBox>
+    <children>
+        <!-- MAIN LOGIN CONTAINER -->
+        <StackPane maxHeight="-Infinity"
+                   maxWidth="420.0"
+                   prefWidth="420.0">
 
-            <Button fx:id="btnLogin" maxWidth="Infinity" mnemonicParsing="false" onAction="#handleLogin" prefHeight="40.0" text="Đăng nhập" />
-         </children>
-      </VBox>
-   </children>
+            <children>
+                <!-- LOGIN CARD -->
+                <VBox alignment="CENTER"
+                      maxWidth="420.0"
+                      prefWidth="420.0"
+                      spacing="14.0"
+                      styleClass="login-card">
+
+                    <padding>
+                        <Insets top="38.0" right="36.0" bottom="34.0" left="36.0"/>
+                    </padding>
+
+                    <children>
+                        <!-- LOGO + SANTA HAT (KHÔNG BỊ XÉN ĐỈNH, ÔM ĐÚNG CUNG TRÒN MẶT TRĂNG) -->
+                        <StackPane maxHeight="136.0"
+                                   maxWidth="140.0"
+                                   prefHeight="136.0"
+                                   prefWidth="140.0">
+                            <children>
+                                <ImageView fitHeight="86.0"
+                                           fitWidth="98.0"
+                                           pickOnBounds="true"
+                                           preserveRatio="true"
+                                           StackPane.alignment="BOTTOM_CENTER">
+                                    <image>
+                                        <Image url="@/images/logo.png"/>
+                                    </image>
+                                </ImageView>
+
+                                <!-- Mũ Santa ôm đúng cung tròn lưng trăng, không bị xén đỉnh -->
+                               <Group fx:id="santaHat"
+                                       rotate="-38.0"
+                                       scaleX="0.9"
+                                       scaleY="0.9"
+                                       translateX="-39.0"
+                                       translateY="39.0"
+                                       StackPane.alignment="TOP_CENTER">
+
+                                    <children>
+                                        <!-- 1. Thân mũ chóp đỏ cong tròn đầy đặn -->
+                                        <SVGPath content="M2 40 C6 14 26 -2 50 4 C66 8 74 20 74 32 C54 24 28 26 8 38 C5 40 3 41 2 40 Z"
+                                                 fill="#ef232a"
+                                                 stroke="#991b1b"
+                                                 strokeLineCap="ROUND"
+                                                 strokeLineJoin="ROUND"
+                                                 strokeWidth="2.2"/>
+
+                                        <!-- 2. Nếp gấp tối nhỏ gọn bên trái thân mũ -->
+                                        <SVGPath content="M10 35 C18 23 28 16 39 14 C31 20 24 26 19 33 Z"
+                                                 fill="#b91c1c"/>
+
+                                        <!-- 3. Mảng sáng nhẹ trên đỉnh mũ -->
+                                        <SVGPath content="M32 6 C47 3 60 8 68 20 C59 13 47 9 34 10 Z"
+                                                 fill="#fca5a5"
+                                                 opacity="0.65"/>
+
+                                        <!-- 4. Vành lông trắng uốn cong ôm cung tròn lưng trăng -->
+                                        <SVGPath content="M8 38 C5 31 10 25 18 25 C34 18 56 17 73 24 C79 26 81 33 77 38 C73 43 66 43 59 40 C44 35 28 36 16 42 C12 44 9 42 8 38 Z"
+                                                 fill="#ffffff"
+                                                 stroke="#5582d1"
+                                                 strokeLineJoin="ROUND"
+                                                 strokeWidth="2.2"/>
+
+                                        <!-- 5. Bóng xanh nhạt mềm phía dưới vành lông -->
+                                        <SVGPath content="M11 40 C26 33 48 31 68 36 C72 37 75 37 76 35 C74 40 68 41 62 39 C46 34 29 35 16 41 C13 42 11 41 11 40 Z"
+                                                 fill="#dbeafe"
+                                                 opacity="0.9"/>
+
+                                        <!-- 6. Cục bông (pom-pom) rủ sát mép ngoài bên trái -->
+                                        <Circle centerX="-2.0"
+                                                centerY="44.0"
+                                                fill="#ffffff"
+                                                radius="10.5"
+                                                stroke="#5582d1"
+                                                strokeWidth="2.2"/>
+
+                                        <!-- 7. Bóng lưỡi liềm xanh nhạt bên trong cục bông -->
+                                        <SVGPath content="M-9 48 C-5 53 3 53 7 47 C4 50 -2 50 -7 48 Z"
+                                                 fill="#dbeafe"
+                                                 opacity="0.9"/>
+                                    </children>
+                                </Group>
+                            </children>
+                        </StackPane>
+
+                        <!-- BRAND -->
+                        <VBox alignment="CENTER" spacing="2.0">
+                            <children>
+                                <Label styleClass="login-logo" text="BLUE MOON"/>
+                                <Label styleClass="login-subtitle" text="Hệ thống quản lý chung cư"/>
+                            </children>
+                        </VBox>
+
+                        <!-- CHRISTMAS GREETING -->
+                        <Label fx:id="lblGreeting"
+                               managed="false"
+                               styleClass="login-greeting"
+                               text="Chúc mừng Giáng sinh và Năm mới"
+                               visible="false"/>
+
+                        <!-- USERNAME -->
+                        <VBox spacing="7.0">
+                            <children>
+                                <HBox alignment="CENTER_LEFT" spacing="8.0">
+                                    <children>
+                                        <Region styleClass="icon-user"/>
+                                        <Label styleClass="field-label" text="Tên đăng nhập"/>
+                                    </children>
+                                </HBox>
+                                <TextField fx:id="txtUsername"
+                                           maxWidth="Infinity"
+                                           onAction="#handleUsernameEnter"
+                                           prefHeight="44.0"
+                                           promptText="Nhập tên đăng nhập"
+                                           styleClass="login-input"/>
+                            </children>
+                        </VBox>
+
+                        <!-- PASSWORD -->
+                        <VBox spacing="7.0">
+                            <children>
+                                <HBox alignment="CENTER_LEFT" spacing="8.0">
+                                    <children>
+                                        <Region styleClass="icon-lock"/>
+                                        <Label styleClass="field-label" text="Mật khẩu"/>
+                                    </children>
+                                </HBox>
+                                <PasswordField fx:id="txtPassword"
+                                               maxWidth="Infinity"
+                                               onAction="#handleLogin"
+                                               prefHeight="44.0"
+                                               promptText="Nhập mật khẩu"
+                                               styleClass="login-input"/>
+                            </children>
+                        </VBox>
+
+                        <!-- LOGIN BUTTON -->
+                        <Button fx:id="btnLogin"
+                                contentDisplay="LEFT"
+                                graphicTextGap="8.0"
+                                maxWidth="Infinity"
+                                mnemonicParsing="false"
+                                onAction="#handleLogin"
+                                prefHeight="46.0"
+                                styleClass="login-btn"
+                                text="Đăng nhập">
+                            <graphic>
+                                <Region styleClass="icon-login"/>
+                            </graphic>
+                            <VBox.margin>
+                                <Insets top="8.0"/>
+                            </VBox.margin>
+                        </Button>
+                    </children>
+                </VBox>
+
+                <!-- SNOW CAP (gọn 2 lớp khớp khít trong 1 Group) -->
+                <Group mouseTransparent="true"
+                       translateX="-3.0"
+                       translateY="-4.0"
+                       StackPane.alignment="TOP_LEFT">
+                    <effect>
+                        <DropShadow color="#1e3a8a20" offsetX="1.0" offsetY="3.0" radius="5.0"/>
+                    </effect>
+                    <children>
+                        <SVGPath content="M0 58 C-3 35 1 13 18 4 C31 -1 52 0 74 0 L144 0 C151 0 154 3 152 8 C142 17 127 24 110 24 C96 24 86 16 74 24 C60 33 54 46 41 46 C29 46 25 37 17 45 C11 51 6 63 0 58 Z"
+                                 fill="#dbeafe"
+                                 opacity="0.92"/>
+                        <SVGPath fx:id="snowCap"
+                                 content="M1 50 C-2 30 2 11 18 3 C31 -1 52 0 73 0 L140 0 C147 0 150 2 148 6 C138 14 124 20 108 20 C94 20 85 13 72 20 C58 29 52 40 39 40 C28 40 24 32 16 39 C10 44 6 54 1 50 Z"
+                                 fill="#f8fafc"
+                                 translateY="-0.5"/>
+                    </children>
+                </Group>
+            </children>
+        </StackPane>
+
+        <!-- SNOW PARTICLE LAYER -->
+        <Pane fx:id="snowLayer"
+              mouseTransparent="true"
+              pickOnBounds="false"/>
+    </children>
 </StackPane>

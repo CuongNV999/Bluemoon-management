@@ -2,6 +2,7 @@ package com.bluemoon.controller.module4_fee;
 
 import com.bluemoon.dao.module4_fee.FeeDAO;
 import com.bluemoon.model.module4_fee.FeePeriod;
+import com.bluemoon.service.module4_fee.FeeCalculationService;
 import com.bluemoon.util.AlertUtils;
 import com.bluemoon.util.TableColumnUtils;
 import javafx.beans.property.ReadOnlyObjectWrapper;
@@ -21,7 +22,9 @@ import javafx.util.StringConverter;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.Year;
+import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
+import java.util.Comparator;
 import java.util.Objects;
 
 /** Controller quản lý Đợt thu phí kết nối trực tiếp bảng {@code fee_periods} trên PostgreSQL. */
@@ -49,6 +52,7 @@ public class FeePeriodController {
     @FXML private ComboBox<String> statusBox;
 
     private final FeeDAO feeDAO;
+    private final FeeCalculationService feeCalculationService = new FeeCalculationService();
     private final ObservableList<FeePeriod> periods = FXCollections.observableArrayList();
     private final FilteredList<FeePeriod> filtered = new FilteredList<>(periods, p -> true);
     private FeePeriod selectedPeriod;
@@ -65,14 +69,15 @@ public class FeePeriodController {
     private void initialize() {
         configureComboBoxes();
         configureTable();
-        loadPeriods();
+        loadPeriods(true);
+        handleSuggestNext();
     }
 
     private void configureComboBoxes() {
         int now = Year.now().getValue();
         ObservableList<Integer> filterYears = FXCollections.observableArrayList();
         filterYears.add(null);
-        for (int y = now - 2; y <= now + 2; y++) {
+        for (int y = now - 2; y <= now + 3; y++) {
             filterYears.add(y);
             yearBox.getItems().add(y);
         }
@@ -113,7 +118,6 @@ public class FeePeriodController {
         statusFilter.valueProperty().addListener((obs, o, n) -> handleFilter());
         monthBox.valueProperty().addListener((obs, o, n) -> suggestDefaultsIfCreating());
         yearBox.valueProperty().addListener((obs, o, n) -> suggestDefaultsIfCreating());
-        suggestDefaultsIfCreating();
     }
 
     private void configureTable() {
@@ -137,12 +141,63 @@ public class FeePeriodController {
     }
 
     private void loadPeriods() {
+        loadPeriods(false);
+    }
+
+    private void loadPeriods(boolean notifyAutoClose) {
         try {
+            int autoClosed = feeCalculationService.autoCloseExpiredPeriods();
             periods.setAll(feeDAO.findAllPeriods());
             handleFilter();
+            if (notifyAutoClose && autoClosed > 0) {
+                AlertUtils.showInfo("Tự động đóng đợt quá hạn",
+                        "Hệ thống đã tự động chuyển " + autoClosed + " đợt thu quá hạn nộp sang trạng thái Đã đóng (CLOSED).");
+            }
         } catch (SQLException e) {
             AlertUtils.showError("Lỗi cơ sở dữ liệu", "Không thể tải danh sách đợt thu phí: " + e.getMessage());
         }
+    }
+
+    private void reselectById(int id) {
+        for (FeePeriod item : filtered) {
+            if (item.getId() == id) {
+                periodTable.getSelectionModel().select(item);
+                return;
+            }
+        }
+        selectedPeriod = null;
+        periodTable.getSelectionModel().clearSelection();
+    }
+
+    /**
+     * Tự động tính kỳ thu kế tiếp (kỳ mới nhất trong bảng + 1 tháng) và điền sẵn lên form.
+     */
+    @FXML
+    private void handleSuggestNext() {
+        selectedPeriod = null;
+        periodTable.getSelectionModel().clearSelection();
+
+        YearMonth latest = periods.stream()
+                .map(p -> YearMonth.of(p.getYear(), p.getMonth()))
+                .max(Comparator.naturalOrder())
+                .orElse(YearMonth.now().minusMonths(1));
+
+        YearMonth next = latest.plusMonths(1);
+        int nextMonth = next.getMonthValue();
+        int nextYear = next.getYear();
+
+        // Đảm bảo năm mới (ví dụ 2027) có mặt trong ComboBox
+        if (!yearBox.getItems().contains(nextYear)) {
+            yearBox.getItems().add(nextYear);
+            yearBox.getItems().sort(Comparator.naturalOrder());
+        }
+
+        monthBox.setValue(nextMonth);
+        yearBox.setValue(nextYear);
+        nameField.setText(String.format("Kỳ thu phí Tháng %02d/%d", nextMonth, nextYear));
+        int day = Math.min(25, LocalDate.of(nextYear, nextMonth, 1).lengthOfMonth());
+        dueDate.setValue(LocalDate.of(nextYear, nextMonth, day));
+        statusBox.setValue(STATUS_PROCESSING);
     }
 
     private void suggestDefaultsIfCreating() {
@@ -156,10 +211,8 @@ public class FeePeriodController {
                     || nameField.getText().startsWith("Kỳ thu phí Tháng ")) {
                 nameField.setText(String.format("Kỳ thu phí Tháng %02d/%d", month, year));
             }
-            if (dueDate.getValue() == null) {
-                int day = Math.min(25, LocalDate.of(year, month, 1).lengthOfMonth());
-                dueDate.setValue(LocalDate.of(year, month, day));
-            }
+            int day = Math.min(25, LocalDate.of(year, month, 1).lengthOfMonth());
+            dueDate.setValue(LocalDate.of(year, month, day));
         }
     }
 
@@ -200,7 +253,7 @@ public class FeePeriodController {
             }
             feeDAO.insertPeriod(period);
             loadPeriods();
-            handleClear();
+            handleSuggestNext();
             AlertUtils.showInfo("Thành công", "Đã tạo đợt thu phí \"" + period.getName() + "\".");
         } catch (SQLException e) {
             AlertUtils.showError("Lỗi cơ sở dữ liệu", "Không thể tạo đợt thu phí: " + e.getMessage());
@@ -213,18 +266,20 @@ public class FeePeriodController {
             AlertUtils.showWarning("Chưa chọn đợt thu", "Vui lòng chọn một đợt thu phí trong bảng để cập nhật.");
             return;
         }
-        FeePeriod period = readValidatedForm(selectedPeriod.getId());
+        int updatedId = selectedPeriod.getId();
+        FeePeriod period = readValidatedForm(updatedId);
         if (period == null) {
             return;
         }
         try {
-            if (feeDAO.existsPeriodMonthYear(period.getMonth(), period.getYear(), selectedPeriod.getId())) {
+            if (feeDAO.existsPeriodMonthYear(period.getMonth(), period.getYear(), updatedId)) {
                 AlertUtils.showWarning("Trùng kỳ thu phí",
                         String.format("Đã có đợt thu khác cho Tháng %02d/%d.", period.getMonth(), period.getYear()));
                 return;
             }
             feeDAO.updatePeriod(period);
             loadPeriods();
+            reselectById(updatedId);
             AlertUtils.showInfo("Thành công", "Đã cập nhật đợt thu phí \"" + period.getName() + "\".");
         } catch (SQLException e) {
             AlertUtils.showError("Lỗi cơ sở dữ liệu", "Không thể cập nhật đợt thu phí: " + e.getMessage());
@@ -235,6 +290,14 @@ public class FeePeriodController {
     private void handleOpen() {
         if (selectedPeriod == null) {
             AlertUtils.showWarning("Chưa chọn đợt thu", "Vui lòng chọn đợt thu cần mở thu.");
+            return;
+        }
+        int targetId = selectedPeriod.getId();
+        if (selectedPeriod.getDueDate() != null && selectedPeriod.getDueDate().isBefore(LocalDate.now())) {
+            loadPeriods();
+            reselectById(targetId);
+            AlertUtils.showWarning("Đợt thu đã quá hạn",
+                    "Đợt thu \"" + selectedPeriod.getName() + "\" đã quá hạn nộp nên hệ thống đã tự động đóng (CLOSED), không thể mở thu.");
             return;
         }
         if (STATUS_OPEN.equals(selectedPeriod.getStatus())) {
@@ -250,8 +313,9 @@ public class FeePeriodController {
             return;
         }
         try {
-            feeDAO.updatePeriodStatus(selectedPeriod.getId(), STATUS_OPEN);
+            feeDAO.updatePeriodStatus(targetId, STATUS_OPEN);
             loadPeriods();
+            reselectById(targetId);
             AlertUtils.showInfo("Thành công", "Đã mở thu chính thức cho \"" + selectedPeriod.getName() + "\".");
         } catch (SQLException e) {
             AlertUtils.showError("Lỗi cơ sở dữ liệu", "Không thể mở đợt thu phí: " + e.getMessage());
@@ -264,6 +328,7 @@ public class FeePeriodController {
             AlertUtils.showWarning("Chưa chọn đợt thu", "Vui lòng chọn đợt thu cần đóng.");
             return;
         }
+        int targetId = selectedPeriod.getId();
         if (STATUS_CLOSED.equals(selectedPeriod.getStatus())) {
             AlertUtils.showInfo("Thông báo", "Đợt thu \"" + selectedPeriod.getName() + "\" đã ở trạng thái đóng.");
             return;
@@ -273,8 +338,9 @@ public class FeePeriodController {
             return;
         }
         try {
-            feeDAO.updatePeriodStatus(selectedPeriod.getId(), STATUS_CLOSED);
+            feeDAO.updatePeriodStatus(targetId, STATUS_CLOSED);
             loadPeriods();
+            reselectById(targetId);
             AlertUtils.showInfo("Thành công", "Đã đóng đợt thu \"" + selectedPeriod.getName() + "\".");
         } catch (SQLException e) {
             AlertUtils.showError("Lỗi cơ sở dữ liệu", "Không thể đóng đợt thu phí: " + e.getMessage());
@@ -283,17 +349,10 @@ public class FeePeriodController {
 
     @FXML
     private void handleClear() {
-        selectedPeriod = null;
-        periodTable.getSelectionModel().clearSelection();
         yearFilter.getSelectionModel().selectFirst();
         statusFilter.getSelectionModel().selectFirst();
-        monthBox.setValue(LocalDate.now().getMonthValue());
-        yearBox.setValue(Year.now().getValue());
-        nameField.clear();
-        dueDate.setValue(null);
-        statusBox.setValue(STATUS_PROCESSING);
-        suggestDefaultsIfCreating();
-        handleFilter();
+        loadPeriods(false);
+        handleSuggestNext();
     }
 
     private FeePeriod readValidatedForm(Integer id) {

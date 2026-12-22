@@ -122,7 +122,7 @@ public class BillDAO {
                        COALESCE((SELECT SUM(d.subtotal) FROM bill_details d
                                    JOIN fee_types f ON f.fee_type_id = d.fee_type_id
                                   WHERE d.bill_id = b.bill_id AND f.fee_code = 'FEE_MGMT'), 0) AS mgmt,
-                       b.total_amount, b.payment_status
+                       COALESCE(b.total_amount, 0) AS total_amount, b.payment_status
                 FROM bills b
                 JOIN apartments a ON a.apartment_id = b.apartment_id
                 WHERE b.fee_period_id = ?

@@ -587,10 +587,16 @@ public class HouseholdService {
 
     /**
      * Kiểm tra công nợ chưa thanh toán trước khi đóng / chuyển đi / nhập hộ / xóa hộ.
-     * Chặn thao tác nếu hộ khẩu vẫn còn hóa đơn chưa ở trạng thái PAID.
+     * Chặn thao tác nếu căn hộ của hộ khẩu vẫn còn hóa đơn chưa thanh toán hết trong bảng bills.
      */
     private void ensureNoUnpaidInvoices(Connection conn, int householdId, String actionLabel) throws SQLException {
-        String checkDebtSql = "SELECT COUNT(*) FROM invoices WHERE household_id = ? AND UPPER(COALESCE(status, '')) <> 'PAID'";
+        String checkDebtSql = """
+                SELECT COUNT(*)
+                  FROM bills b
+                  JOIN households h ON h.apartment_id = b.apartment_id
+                 WHERE h.household_id = ?
+                   AND (COALESCE(b.debt_amount, 0) > 0
+                        OR UPPER(COALESCE(b.payment_status, '')) <> 'PAID')""";
         try (PreparedStatement ps = conn.prepareStatement(checkDebtSql)) {
             ps.setInt(1, householdId);
             try (ResultSet rs = ps.executeQuery()) {
@@ -656,7 +662,7 @@ public class HouseholdService {
         }
     }
 
-    private void reopenHouseholdIfHasMembers(Connection conn, int targetHouseholdId, int fallbackOwnerResidentId) throws SQLException {
+        private void reopenHouseholdIfHasMembers(Connection conn, int targetHouseholdId, int fallbackOwnerResidentId) throws SQLException {
         String getInfoSql = "SELECT status, apartment_id, owner_resident_id FROM households WHERE household_id = ?";
         String status = null;
         Integer apartmentId = null;
@@ -681,6 +687,11 @@ public class HouseholdService {
 
         boolean needActivate = status != null && !"ACTIVE".equalsIgnoreCase(status);
         boolean needOwner = (ownerId == null && fallbackOwnerResidentId > 0);
+
+        // CHẶN MỞ LẠI nếu căn hộ đó đã có hộ khẩu ACTIVE khác
+        if (needActivate && apartmentId != null) {
+            ensureApartmentHasNoActiveHousehold(conn, apartmentId);
+        }
 
         if (needActivate || needOwner) {
             String updateSql = "UPDATE households SET status = 'ACTIVE', owner_resident_id = ? WHERE household_id = ?";
@@ -710,6 +721,7 @@ public class HouseholdService {
             apartmentDAO.updateApartmentStatus(conn, apartmentId, "OCCUPIED");
         }
     }
+
 
     private void closeEmptyHouseholdIfNoMembers(Connection conn, int householdId, String newStatus) throws SQLException {
         String countSql = "SELECT COUNT(*) FROM residents WHERE household_id = ?";
