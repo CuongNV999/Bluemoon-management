@@ -16,7 +16,7 @@
                 <Label text="đến"/>
                 <DatePicker fx:id="toDatePicker"/>
                 <Label text="Nhóm theo"/>
-                <ComboBox fx:id="granularityCombo" prefWidth="120"/>
+                <ComboBox fx:id="granularityCombo" prefWidth="148" minWidth="140"/>
                 <Button text="Cập nhật" onAction="#refresh"/>
                 <Button fx:id="exportButton" text="Xuất Excel" onAction="#exportExcel" styleClass="button-secondary"/>
                 <Button text="In thống kê" onAction="#printStatistics" styleClass="button-secondary"/>
@@ -37,12 +37,12 @@
                         </VBox>
                         <VBox HBox.hgrow="ALWAYS" styleClass="metric-card">
                             <Label text="Tổng nợ trong kỳ" styleClass="metric-title"/>
-                            <Label fx:id="debtCard" text="0 VNĐ" styleClass="metric-value"/>
+                            <Label fx:id="debtCard" text="0 VNĐ" styleClass="metric-value" style="-fx-text-fill: #bf0715;"/>
                             <Label text="Số dư hóa đơn chưa thu thuộc kỳ đã chọn" styleClass="metric-caption"/>
                         </VBox>
                         <VBox HBox.hgrow="ALWAYS" styleClass="metric-card">
                             <Label text="Tỷ lệ hoàn thành" styleClass="metric-title"/>
-                            <Label fx:id="completionCard" text="0.00%" styleClass="metric-value"/>
+                            <Label fx:id="completionCard" text="0.00%" styleClass="metric-value" style="-fx-text-fill: #2563eb;"/>
                             <Label text="Số đã trả ÷ tổng giá trị hóa đơn trong kỳ" styleClass="metric-caption"/>
                         </VBox>
                     </HBox>

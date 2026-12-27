@@ -1,0 +1,1901 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BlueMoon Management — Hệ thống Quản lý Chung cư</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">
+  globalThis.tailwind = globalThis.tailwind || {};
+  globalThis.tailwind.config = {
+    darkMode: 'class',
+    theme: {
+      extend: {
+        colors: {
+          'navy': '#1e3a8a',
+          'royal-blue': '#2563eb',
+          'light-primary': '#004AC6',
+          'light-on-primary': '#FFFFFF',
+          'light-primary-container': '#2563EB',
+          'light-on-primary-container': '#EEEFFF',
+          'light-secondary': '#4059AA',
+          'light-on-secondary': '#FFFFFF',
+          'light-secondary-container': '#8FA7FE',
+          'light-on-secondary-container': '#1D3989',
+          'light-tertiary': '#943700',
+          'light-on-tertiary': '#FFFFFF',
+          'light-tertiary-container': '#BC4800',
+          'light-on-tertiary-container': '#FFEDE6',
+          'light-error': '#BF0715',
+          'light-on-error': '#FFFFFF',
+          'light-error-container': '#FFDAD6',
+          'light-on-error-container': '#93000B',
+          'light-background': '#F8FAFC',
+          'light-on-background': '#0B1C30',
+          'light-surface': '#F8FAFC',
+          'light-surface-dim': '#CBDBF5',
+          'light-surface-bright': '#FFFFFF',
+          'light-surface-container-lowest': '#FFFFFF',
+          'light-surface-container-low': '#EFF4FF',
+          'light-surface-container': '#E5EEFF',
+          'light-surface-container-high': '#DCE9FF',
+          'light-surface-container-highest': '#D3E4FE',
+          'light-on-surface': '#0B1C30',
+          'light-surface-variant': '#DFE1F4',
+          'light-on-surface-variant': '#434655',
+          'light-outline': '#737686',
+          'light-outline-variant': '#C3C6D7',
+          'light-inverse-surface': '#213145',
+          'light-inverse-on-surface': '#EAF1FF',
+          'light-inverse-primary': '#B4C5FF',
+          'light-success': '#006E2D',
+          'light-on-success': '#FFFFFF',
+          'light-success-container': '#7FFC97',
+          'light-on-success-container': '#002109',
+          'light-warning': '#904D00',
+          'light-on-warning': '#FFFFFF',
+          'light-warning-container': '#FFDCC3',
+          'light-on-warning-container': '#2F1500'
+        },
+        borderRadius: { 'sm': '6px', 'DEFAULT': '8px', 'md': '12px', 'lg': '16px', 'xl': '20px', 'full': '9999px' },
+        fontFamily: {
+          'display': ['"Red Hat Display"', 'Segoe UI', 'sans-serif'],
+          'headline': ['"Red Hat Display"', 'Segoe UI', 'sans-serif'],
+          'title': ['"Instrument Sans"', 'Segoe UI', 'sans-serif'],
+          'body': ['"Instrument Sans"', 'Segoe UI', 'sans-serif'],
+          'label': ['"Instrument Sans"', 'Segoe UI', 'sans-serif'],
+          'mono': ['"Spline Sans Mono"', 'monospace']
+        },
+        fontSize: {
+          'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+          'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+          'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+          'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+          'title-lg': ['16px', { lineHeight: '24px', fontWeight: '600' }],
+          'title-md': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+          'title-sm': ['13px', { lineHeight: '18px', fontWeight: '600' }],
+          'body-lg': ['15px', { lineHeight: '22px', fontWeight: '400' }],
+          'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+          'body-sm': ['12px', { lineHeight: '16px', fontWeight: '400' }],
+          'label-lg': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+          'label-md': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+          'label-sm': ['12px', { lineHeight: '14px', fontWeight: '600' }],
+          'mono-md': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+          'mono-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }]
+        }
+      }
+    }
+  };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    summary::-webkit-details-marker { display: none; }
+    details[open] summary .chev-icon { transform: rotate(90deg); }
+    .chev-icon { transition: transform 150ms ease; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+
+  <!-- ==================== 1. LOGIN VIEW (EXACT STITCH ng_nh_p) ==================== -->
+  <div id="login-view" class="min-h-screen w-full grid grid-cols-1 lg:grid-cols-12">
+    <aside class="lg:col-span-5 bg-navy text-light-on-primary p-10 lg:p-12 flex flex-col justify-between min-h-screen">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded bg-royal-blue flex items-center justify-center shadow-sm">
+          <span class="material-symbols-outlined text-light-on-primary text-headline-md">apartment</span>
+        </div>
+        <div>
+          <p class="font-headline text-title-lg tracking-wide text-light-on-primary">BLUE MOON</p>
+          <p class="font-body text-body-sm text-light-inverse-primary">Hệ thống quản lý chung cư</p>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-6 max-w-md my-auto py-8">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-light-primary/40 border border-light-inverse-primary/30 w-fit">
+          <span class="w-2 h-2 rounded-full bg-light-success-container"></span>
+          <span class="font-body text-label-sm text-light-on-primary">Cổng Cư Dân (:8081) sẵn sàng</span>
+        </div>
+        <h1 class="font-headline text-display-lg text-light-on-primary text-balance">
+          Vận hành tòa nhà chuẩn mực, minh bạch tài chính từng căn hộ.
+        </h1>
+        <p class="font-body text-body-lg text-light-inverse-primary">
+          Nền tảng quản trị tập trung dành cho Ban Quản lý Chung cư Blue Moon: theo dõi mặt bằng tầng, xuất VietQR tự động, thu phí &amp; đối soát công nợ theo thời gian thực.
+        </p>
+        <div class="grid grid-cols-2 gap-4 pt-4 border-t border-light-inverse-primary/20">
+          <div class="flex flex-col gap-1">
+            <span class="font-headline text-headline-md text-light-on-primary tabular-nums">360</span>
+            <span class="font-body text-body-sm text-light-inverse-primary">Căn hộ đang quản lý</span>
+          </div>
+          <div class="flex flex-col gap-1">
+            <span class="font-headline text-headline-md text-light-on-primary tabular-nums">99,4%</span>
+            <span class="font-body text-body-sm text-light-inverse-primary">Đối soát VietQR tự động</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between text-light-inverse-primary">
+        <span class="font-body text-body-sm">Ban Quản lý Chung cư Blue Moon</span>
+        <span class="font-mono text-mono-sm">Web Admin v2.4</span>
+      </div>
+    </aside>
+
+    <main class="lg:col-span-7 bg-light-surface flex items-center justify-center p-8 lg:p-12 min-h-screen">
+      <div class="w-full max-w-md bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-8 shadow-md flex flex-col gap-6">
+        <header class="flex flex-col gap-2">
+          <h2 class="font-headline text-headline-lg text-light-on-surface">Đăng nhập hệ thống</h2>
+          <p class="font-body text-body-md text-light-on-surface-variant">
+            Sử dụng tài khoản nhân sự Ban Quản lý để truy cập Bảng điều hành.
+          </p>
+        </header>
+
+        <form id="login-form" class="flex flex-col gap-5" onsubmit="handleLogin(event)">
+          <label class="flex flex-col gap-1.5 w-full">
+            <span class="font-body text-label-md text-light-on-surface">Tên đăng nhập</span>
+            <div class="relative flex items-center">
+              <span class="material-symbols-outlined absolute left-3 text-light-on-surface-variant text-title-lg pointer-events-none">person</span>
+              <input id="login-username" type="text" placeholder="Nhập tên đăng nhập..." required
+                class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest pl-10 pr-3.5 py-2.5 font-body text-body-md text-light-on-surface focus:border-royal-blue focus:ring-2 focus:ring-royal-blue/20 focus:outline-none">
+            </div>
+          </label>
+
+          <label class="flex flex-col gap-1.5 w-full">
+            <span class="font-body text-label-md text-light-on-surface">Mật khẩu</span>
+            <div class="relative flex items-center">
+              <span class="material-symbols-outlined absolute left-3 text-light-on-surface-variant text-title-lg pointer-events-none">lock</span>
+              <input id="login-password" type="password" placeholder="Nhập mật khẩu..." required
+                class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest pl-10 pr-10 py-2.5 font-body text-body-md text-light-on-surface focus:border-royal-blue focus:ring-2 focus:ring-royal-blue/20 focus:outline-none">
+              <button type="button" onclick="const p=document.getElementById('login-password');p.type=p.type==='password'?'text':'password';"
+                class="absolute right-2.5 p-1 rounded-sm text-light-on-surface-variant hover:text-light-on-surface">
+                <span class="material-symbols-outlined text-title-lg">visibility</span>
+              </button>
+            </div>
+          </label>
+
+          <div class="flex items-center justify-between gap-2">
+            <label class="inline-flex items-center gap-2 cursor-pointer">
+              <input id="login-remember" type="checkbox" checked class="rounded-sm border-light-outline-variant text-royal-blue focus:ring-royal-blue">
+              <span class="font-body text-body-sm text-light-on-surface-variant">Ghi nhớ phiên đăng nhập</span>
+            </label>
+            <span class="font-body text-label-md text-light-primary">Bảo mật nội bộ</span>
+          </div>
+
+          <div id="login-error" hidden class="rounded border border-light-error/30 bg-light-error-container/50 px-3 py-2 text-body-sm text-light-on-error-container"></div>
+
+          <button type="submit" id="login-submit-btn"
+            class="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded bg-royal-blue text-light-on-primary font-body text-label-lg hover:bg-navy shadow-sm transition-colors">
+            <span>Đăng nhập</span>
+            <span class="material-symbols-outlined text-title-lg">arrow_forward</span>
+          </button>
+        </form>
+
+        <footer class="pt-4 border-t border-light-outline-variant flex items-center justify-between">
+          <span class="font-body text-body-sm text-light-on-surface-variant">Hỗ trợ kỹ thuật: 1900 6868</span>
+          <span class="font-body text-body-sm text-light-on-surface-variant">PostgreSQL Live</span>
+        </footer>
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== 2. APP SHELL (EXACT STITCH SIDEBAR + TOPBAR) ==================== -->
+  <div id="app-shell" hidden class="min-h-screen w-full flex">
+    <aside class="w-64 shrink-0 min-h-screen bg-light-surface-container-lowest border-r border-light-outline-variant flex flex-col justify-between sticky top-0 h-screen overflow-y-auto">
+      <div class="flex flex-col">
+        <div class="h-16 px-5 border-b border-light-outline-variant flex items-center gap-3 shrink-0">
+          <div class="w-8 h-8 rounded bg-navy flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-light-on-primary text-title-lg">apartment</span>
+          </div>
+          <div class="min-w-0">
+            <p class="font-headline text-title-md text-navy leading-tight">BLUE MOON</p>
+            <p class="font-body text-body-sm text-light-on-surface-variant leading-tight">Quản lý Chung cư</p>
+          </div>
+        </div>
+
+        <nav id="sidebar-nav" class="p-3 flex flex-col gap-2">
+          <!-- Group 6: Điều hành & Vận hành -->
+          <details open class="group" data-group="operations">
+            <summary class="flex items-center justify-between px-2.5 py-1.5 rounded-sm cursor-pointer text-light-on-surface-variant hover:text-light-on-surface list-none">
+              <span class="font-body text-label-sm uppercase tracking-wider">Điều hành &amp; Vận hành</span>
+              <span class="material-symbols-outlined text-title-md chev-icon">chevron_right</span>
+            </summary>
+            <div class="mt-1 flex flex-col gap-0.5">
+              <button data-nav="command-center" data-feature="COMMAND_CENTER" onclick="navigate('command-center')"
+                class="nav-item w-full text-left flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface font-body text-label-md">
+                <span class="material-symbols-outlined text-title-lg">grid_view</span><span>Mặt bằng &amp; Việc cần làm</span>
+              </button>
+              <button data-nav="operations" data-feature="OPERATIONS_HUB" onclick="navigate('operations')"
+                class="nav-item w-full text-left flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface font-body text-label-md">
+                <span class="material-symbols-outlined text-title-lg">build</span><span>Phản ánh, CMMS &amp; Tiện ích</span>
+              </button>
+            </div>
+          </details>
+
+          <!-- Group 5: Thu phí & Thống kê -->
+          <details open class="group" data-group="payment">
+            <summary class="flex items-center justify-between px-2.5 py-1.5 rounded-sm cursor-pointer text-light-on-surface-variant hover:text-light-on-surface list-none">
+              <span class="font-body text-label-sm uppercase tracking-wider">Thu phí &amp; Thống kê</span>
+              <span class="material-symbols-outlined text-title-md chev-icon">chevron_right</span>
+            </summary>
+            <div class="mt-1 flex flex-col gap-0.5">
+              <button data-nav="payment" data-feature="PAYMENT" onclick="navigate('payment')"
+                class="nav-item w-full text-left flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface font-body text-label-md">
+                <span class="material-symbols-outlined text-title-lg">receipt_long</span><span>Thu phí &amp; Biên lai</span>
+              </button>
+              <button data-nav="statistics" data-feature="STATISTICS" onclick="navigate('statistics')"
+                class="nav-item w-full text-left flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface font-body text-label-md">
+                <span class="material-symbols-outlined text-title-lg">bar_chart</span><span>Thống kê &amp; Công nợ</span>
+              </button>
+            </div>
+          </details>
+
+          <!-- Group 4: Phí & Bảng kê -->
+          <details class="group" data-group="fee">
+            <summary class="flex items-center justify-between px-2.5 py-1.5 rounded-sm cursor-pointer text-light-on-surface-variant hover:text-light-on-surface list-none">
+              <span class="font-body text-label-sm uppercase tracking-wider">Phí &amp; Bảng kê</span>
+              <span class="material-symbols-outlined text-title-md chev-icon">chevron_right</span>
+            </summary>
+            <div class="mt-1 flex flex-col gap-0.5">
+              <button data-nav="fee-types" data-feature="FEE_MANAGEMENT" onclick="navigate('fee-types')"
+                class="nav-item w-full text-left flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface font-body text-label-md">
+                <span class="material-symbols-outlined text-title-lg">category</span><span>Danh mục Loại phí</span>
+              </button>
+              <button data-nav="fee-periods" data-feature="FEE_MANAGEMENT" onclick="navigate('fee-periods')"
+                class="nav-item w-full text-left flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface font-body text-label-md">
+                <span class="material-symbols-outlined text-title-lg">event_repeat</span><span>Đợt thu phí</span>
+              </button>
+            </div>
+          </details>
+
+          <!-- Group 2: Căn hộ & Hộ khẩu -->
+          <details class="group" data-group="apartment">
+            <summary class="flex items-center justify-between px-2.5 py-1.5 rounded-sm cursor-pointer text-light-on-surface-variant hover:text-light-on-surface list-none">
+              <span class="font-body text-label-sm uppercase tracking-wider">Căn hộ &amp; Hộ khẩu</span>
+              <span class="material-symbols-outlined text-title-md chev-icon">chevron_right</span>
+            </summary>
+            <div class="mt-1 flex flex-col gap-0.5">
+              <button data-nav="apartments" data-feature="HOUSEHOLD_MANAGEMENT" onclick="navigate('apartments')"
+                class="nav-item w-full text-left flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface font-body text-label-md">
+                <span class="material-symbols-outlined text-title-lg">home_work</span><span>Quản lý Căn hộ</span>
+              </button>
+              <button data-nav="households" data-feature="HOUSEHOLD_MANAGEMENT" onclick="navigate('households')"
+                class="nav-item w-full text-left flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface font-body text-label-md">
+                <span class="material-symbols-outlined text-title-lg">folder_shared</span><span>Quản lý Sổ hộ khẩu</span>
+              </button>
+            </div>
+          </details>
+
+          <!-- Group 3: Cư dân & Nhân khẩu -->
+          <details class="group" data-group="resident">
+            <summary class="flex items-center justify-between px-2.5 py-1.5 rounded-sm cursor-pointer text-light-on-surface-variant hover:text-light-on-surface list-none">
+              <span class="font-body text-label-sm uppercase tracking-wider">Cư dân &amp; Nhân khẩu</span>
+              <span class="material-symbols-outlined text-title-md chev-icon">chevron_right</span>
+            </summary>
+            <div class="mt-1 flex flex-col gap-0.5">
+              <button data-nav="residents" data-feature="RESIDENT_MANAGEMENT" onclick="navigate('residents')"
+                class="nav-item w-full text-left flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface font-body text-label-md">
+                <span class="material-symbols-outlined text-title-lg">groups</span><span>Danh sách Cư dân</span>
+              </button>
+            </div>
+          </details>
+
+          <!-- Group 1: Hệ thống -->
+          <details class="group" data-group="system">
+            <summary class="flex items-center justify-between px-2.5 py-1.5 rounded-sm cursor-pointer text-light-on-surface-variant hover:text-light-on-surface list-none">
+              <span class="font-body text-label-sm uppercase tracking-wider">Hệ thống</span>
+              <span class="material-symbols-outlined text-title-md chev-icon">chevron_right</span>
+            </summary>
+            <div class="mt-1 flex flex-col gap-0.5">
+              <button data-nav="users" data-feature="USER_MANAGEMENT" onclick="navigate('users')"
+                class="nav-item w-full text-left flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface font-body text-label-md">
+                <span class="material-symbols-outlined text-title-lg">manage_accounts</span><span>Quản lý tài khoản</span>
+              </button>
+            </div>
+          </details>
+        </nav>
+      </div>
+
+      <div class="p-3 border-t border-light-outline-variant flex flex-col gap-1">
+        <button id="portal-toggle-btn" type="button" onclick="toggleResidentPortal()" title="Mở Cổng cư dân (:8081)"
+          class="w-full text-left flex items-center justify-between gap-2.5 px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface hover:text-light-on-surface font-body text-label-md transition-colors">
+          <span class="flex items-center gap-2.5">
+            <span class="material-symbols-outlined text-title-lg">public</span>
+            <span id="portal-label">Cổng cư dân</span>
+          </span>
+          <span id="portal-dot" class="inline-block w-2 h-2 rounded-full bg-light-outline"></span>
+        </button>
+        <button onclick="handleLogout()"
+          class="w-full text-left flex items-center gap-2.5 px-3 py-2 rounded text-light-error hover:bg-light-error-container/40 font-body text-label-md transition-colors">
+          <span class="material-symbols-outlined text-title-lg">logout</span><span>Đăng xuất</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <!-- Sticky Topbar -->
+      <header class="h-16 px-6 bg-light-surface-container-lowest border-b border-light-outline-variant flex items-center justify-between gap-4 sticky top-0 z-20">
+        <div class="flex flex-col">
+          <span id="topbar-section" class="font-body text-body-sm text-light-on-surface-variant">Điều hành &amp; Vận hành</span>
+          <h1 id="topbar-title" class="font-headline text-headline-sm text-light-on-surface">Trung tâm Điều hành &amp; Mặt bằng Tòa nhà</h1>
+        </div>
+
+        <div class="flex items-center gap-4">
+          <div class="relative flex items-center w-64">
+            <span class="material-symbols-outlined absolute left-3 text-light-on-surface-variant text-title-md pointer-events-none">search</span>
+            <input id="topbar-search" type="search" placeholder="Tìm căn hộ, cư dân..." onkeydown="if(event.key==='Enter')quickSearchJump()"
+              class="w-full rounded-full border border-light-outline-variant bg-light-surface pl-9 pr-3.5 py-1.5 font-body text-body-sm text-light-on-surface focus:border-royal-blue focus:ring-2 focus:ring-royal-blue/20 focus:outline-none">
+          </div>
+
+          <div class="inline-flex items-center gap-2.5 pl-1.5 pr-3 py-1 rounded-full bg-light-surface border border-light-outline-variant">
+            <div id="user-avatar" class="w-7 h-7 rounded-full bg-navy text-light-on-primary flex items-center justify-center font-headline text-label-sm">U</div>
+            <div class="flex flex-col leading-none">
+              <span id="user-fullname" class="font-body text-label-md text-light-on-surface">—</span>
+              <span id="user-role" class="font-body text-label-sm text-light-primary">—</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Dynamic Route Content -->
+      <main id="page-container" class="p-6 flex flex-col gap-5 flex-1"></main>
+    </div>
+  </div>
+
+  <!-- Toast / Modal Container -->
+  <div id="toast" hidden class="fixed bottom-5 right-5 z-50 px-4 py-3 rounded-md shadow-lg border font-body text-body-md"></div>
+  <div id="modal-backdrop" hidden class="fixed inset-0 z-40 bg-light-on-surface/40 flex items-center justify-center p-4">
+    <div id="modal-box" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md shadow-xl max-w-2xl w-full p-6 flex flex-col gap-4 max-h-[88vh] overflow-y-auto"></div>
+  </div>
+
+<script>
+const fmtVnd = n => Number(n || 0).toLocaleString('vi-VN') + ' đ';
+const fmtNum = n => Number(n || 0).toLocaleString('vi-VN');
+let currentUser = null;
+let authToken = sessionStorage.getItem('bm_admin_token') || localStorage.getItem('bm_admin_token') || '';
+let currentRoute = 'command-center';
+
+const ROUTES = {
+  'command-center': { section: 'Điều hành & Vận hành', title: 'Trung tâm Điều hành & Mặt bằng Tòa nhà', group: 'operations' },
+  'operations': { section: 'Điều hành & Vận hành', title: 'Phản ánh, Tiện ích & Bảo trì CMMS', group: 'operations' },
+  'payment': { section: 'Thu phí & Thống kê', title: 'Thu phí & Biên lai', group: 'payment' },
+  'statistics': { section: 'Thu phí & Thống kê', title: 'Thống kê & Công nợ', group: 'payment' },
+  'fee-types': { section: 'Phí & Bảng kê', title: 'Danh mục Loại phí', group: 'fee' },
+  'fee-periods': { section: 'Phí & Bảng kê', title: 'Quản lý Đợt thu phí', group: 'fee' },
+  'apartments': { section: 'Căn hộ & Hộ khẩu', title: 'Quản lý Căn hộ', group: 'apartment' },
+  'households': { section: 'Căn hộ & Hộ khẩu', title: 'Quản lý Sổ hộ khẩu', group: 'apartment' },
+  'residents': { section: 'Cư dân & Nhân khẩu', title: 'Danh sách Cư dân', group: 'resident' },
+  'users': { section: 'Hệ thống', title: 'Quản lý tài khoản', group: 'system' }
+};
+
+function apiHeaders() {
+  const h = { 'Content-Type': 'application/json' };
+  if (authToken) h['Authorization'] = 'Bearer ' + authToken;
+  return h;
+}
+
+async function apiGet(url) {
+  const res = await fetch(url, { headers: apiHeaders() });
+  if (res.status === 401) { showLogin(); throw new Error('Unauthorized'); }
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Lỗi máy chủ');
+  return data;
+}
+
+async function apiPost(url, payload) {
+  const res = await fetch(url, { method: 'POST', headers: apiHeaders(), body: JSON.stringify(payload) });
+  if (res.status === 401) { showLogin(); throw new Error('Unauthorized'); }
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Thao tác thất bại');
+  return data;
+}
+
+function toast(msg, isError = false) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'fixed bottom-5 right-5 z-50 px-4 py-3 rounded-md shadow-lg border font-body text-body-md ' +
+    (isError ? 'bg-light-error-container text-light-on-error-container border-light-error/30'
+             : 'bg-light-surface-container-lowest text-light-on-surface border-light-outline-variant');
+  el.hidden = false;
+  setTimeout(() => el.hidden = true, 3200);
+}
+
+function openModal(html, wide = false) {
+  const box = document.getElementById('modal-box');
+  box.classList.toggle('max-w-6xl', !!wide);
+  box.classList.toggle('max-w-2xl', !wide);
+  box.innerHTML = html;
+  document.getElementById('modal-backdrop').hidden = false;
+}
+function closeModal() { document.getElementById('modal-backdrop').hidden = true; }
+
+function showLogin() {
+  document.getElementById('login-view').hidden = false;
+  document.getElementById('app-shell').hidden = true;
+}
+
+function enterApp(user, portalRunning) {
+  currentUser = user;
+  document.getElementById('login-view').hidden = true;
+  document.getElementById('app-shell').hidden = false;
+  document.getElementById('user-fullname').textContent = user.fullName;
+  document.getElementById('user-role').textContent = user.roleDisplay;
+  document.getElementById('user-avatar').textContent = (user.fullName || 'U').trim().charAt(0).toUpperCase();
+  syncPortalPill(portalRunning);
+
+  const allowed = new Set(user.features || []);
+  document.querySelectorAll('#sidebar-nav .nav-item').forEach(btn => {
+    const f = btn.dataset.feature;
+    btn.hidden = !allowed.has(f);
+  });
+  const firstVisible = [...document.querySelectorAll('#sidebar-nav .nav-item')].find(b => !b.hidden);
+  navigate(allowed.has('COMMAND_CENTER') ? 'command-center' : (firstVisible ? firstVisible.dataset.nav : 'command-center'));
+}
+
+function syncPortalPill(running, url) {
+  const lbl = document.getElementById('portal-label');
+  const dot = document.getElementById('portal-dot');
+  const btn = document.getElementById('portal-toggle-btn');
+  lbl.textContent = 'Cổng cư dân';
+  if (running) {
+    dot.className = 'inline-block w-2 h-2 rounded-full bg-light-success';
+    if (btn) btn.title = 'Cổng cư dân đang chạy' + (url ? ' tại ' + url : '');
+  } else {
+    dot.className = 'inline-block w-2 h-2 rounded-full bg-light-outline';
+    if (btn) btn.title = 'Bấm để mở Cổng cư dân';
+  }
+}
+
+async function toggleResidentPortal() {
+  try {
+    const r = await apiPost('/api/admin/portal/toggle', {});
+    syncPortalPill(r.running, r.url);
+    toast('Cổng Cư Dân đang mở tại ' + r.url);
+    window.open(r.url, '_blank');
+  } catch (e) { toast(e.message, true); }
+}
+
+async function handleLogin(e) {
+  e.preventDefault();
+  const errEl = document.getElementById('login-error');
+  errEl.hidden = true;
+  try {
+    const res = await fetch('/api/admin/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        username: document.getElementById('login-username').value.trim(),
+        password: document.getElementById('login-password').value
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) { errEl.textContent = data.error || 'Đăng nhập thất bại'; errEl.hidden = false; return; }
+    authToken = data.token;
+    const remember = document.getElementById('login-remember')?.checked;
+    if (remember) {
+      localStorage.setItem('bm_admin_token', authToken);
+      sessionStorage.removeItem('bm_admin_token');
+    } else {
+      sessionStorage.setItem('bm_admin_token', authToken);
+      localStorage.removeItem('bm_admin_token');
+    }
+    enterApp(data.user, data.portalRunning);
+  } catch (ex) {
+    errEl.textContent = ex.message;
+    errEl.hidden = false;
+  }
+}
+
+async function handleLogout() {
+  await fetch('/api/admin/auth/logout', { method: 'POST', headers: apiHeaders() });
+  authToken = '';
+  localStorage.removeItem('bm_admin_token');
+  sessionStorage.removeItem('bm_admin_token');
+  showLogin();
+}
+
+function navigate(route) {
+  currentRoute = route;
+  const meta = ROUTES[route] || ROUTES['command-center'];
+  document.getElementById('topbar-section').textContent = meta.section;
+  document.getElementById('topbar-title').textContent = meta.title;
+
+  document.querySelectorAll('#sidebar-nav .nav-item').forEach(btn => {
+    const active = btn.dataset.nav === route;
+    btn.className = active
+      ? 'nav-item w-full text-left flex items-center gap-2.5 px-3 py-2 rounded bg-light-surface-container-low text-navy font-body text-label-md font-semibold'
+      : 'nav-item w-full text-left flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface font-body text-label-md';
+  });
+  const grp = document.querySelector(`details[data-group="${meta.group}"]`);
+  if (grp) grp.open = true;
+
+  if (route === 'command-center') renderCommandCenter();
+  else if (route === 'payment') renderPayment();
+  else if (route === 'statistics') renderStatistics();
+  else if (route === 'apartments') renderApartments();
+  else if (route === 'households') renderHouseholds();
+  else if (route === 'fee-periods') renderFeePeriods();
+  else if (route === 'fee-types') renderFeeTypes();
+  else if (route === 'residents') renderResidents();
+  else if (route === 'operations') renderOperations();
+  else if (route === 'users') renderUsers();
+}
+
+function quickSearchJump() {
+  const q = document.getElementById('topbar-search').value.trim().toLowerCase();
+  if (!q) return;
+  if (q.includes('phí') && q.includes('thu')) navigate('payment');
+  else if (q.includes('thống kê') || q.includes('nợ')) navigate('statistics');
+  else if (q.includes('căn')) navigate('apartments');
+  else if (q.includes('hộ')) navigate('households');
+  else if (q.includes('đợt')) navigate('fee-periods');
+  else if (q.includes('cư dân')) navigate('residents');
+  else navigate('command-center');
+}
+
+/* ==================== VIEW 1: COMMAND CENTER (STITCH EXACT) ==================== */
+let ccData = { cards: [], debtAging: [], expiring: [] };
+let ccMode = 'finance';
+let ccTab = 'floorplan';
+let ccSelectedAptId = null;
+let ccFloorFilter = 'ALL';
+
+async function renderCommandCenter() {
+  const container = document.getElementById('page-container');
+  container.innerHTML = `<div class="p-8 text-center text-light-on-surface-variant">Đang tải dữ liệu Trung tâm Điều hành...</div>`;
+  try {
+    ccData = await apiGet('/api/admin/command-center');
+    if (!ccSelectedAptId && ccData.cards.length > 0) {
+      const withDebt = ccData.cards.find(c => Number(c.debtAmount) > 0);
+      ccSelectedAptId = (withDebt || ccData.cards[0]).apartmentId;
+    }
+    paintCommandCenter();
+  } catch (e) { container.innerHTML = `<div class="p-6 text-light-error">${e.message}</div>`; }
+}
+
+function paintCommandCenter() {
+  const floors = [...new Set(ccData.cards.map(c => c.floor))].sort((a, b) => a - b);
+  if (ccFloorFilter === 'ALL' && floors.length > 0) ccFloorFilter = String(floors[0]);
+
+  const container = document.getElementById('page-container');
+  container.innerHTML = `
+    <div class="w-full flex flex-col gap-5">
+      <div role="tablist" class="flex items-center gap-6 border-b border-light-outline-variant">
+        <button onclick="ccTab='floorplan';paintCommandCenter()" class="pb-3 border-b-2 ${ccTab==='floorplan'?'border-royal-blue text-navy':'border-transparent text-light-on-surface-variant'} font-body text-label-lg">Bản đồ Mặt bằng Tầng &amp; VietQR</button>
+        <button onclick="ccTab='aging';paintCommandCenter()" class="pb-3 border-b-2 ${ccTab==='aging'?'border-royal-blue text-navy':'border-transparent text-light-on-surface-variant'} font-body text-label-lg">Phân loại Tuổi nợ &amp; Nhắc cước (${ccData.debtAging.length})</button>
+        <button onclick="ccTab='expiring';paintCommandCenter()" class="pb-3 border-b-2 ${ccTab==='expiring'?'border-royal-blue text-navy':'border-transparent text-light-on-surface-variant'} font-body text-label-lg">Tạm trú / Tạm vắng sắp hết hạn (${ccData.expiring.length})</button>
+      </div>
+      <div id="cc-tab-body"></div>
+    </div>`;
+
+  const body = document.getElementById('cc-tab-body');
+  if (ccTab === 'aging') {
+    body.innerHTML = `
+      <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden">
+        <table class="w-full border-collapse text-left">
+          <thead class="bg-light-surface border-b border-light-outline-variant">
+            <tr>
+              <th class="px-4 py-3 text-label-md text-light-on-surface-variant">Phòng</th>
+              <th class="px-4 py-3 text-label-md text-light-on-surface-variant">Chủ hộ</th>
+              <th class="px-4 py-3 text-label-md text-light-on-surface-variant">Kỳ thu</th>
+              <th class="px-4 py-3 text-label-md text-light-on-surface-variant">Hạn nộp</th>
+              <th class="px-4 py-3 text-right text-label-md text-light-on-surface-variant">Còn nợ</th>
+              <th class="px-4 py-3 text-right text-label-md text-light-on-surface-variant">Trễ hạn</th>
+              <th class="px-4 py-3 text-label-md text-light-on-surface-variant">Nhóm tuổi nợ</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-light-outline-variant">
+            ${ccData.debtAging.map(d => `
+              <tr class="hover:bg-light-surface">
+                <td class="px-4 py-3 font-mono text-mono-sm text-light-primary">${d.roomNumber}</td>
+                <td class="px-4 py-3 text-body-md">${d.ownerName}</td>
+                <td class="px-4 py-3 text-body-sm text-light-on-surface-variant">${d.periodName}</td>
+                <td class="px-4 py-3 text-body-sm tabular-nums">${d.dueDate || '—'}</td>
+                <td class="px-4 py-3 text-right font-mono text-mono-sm text-light-error tabular-nums">${fmtVnd(d.debtAmount)}</td>
+                <td class="px-4 py-3 text-right text-body-sm tabular-nums">${d.daysOverdue} ngày</td>
+                <td class="px-4 py-3"><span class="px-2.5 py-0.5 rounded-full bg-light-error-container text-light-on-error-container text-label-sm">${d.agingBucket}</span></td>
+              </tr>`).join('') || '<tr><td colspan="7" class="p-6 text-center text-light-on-surface-variant">Không có công nợ quá hạn.</td></tr>'}
+          </tbody>
+        </table>
+      </div>`;
+    return;
+  }
+  if (ccTab === 'expiring') {
+    body.innerHTML = `
+      <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden">
+        <table class="w-full border-collapse text-left">
+          <thead class="bg-light-surface border-b border-light-outline-variant">
+            <tr>
+              <th class="px-4 py-3 text-label-md text-light-on-surface-variant">Họ tên cư dân</th>
+              <th class="px-4 py-3 text-label-md text-light-on-surface-variant">Phòng</th>
+              <th class="px-4 py-3 text-label-md text-light-on-surface-variant">Loại biến động</th>
+              <th class="px-4 py-3 text-label-md text-light-on-surface-variant">Ngày hết hạn</th>
+              <th class="px-4 py-3 text-right text-label-md text-light-on-surface-variant">Còn lại</th>
+              <th class="px-4 py-3 text-label-md text-light-on-surface-variant">Lý do</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-light-outline-variant">
+            ${ccData.expiring.map(e => `
+              <tr class="hover:bg-light-surface">
+                <td class="px-4 py-3 text-title-sm">${e.fullName}</td>
+                <td class="px-4 py-3 font-mono text-mono-sm text-light-primary">${e.roomNumber}</td>
+                <td class="px-4 py-3 text-body-sm">${e.changeType}</td>
+                <td class="px-4 py-3 text-body-sm tabular-nums">${e.endDate || '—'}</td>
+                <td class="px-4 py-3 text-right text-body-sm text-light-warning tabular-nums">${e.daysRemaining} ngày</td>
+                <td class="px-4 py-3 text-body-sm text-light-on-surface-variant">${e.reason || '—'}</td>
+              </tr>`).join('') || '<tr><td colspan="6" class="p-6 text-center text-light-on-surface-variant">Không có hồ sơ sắp hết hạn.</td></tr>'}
+          </tbody>
+        </table>
+      </div>`;
+    return;
+  }
+
+  const floorCards = ccFloorFilter === 'ALL_FLOORS'
+    ? ccData.cards
+    : ccData.cards.filter(c => String(c.floor) === ccFloorFilter);
+  const selected = ccData.cards.find(c => c.apartmentId === ccSelectedAptId) || floorCards[0] || ccData.cards[0];
+
+  body.innerHTML = `
+    <div class="flex flex-col gap-5">
+      <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md px-5 py-3.5 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-4">
+          <label class="inline-flex items-center gap-2">
+            <span class="text-label-md text-light-on-surface-variant">Tầng</span>
+            <select onchange="ccFloorFilter=this.value;paintCommandCenter()" class="rounded border border-light-outline-variant bg-light-surface pl-3 pr-10 min-w-52 py-1.5 text-label-lg text-light-on-surface">
+              ${floors.map(f => `<option value="${f}" ${String(f)===ccFloorFilter?'selected':''}>Tầng ${f} (${ccData.cards.filter(x=>x.floor===f).length} căn)</option>`).join('')}
+              <option value="ALL_FLOORS" ${ccFloorFilter==='ALL_FLOORS'?'selected':''}>Tất cả các tầng (${ccData.cards.length} căn)</option>
+            </select>
+          </label>
+          <div class="inline-flex items-center p-1 rounded bg-light-surface border border-light-outline-variant gap-1">
+            <button onclick="ccMode='residency';paintCommandCenter()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm ${ccMode==='residency'?'bg-light-surface-container-lowest text-navy shadow-sm':'text-light-on-surface-variant'} text-label-md">
+              <span class="material-symbols-outlined text-title-md">apartment</span><span>Cư trú</span>
+            </button>
+            <button onclick="ccMode='finance';paintCommandCenter()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm ${ccMode==='finance'?'bg-light-surface-container-lowest text-navy shadow-sm':'text-light-on-surface-variant'} text-label-md">
+              <span class="material-symbols-outlined text-title-md">payments</span><span>Tài chính</span>
+            </button>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-4 text-body-sm text-light-on-surface-variant">
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-light-success"></span>Đã thu đủ / Đang ở</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-light-warning"></span>Đóng một phần / Bảo trì</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-light-error"></span>Chưa đóng</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-light-outline-variant"></span>Trống</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <section class="lg:col-span-7 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 flex flex-col gap-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="font-headline text-title-lg text-light-on-surface">Sơ đồ Căn hộ ${ccFloorFilter==='ALL_FLOORS'?'— Tất cả tầng':'— Tầng ' + ccFloorFilter}</h2>
+              <p class="text-body-sm text-light-on-surface-variant">Nhấp vào từng căn hộ để xem chi tiết công nợ và mã VietQR</p>
+            </div>
+            <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">${floorCards.length} căn hộ</span>
+          </div>
+          <div class="grid grid-cols-3 gap-3.5">
+            ${floorCards.map(c => {
+              const isSel = selected && c.apartmentId === selected.apartmentId;
+              const debt = Number(c.debtAmount || 0);
+              const paid = Number(c.paidAmount || 0);
+              let dot = 'bg-light-success', box = 'bg-light-surface border-light-outline-variant', statusTxt = 'Đã thu đủ', txtColor = 'text-light-success';
+              if (ccMode === 'residency') {
+                if (c.apartmentStatus === 'VACANT') { dot='bg-light-outline-variant'; box='bg-light-surface border-dashed border-light-outline-variant'; statusTxt='Căn trống'; txtColor='text-light-on-surface-variant'; }
+                else if (c.apartmentStatus === 'MAINTENANCE') { dot='bg-light-warning'; box='bg-light-warning-container/25 border-light-warning/40'; statusTxt='Đang bảo trì'; txtColor='text-light-warning'; }
+                else { statusTxt = `${c.residentCount} nhân khẩu · ${c.motorbikeCount}XM/${c.carCount}OT`; }
+              } else {
+                if (!c.billId) { dot='bg-light-outline-variant'; box='bg-light-surface border-dashed border-light-outline-variant'; statusTxt='Chưa lập HĐ'; txtColor='text-light-on-surface-variant'; }
+                else if (debt <= 0) { statusTxt='Đã thu đủ'; }
+                else if (paid > 0) { dot='bg-light-warning'; box='bg-light-warning-container/25 border-light-warning/40'; statusTxt='Nợ ' + fmtVnd(debt); txtColor='text-light-warning'; }
+                else { dot='bg-light-error'; box='bg-light-error-container/25 border-light-error/40'; statusTxt='Nợ ' + fmtVnd(debt); txtColor='text-light-error'; }
+              }
+              if (isSel) box = 'bg-light-surface-container-low border-2 border-royal-blue shadow-sm';
+              return `
+                <button type="button" onclick="ccSelectedAptId=${c.apartmentId};paintCommandCenter()"
+                  class="text-left ${box} border rounded p-3.5 hover:border-royal-blue transition-colors flex flex-col gap-2">
+                  <div class="flex items-center justify-between w-full">
+                    <span class="font-mono text-mono-md ${isSel?'text-navy font-semibold':'text-light-on-surface'}">${c.roomNumber}</span>
+                    <span class="w-2.5 h-2.5 rounded-full ${dot}"></span>
+                  </div>
+                  <p class="text-body-sm text-light-on-surface-variant truncate">${c.ownerName || 'Chưa bàn giao'} · ${c.areaM2} m²</p>
+                  <p class="text-label-sm ${txtColor} tabular-nums">${statusTxt}</p>
+                </button>`;
+            }).join('')}
+          </div>
+        </section>
+
+        <article class="lg:col-span-5 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-6 shadow-md flex flex-col gap-5">
+          ${selected ? renderCcInspector(selected) : '<p class="text-light-on-surface-variant">Chưa có căn hộ.</p>'}
+        </article>
+      </div>
+    </div>`;
+
+  if (selected) loadInspectorQr(selected);
+}
+
+function renderCcInspector(c) {
+  const debt = Number(c.debtAmount || 0);
+  const paid = Number(c.paidAmount || 0);
+  let badge = '<span class="px-2.5 py-0.5 rounded-full bg-light-success-container text-light-on-success-container text-label-sm">Đã thu đủ</span>';
+  if (!c.billId) badge = '<span class="px-2.5 py-0.5 rounded-full bg-light-surface-variant text-light-on-surface-variant text-label-sm">Chưa lập HĐ</span>';
+  else if (debt > 0 && paid > 0) badge = '<span class="px-2.5 py-0.5 rounded-full bg-light-warning-container text-light-on-warning-container text-label-sm">Đóng một phần</span>';
+  else if (debt > 0) badge = '<span class="px-2.5 py-0.5 rounded-full bg-light-error-container text-light-on-error-container text-label-sm">Chưa đóng</span>';
+
+  return `
+    <header class="border-b border-light-outline-variant pb-4">
+      <div class="flex items-center gap-2.5">
+        <h3 class="font-headline text-headline-md text-navy">Căn hộ ${c.roomNumber}</h3>
+        ${badge}
+      </div>
+      <p class="text-body-sm text-light-on-surface-variant mt-1">Chủ hộ: ${c.ownerName || 'Chưa gán'} · ${c.areaM2} m² · ${c.residentCount} nhân khẩu</p>
+    </header>
+    <div class="flex flex-col gap-2.5 bg-light-surface rounded p-4 border border-light-outline-variant">
+      <div class="flex justify-between text-body-sm"><span class="text-light-on-surface-variant">Kỳ phí gần nhất</span><span class="font-medium">${c.periodName || '—'}</span></div>
+      <div class="flex justify-between text-body-sm"><span class="text-light-on-surface-variant">Tổng hóa đơn kỳ</span><span class="font-mono text-mono-sm tabular-nums">${fmtVnd(c.totalAmount)}</span></div>
+      <div class="flex justify-between text-body-sm"><span class="text-light-on-surface-variant">Đã thanh toán</span><span class="font-mono text-mono-sm text-light-success tabular-nums">${fmtVnd(c.paidAmount)}</span></div>
+      <div class="border-t border-light-outline-variant pt-2.5 mt-1 flex items-center justify-between">
+        <span class="text-title-md text-light-on-surface">Còn nợ cần thanh toán</span>
+        <span class="font-headline text-headline-sm ${debt>0?'text-light-error':'text-light-success'} tabular-nums">${fmtVnd(debt)}</span>
+      </div>
+    </div>
+    <div class="bg-light-surface-container-low border border-light-outline-variant rounded-md p-4 flex items-center gap-4">
+      <div id="cc-qr-box" class="bg-light-surface-container-lowest p-2 rounded border border-light-outline-variant shrink-0 w-28 h-28 flex items-center justify-center text-body-sm text-light-on-surface-variant">QR...</div>
+      <div class="flex flex-col gap-1 min-w-0">
+        <span class="text-label-sm text-navy uppercase tracking-wider">MÃ VIETQR THANH TOÁN NHANH</span>
+        <p class="text-body-sm text-light-on-surface">Ngân hàng Vietcombank · CN Hà Nội</p>
+        <p class="font-mono text-mono-sm text-light-on-surface-variant">STK: 1026 8899 99</p>
+        <p id="cc-qr-nd" class="font-mono text-mono-sm text-royal-blue truncate">ND: BM ${c.roomNumber}</p>
+      </div>
+    </div>
+    <button type="button" onclick="navigate('payment')" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-royal-blue text-light-on-primary hover:bg-navy text-label-lg transition-colors">
+      <span class="material-symbols-outlined text-title-lg">payments</span>
+      <span>Chuyển sang Thu phí &amp; Biên lai</span>
+    </button>`;
+}
+
+async function loadInspectorQr(c) {
+  try {
+    const q = new URLSearchParams({ room: c.roomNumber, period: c.periodName || 'FEE', amount: String(c.debtAmount || 0) });
+    const res = await apiGet('/api/admin/vietqr?' + q.toString());
+    const box = document.getElementById('cc-qr-box');
+    const nd = document.getElementById('cc-qr-nd');
+    if (box) box.innerHTML = res.svg;
+    if (nd) nd.textContent = 'ND: ' + res.purpose;
+  } catch (_) {}
+}
+
+/* ==================== VIEW 2: PAYMENT (STITCH thu_ph_bi_n_lai) ==================== */
+let payState = { periods: [], bills: [], receipts: [], selectedBillId: null, keyword: '', periodId: '', debtOnly: false };
+
+async function renderPayment() {
+  const container = document.getElementById('page-container');
+  container.innerHTML = `<div class="p-8 text-center text-light-on-surface-variant">Đang tải dữ liệu Thu phí...</div>`;
+  await loadBillsAndPaint();
+}
+
+async function loadBillsAndPaint() {
+  const q = new URLSearchParams({ keyword: payState.keyword, periodId: payState.periodId, debtOnly: String(payState.debtOnly) });
+  const data = await apiGet('/api/admin/bills?' + q.toString());
+  payState.periods = data.periods || [];
+  payState.bills = data.bills || [];
+  if (!payState.selectedBillId || !payState.bills.some(b => b.billId === payState.selectedBillId)) {
+    payState.selectedBillId = payState.bills[0]?.billId || null;
+  }
+  if (payState.selectedBillId) {
+    const rec = await apiGet('/api/admin/receipts?billId=' + payState.selectedBillId);
+    payState.receipts = rec.receipts || [];
+  } else {
+    payState.receipts = [];
+  }
+  paintPayment();
+}
+
+function paintPayment() {
+  const sel = payState.bills.find(b => b.billId === payState.selectedBillId);
+  const debt = sel ? Number(sel.debtAmount || 0) : 0;
+  document.getElementById('page-container').innerHTML = `
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div class="lg:col-span-8 flex flex-col gap-5">
+        <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md px-4 py-3 flex flex-wrap items-center gap-3">
+          <div class="relative flex-1 min-w-52 flex items-center">
+            <span class="material-symbols-outlined absolute left-3 text-light-on-surface-variant text-title-md pointer-events-none">search</span>
+            <input id="pay-search" value="${payState.keyword}" placeholder="Tìm căn hộ (VD: P101, A-1204)..." onkeydown="if(event.key==='Enter'){payState.keyword=this.value;loadBillsAndPaint();}"
+              class="w-full rounded border border-light-outline-variant bg-light-surface pl-9 pr-3 py-2 text-body-sm focus:border-royal-blue focus:outline-none">
+          </div>
+          <select onchange="payState.periodId=this.value;loadBillsAndPaint()" class="rounded border border-light-outline-variant bg-light-surface pl-3 pr-9 py-2 text-body-sm">
+            <option value="">Tất cả kỳ phí</option>
+            ${payState.periods.map(p => `<option value="${p.id}" ${String(p.id)===String(payState.periodId)?'selected':''}>${p.name}</option>`).join('')}
+          </select>
+          <label class="inline-flex items-center gap-2 text-body-sm cursor-pointer">
+            <input type="checkbox" ${payState.debtOnly?'checked':''} onchange="payState.debtOnly=this.checked;loadBillsAndPaint()" class="rounded border-light-outline-variant text-royal-blue">
+            <span>Chỉ còn nợ</span>
+          </label>
+          <button onclick="payState.keyword=document.getElementById('pay-search').value;loadBillsAndPaint()" class="px-3.5 py-2 rounded bg-royal-blue text-light-on-primary text-label-md hover:bg-navy">Lọc</button>
+        </div>
+
+        <section class="flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <h2 class="font-headline text-title-lg text-light-on-surface">Danh sách hóa đơn</h2>
+            <span class="text-body-sm text-light-on-surface-variant">Hiển thị ${payState.bills.length} hóa đơn</span>
+          </div>
+          <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden">
+            <table class="w-full border-collapse text-left">
+              <thead class="bg-light-surface border-b border-light-outline-variant">
+                <tr>
+                  <th class="px-4 py-3 text-label-md text-light-on-surface-variant whitespace-nowrap">Phòng</th>
+                  <th class="px-4 py-3 text-label-md text-light-on-surface-variant">Kỳ phí</th>
+                  <th class="px-4 py-3 text-label-md text-light-on-surface-variant">Hạn nộp</th>
+                  <th class="px-4 py-3 text-right text-label-md text-light-on-surface-variant">Tổng tiền</th>
+                  <th class="px-4 py-3 text-right text-label-md text-light-on-surface-variant">Đã thu</th>
+                  <th class="px-4 py-3 text-right text-label-md text-light-on-surface-variant">Còn nợ</th>
+                  <th class="px-4 py-3 text-label-md text-light-on-surface-variant">Trạng thái</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-light-outline-variant">
+                ${payState.bills.map(b => {
+                  const isSel = sel && b.billId === sel.billId;
+                  const bd = Number(b.debtAmount || 0);
+                  const bp = Number(b.paidAmount || 0);
+                  let bdg = '<span class="px-2.5 py-0.5 rounded-full bg-light-success-container text-light-on-success-container text-label-sm whitespace-nowrap">Đã thu đủ</span>';
+                  if (bd > 0 && bp > 0) bdg = '<span class="px-2.5 py-0.5 rounded-full bg-light-warning-container text-light-on-warning-container text-label-sm whitespace-nowrap">Đóng một phần</span>';
+                  else if (bd > 0) bdg = '<span class="px-2.5 py-0.5 rounded-full bg-light-error-container text-light-on-error-container text-label-sm whitespace-nowrap">Chưa đóng</span>';
+                  return `
+                    <tr onclick="payState.selectedBillId=${b.billId};loadBillsAndPaint()" class="${isSel?'bg-light-surface-container-low':'hover:bg-light-surface'} cursor-pointer">
+                      <td class="px-4 py-3 font-mono text-mono-sm text-navy font-semibold whitespace-nowrap">${b.roomNumber}</td>
+                      <td class="px-4 py-3 text-body-sm">${b.periodName}</td>
+                      <td class="px-4 py-3 text-body-sm tabular-nums">${b.dueDate}</td>
+                      <td class="px-4 py-3 text-right font-mono text-mono-sm tabular-nums">${fmtNum(b.totalAmount)}</td>
+                      <td class="px-4 py-3 text-right font-mono text-mono-sm text-light-success tabular-nums">${fmtNum(b.paidAmount)}</td>
+                      <td class="px-4 py-3 text-right font-mono text-mono-sm ${bd>0?'text-light-error':'text-light-on-surface-variant'} tabular-nums">${fmtNum(b.debtAmount)}</td>
+                      <td class="px-4 py-3">${bdg}</td>
+                    </tr>`;
+                }).join('') || '<tr><td colspan="7" class="p-6 text-center text-light-on-surface-variant">Chưa có hóa đơn phù hợp</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="flex flex-col gap-3">
+          <h2 class="font-headline text-title-lg text-light-on-surface">Lịch sử biên lai</h2>
+          <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md divide-y divide-light-outline-variant">
+            ${payState.receipts.map(r => `
+              <div class="px-4 py-3 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                  <span class="material-symbols-outlined text-light-success text-title-lg">check_circle</span>
+                  <div>
+                    <p class="text-title-sm text-light-on-surface">${r.receiptCode}</p>
+                    <p class="text-body-sm text-light-on-surface-variant tabular-nums">${r.paymentDate} · ${r.paymentMethod} · ${fmtVnd(r.amountPaid)}</p>
+                  </div>
+                </div>
+                <button onclick="showReceiptModal('${r.receiptCode}','${r.paymentDate}','${r.paymentMethod}',${r.amountPaid},'${sel?sel.roomNumber:''}')"
+                  class="px-2.5 py-1 rounded border border-light-outline-variant text-label-md hover:bg-light-surface">Xem biên lai</button>
+              </div>`).join('') || '<div class="p-4 text-body-sm text-light-on-surface-variant">Chưa có biên lai nào cho hóa đơn này.</div>'}
+          </div>
+        </section>
+      </div>
+
+      <aside class="lg:col-span-4 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-6 shadow-md flex flex-col gap-4 sticky top-20">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="font-headline text-headline-sm text-light-on-surface">Ghi nhận thanh toán</h2>
+            <p class="text-body-sm text-light-on-surface-variant">${sel ? `Căn hộ ${sel.roomNumber} · ${sel.periodName}` : 'Chọn hóa đơn bên trái'}</p>
+          </div>
+          ${sel ? `<span class="px-2.5 py-0.5 rounded bg-light-surface-container-low text-navy font-mono text-mono-sm">HĐ-${sel.billId}</span>` : ''}
+        </div>
+        <div class="rounded bg-light-error-container/40 border border-light-error/30 px-4 py-3 flex items-center justify-between">
+          <span class="text-label-md text-light-on-error-container">Còn nợ</span>
+          <span class="font-headline text-headline-md text-light-error tabular-nums">${fmtVnd(debt)}</span>
+        </div>
+        <label class="flex flex-col gap-1.5">
+          <span class="text-label-md text-light-on-surface">Số tiền thực nhận (VNĐ)</span>
+          <input id="pay-amount" type="number" step="1000" value="${debt > 0 ? debt : ''}" oninput="updatePayCalc(${debt})"
+            class="w-full rounded border border-light-outline-variant px-3 py-2 text-right font-mono text-mono-md focus:border-royal-blue focus:outline-none">
+        </label>
+        <div class="grid grid-cols-2 gap-3">
+          <label class="flex flex-col gap-1.5">
+            <span class="text-label-md">Phương thức</span>
+            <select id="pay-method" class="rounded border border-light-outline-variant px-2.5 py-2 text-body-sm">
+              <option>Chuyển khoản</option><option>Tiền mặt</option><option>Thẻ ngân hàng</option><option>Ví điện tử</option>
+            </select>
+          </label>
+          <label class="flex flex-col gap-1.5">
+            <span class="text-label-md">Ngày thu</span>
+            <input id="pay-date" type="date" value="${new Date().toISOString().slice(0,10)}" class="rounded border border-light-outline-variant px-2.5 py-2 text-body-sm">
+          </label>
+        </div>
+        <label class="flex flex-col gap-1.5">
+          <span class="text-label-md">Ghi chú</span>
+          <textarea id="pay-notes" rows="2" placeholder="Ghi chú tùy chọn..." class="rounded border border-light-outline-variant px-3 py-2 text-body-sm"></textarea>
+        </label>
+        <div class="rounded bg-light-surface border border-light-outline-variant p-3 flex flex-col gap-1.5 text-body-sm">
+          <div class="flex justify-between"><span class="text-light-on-surface-variant">Ghi nhận</span><span id="pay-calc-applied" class="font-mono text-light-success tabular-nums">${fmtVnd(debt)}</span></div>
+          <div class="flex justify-between"><span class="text-light-on-surface-variant">Tiền thừa</span><span id="pay-calc-change" class="font-mono tabular-nums">0 đ</span></div>
+        </div>
+        <button type="button" ${!sel || debt <= 0 ? 'disabled' : ''} onclick="submitPayment(${sel?.billId || 0}, ${debt})"
+          class="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded bg-royal-blue text-light-on-primary hover:bg-navy disabled:opacity-50 text-label-lg">
+          <span class="material-symbols-outlined text-title-lg">check_circle</span>
+          <span>Xác nhận thu</span>
+        </button>
+      </aside>
+    </div>`;
+}
+
+function updatePayCalc(debt) {
+  const val = Number(document.getElementById('pay-amount')?.value || 0);
+  const applied = Math.min(Math.max(val, 0), debt);
+  const change = Math.max(0, val - debt);
+  document.getElementById('pay-calc-applied').textContent = fmtVnd(applied);
+  document.getElementById('pay-calc-change').textContent = fmtVnd(change);
+}
+
+async function submitPayment(billId, debt) {
+  const amount = Number(document.getElementById('pay-amount').value || 0);
+  if (amount <= 0) { toast('Số tiền thực nhận phải > 0', true); return; }
+  try {
+    const r = await apiPost('/api/admin/payments', {
+      billId, debt, amount,
+      method: document.getElementById('pay-method').value,
+      date: document.getElementById('pay-date').value,
+      notes: document.getElementById('pay-notes').value
+    });
+    toast('Đã ghi nhận biên lai ' + r.receiptCode);
+    await loadBillsAndPaint();
+  } catch (e) { toast(e.message, true); }
+}
+
+function showReceiptModal(code, date, method, amount, room) {
+  openModal(`
+    <div class="flex justify-between items-center border-b border-light-outline-variant pb-3">
+      <h3 class="font-headline text-headline-sm text-navy">Biên lai Thu phí — ${code}</h3>
+      <button onclick="closeModal()" class="text-light-on-surface-variant hover:text-light-on-surface">✕</button>
+    </div>
+    <div class="bg-light-surface border border-light-outline-variant rounded p-4 flex flex-col gap-2 text-body-md">
+      <div class="flex justify-between"><span class="text-light-on-surface-variant">Căn hộ</span><strong>${room}</strong></div>
+      <div class="flex justify-between"><span class="text-light-on-surface-variant">Ngày thu</span><span>${date}</span></div>
+      <div class="flex justify-between"><span class="text-light-on-surface-variant">Phương thức</span><span>${method}</span></div>
+      <div class="flex justify-between pt-2 border-t border-light-outline-variant"><span class="font-semibold">Số tiền đã thu</span><strong class="text-light-success font-mono">${fmtVnd(amount)}</strong></div>
+    </div>
+    <div class="flex justify-end gap-2">
+      <button onclick="window.print()" class="px-4 py-2 rounded bg-royal-blue text-light-on-primary text-label-md">In biên lai</button>
+      <button onclick="closeModal()" class="px-4 py-2 rounded border border-light-outline-variant text-label-md">Đóng</button>
+    </div>`);
+}
+
+/* ==================== VIEW 3: STATISTICS (STITCH th_ng_k_c_ng_n + DONUT) ==================== */
+let statState = {
+  from: new Date(new Date().getFullYear(), 0, 1).toISOString().slice(0, 10),
+  to: new Date().toISOString().slice(0, 10),
+  granularity: 'MONTH'
+};
+
+async function renderStatistics() {
+  const container = document.getElementById('page-container');
+  container.innerHTML = `<div class="p-8 text-center text-light-on-surface-variant">Đang tổng hợp thống kê...</div>`;
+  try {
+    const q = new URLSearchParams(statState);
+    const d = await apiGet('/api/admin/statistics?' + q.toString());
+    const pts = d.revenuePoints || [];
+    const maxVal = Math.max(1, ...pts.map(p => Number(p.amount || 0)));
+    const totalBills = Math.max(1, Number(d.totalBills || 0));
+    const paidPct = Math.round((Number(d.paidCount) / totalBills) * 1000) / 10;
+    const partPct = Math.round((Number(d.partialCount) / totalBills) * 1000) / 10;
+    const unpdPct = Math.round((Number(d.unpaidCount) / totalBills) * 1000) / 10;
+    const C = 2 * Math.PI * 52;
+    const paidLen = (Number(d.paidCount) / totalBills) * C;
+    const partLen = (Number(d.partialCount) / totalBills) * C;
+    const unpdLen = (Number(d.unpaidCount) / totalBills) * C;
+
+    container.innerHTML = `
+      <div class="flex flex-col gap-6">
+        <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md px-5 py-3.5 flex flex-wrap items-center justify-between gap-4">
+          <div class="flex flex-wrap items-center gap-3">
+            <span class="text-label-md text-light-on-surface-variant">Khoảng thời gian</span>
+            <input type="date" value="${statState.from}" onchange="statState.from=this.value" class="rounded border border-light-outline-variant px-3 py-1.5 text-body-sm">
+            <span class="text-body-sm text-light-on-surface-variant">đến</span>
+            <input type="date" value="${statState.to}" onchange="statState.to=this.value" class="rounded border border-light-outline-variant px-3 py-1.5 text-body-sm">
+            <span class="text-label-md text-light-on-surface-variant ml-2">Nhóm theo</span>
+            <select onchange="statState.granularity=this.value" class="rounded border border-light-outline-variant pl-3 pr-9 py-1.5 text-body-sm">
+              <option value="MONTH" ${statState.granularity==='MONTH'?'selected':''}>Theo tháng</option>
+              <option value="QUARTER" ${statState.granularity==='QUARTER'?'selected':''}>Theo quý</option>
+              <option value="YEAR" ${statState.granularity==='YEAR'?'selected':''}>Theo năm</option>
+            </select>
+            <button onclick="renderStatistics()" class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded bg-royal-blue text-light-on-primary hover:bg-navy text-label-md">Cập nhật</button>
+          </div>
+          <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded border border-light-outline-variant text-label-md hover:bg-light-surface">In thống kê</button>
+        </div>
+
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 shadow-sm flex flex-col gap-2">
+            <div class="flex justify-between"><span class="text-label-md text-light-on-surface-variant">Doanh thu đã thu trong kỳ</span><span class="material-symbols-outlined text-light-primary">payments</span></div>
+            <p class="font-headline text-headline-lg text-light-on-surface tabular-nums">${fmtVnd(d.totalRevenue)}</p>
+            <span class="text-body-sm text-light-success">Tiền thực thu đã ghi nhận biên lai</span>
+          </article>
+          <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 shadow-sm flex flex-col gap-2">
+            <div class="flex justify-between"><span class="text-label-md text-light-on-surface-variant">Tổng nợ trong kỳ</span><span class="material-symbols-outlined text-light-error">account_balance_wallet</span></div>
+            <p class="font-headline text-headline-lg text-light-error tabular-nums">${fmtVnd(d.totalDebt)}</p>
+            <span class="text-body-sm text-light-on-surface-variant">${(d.debts||[]).length} hóa đơn còn dư nợ cần thu</span>
+          </article>
+          <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 shadow-sm flex flex-col gap-2">
+            <div class="flex justify-between"><span class="text-label-md text-light-on-surface-variant">Tỷ lệ hoàn thành</span><span class="material-symbols-outlined text-light-success">donut_large</span></div>
+            <p class="font-headline text-headline-lg text-navy tabular-nums">${d.completionRate}%</p>
+            <span class="text-body-sm text-light-on-surface-variant">${d.paidCount} / ${d.totalBills} hóa đơn đã đóng đủ</span>
+          </article>
+        </section>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          <section class="lg:col-span-7 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-6 flex flex-col gap-4">
+            <div class="flex justify-between items-start">
+              <div>
+                <h2 class="font-headline text-title-lg">Doanh thu đã thu</h2>
+                <p class="text-body-sm text-light-on-surface-variant">Theo từng kỳ thu trong khoảng đã chọn</p>
+              </div>
+            </div>
+            <div class="h-56 flex items-end gap-3 pt-6 pb-2 px-2 border-b border-light-outline-variant">
+              ${pts.map((p, idx) => {
+                const h = Math.max(6, Math.round((Number(p.amount) / maxVal) * 165));
+                const isLast = idx === pts.length - 1;
+                return `
+                  <div class="flex-1 flex flex-col items-center gap-2 min-w-0">
+                    <span class="font-mono text-mono-sm ${isLast?'text-navy font-semibold':'text-light-on-surface-variant'} truncate">${fmtNum(p.amount)}</span>
+                    <div class="w-full max-w-12 rounded-t ${isLast?'bg-royal-blue':'bg-light-secondary-container hover:bg-royal-blue'} transition-colors" style="height:${h}px"></div>
+                    <span class="text-body-sm text-light-on-surface-variant truncate">${p.period}</span>
+                  </div>`;
+              }).join('') || '<p class="text-light-on-surface-variant m-auto">Chưa có dữ liệu doanh thu.</p>'}
+            </div>
+          </section>
+
+          <section class="lg:col-span-5 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-6 flex flex-col justify-between gap-4">
+            <div>
+              <h2 class="font-headline text-title-lg">Tỷ trọng trạng thái thanh toán</h2>
+              <p class="text-body-sm text-light-on-surface-variant">Phân bổ trên tổng ${d.totalBills} hóa đơn trong kỳ</p>
+            </div>
+            <div class="flex items-center justify-center gap-8 my-auto py-4">
+              <div class="relative w-36 h-36 flex items-center justify-center">
+                <svg viewBox="0 0 120 120" class="w-full h-full -rotate-90">
+                  <circle cx="60" cy="60" r="52" fill="none" stroke="#E5EEFF" stroke-width="14"/>
+                  <circle cx="60" cy="60" r="52" fill="none" stroke="#006E2D" stroke-width="14" stroke-dasharray="${paidLen} ${C}"/>
+                  <circle cx="60" cy="60" r="52" fill="none" stroke="#904D00" stroke-width="14" stroke-dasharray="${partLen} ${C}" stroke-dashoffset="-${paidLen}"/>
+                  <circle cx="60" cy="60" r="52" fill="none" stroke="#BF0715" stroke-width="14" stroke-dasharray="${unpdLen} ${C}" stroke-dashoffset="-${paidLen + partLen}"/>
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center">
+                  <span class="font-headline text-headline-md text-light-on-surface tabular-nums">${paidPct}%</span>
+                  <span class="text-body-sm text-light-on-surface-variant">Đã thu đủ</span>
+                </div>
+              </div>
+              <div class="flex flex-col gap-3">
+                <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-light-success"></span><span class="text-body-sm w-28">Đã thu đủ</span><span class="font-mono text-mono-sm tabular-nums">${paidPct}% (${d.paidCount})</span></div>
+                <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-light-warning"></span><span class="text-body-sm w-28">Đóng một phần</span><span class="font-mono text-mono-sm tabular-nums">${partPct}% (${d.partialCount})</span></div>
+                <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-light-error"></span><span class="text-body-sm w-28">Chưa đóng</span><span class="font-mono text-mono-sm tabular-nums">${unpdPct}% (${d.unpaidCount})</span></div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <section class="flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <h2 class="font-headline text-title-lg">Danh sách công nợ</h2>
+            <button onclick="navigate('payment')" class="text-label-md text-light-primary hover:underline">Chuyển sang Thu phí &amp; Biên lai →</button>
+          </div>
+          <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden">
+            <table class="w-full border-collapse text-left">
+              <thead class="bg-light-surface border-b border-light-outline-variant">
+                <tr>
+                  <th class="px-4 py-3 text-label-md text-light-on-surface-variant">Phòng</th>
+                  <th class="px-4 py-3 text-label-md text-light-on-surface-variant">Kỳ phí</th>
+                  <th class="px-4 py-3 text-right text-label-md text-light-on-surface-variant">Còn nợ (VNĐ)</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-light-outline-variant">
+                ${(d.debts||[]).map(x => `
+                  <tr class="hover:bg-light-surface">
+                    <td class="px-4 py-3 font-mono text-mono-sm text-navy font-semibold">${x.roomNumber}</td>
+                    <td class="px-4 py-3 text-body-sm text-light-on-surface-variant">${x.periodName}</td>
+                    <td class="px-4 py-3 text-right font-mono text-mono-sm text-light-error tabular-nums">${fmtVnd(x.debtAmount)}</td>
+                  </tr>`).join('') || '<tr><td colspan="3" class="p-6 text-center text-light-on-surface-variant">Không có công nợ trong kỳ.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>`;
+  } catch (e) { container.innerHTML = `<div class="p-6 text-light-error">${e.message}</div>`; }
+}
+
+/* ==================== VIEW 4: APARTMENTS (STITCH qu_n_l_c_n_h + apartments-floorplan) ==================== */
+let aptSearch = '', aptFloor = '', aptStatus = '', aptArea = '', aptViewMode = 'table', aptSelectedId = null, aptPlanFloor = null, aptCache = [];
+async function renderApartments(skipFetch = false) {
+  const container = document.getElementById('page-container');
+  if (!skipFetch || aptCache.length === 0) {
+    const data = await apiGet('/api/admin/apartments');
+    aptCache = data.apartments || [];
+  }
+  const all = aptCache;
+  const total = all.length;
+  const occ = all.filter(a => a.status === 'OCCUPIED').length;
+  const vac = all.filter(a => a.status === 'VACANT').length;
+  const rate = total > 0 ? ((occ / total) * 100).toFixed(1) : '0.0';
+  const floors = [...new Set(all.map(a => a.floor))].sort((a,b)=>a-b);
+  if (!aptPlanFloor && floors.length > 0) aptPlanFloor = floors[0];
+  if (aptFloor) aptPlanFloor = Number(aptFloor);
+
+  const filtered = all.filter(a => {
+    if (aptSearch && !a.roomNumber.toLowerCase().includes(aptSearch.toLowerCase()) && !(a.ownerName||'').toLowerCase().includes(aptSearch.toLowerCase()) && !String(a.floor).includes(aptSearch)) return false;
+    if (aptFloor && String(a.floor) !== aptFloor) return false;
+    if (aptStatus && a.status !== aptStatus) return false;
+    const area = Number(a.areaM2 || 0);
+    if (aptArea === 'lt60' && area >= 60) return false;
+    if (aptArea === '60-90' && (area < 60 || area > 90)) return false;
+    if (aptArea === 'gt90' && area <= 90) return false;
+    return true;
+  });
+
+  const floorRooms = filtered.filter(a => a.floor === aptPlanFloor);
+  const planRooms = floorRooms.length > 0 ? floorRooms : all.filter(a => a.floor === aptPlanFloor);
+  const selApt = planRooms.find(a => a.apartmentId === aptSelectedId) || planRooms[0] || filtered[0] || all[0];
+  if (selApt) aptSelectedId = selApt.apartmentId;
+
+  const pOcc = planRooms.filter(a => a.status === 'OCCUPIED').length;
+  const pVac = planRooms.filter(a => a.status === 'VACANT').length;
+  const pMnt = planRooms.filter(a => a.status === 'MAINTENANCE').length;
+  const topCount = planRooms.length >= 6 ? 4 : Math.floor(planRooms.length / 2);
+  const topWing = planRooms.slice(0, topCount);
+  const topLeftCount = Math.ceil(topWing.length / 2);
+  const topLeft = topWing.slice(0, topLeftCount);
+  const topRight = topWing.slice(topLeftCount);
+  const bottomWing = planRooms.slice(topCount);
+
+  const renderPlanCard = (a, isTopWing = false, outerHeight = 'h-36') => {
+    const isSel = selApt && a.apartmentId === selApt.apartmentId;
+    const st = a.status || 'VACANT';
+    let cardCls = 'border border-light-success/50 bg-light-surface-container-lowest hover:bg-light-success-container/20';
+    let badgeCls = 'bg-light-success-container text-light-on-success-container';
+    let dotHtml = '<span class="w-1.5 h-1.5 rounded-full bg-light-success shrink-0"></span>';
+    let badgeText = 'Đang ở';
+    let codeCls = 'text-navy';
+    if (st === 'VACANT') {
+      cardCls = 'border border-dashed border-light-outline-variant bg-light-surface-variant/50 hover:bg-light-surface-variant/80';
+      badgeCls = 'bg-light-surface-variant text-light-on-surface-variant';
+      dotHtml = '';
+      badgeText = 'Còn trống';
+      codeCls = 'text-light-on-surface-variant';
+    } else if (st === 'MAINTENANCE') {
+      cardCls = 'border border-light-warning/60 bg-light-warning-container/30 hover:bg-light-warning-container/50';
+      badgeCls = 'bg-light-warning-container text-light-on-warning-container';
+      dotHtml = '<span class="w-1.5 h-1.5 rounded-full bg-light-warning shrink-0"></span>';
+      badgeText = 'Bảo trì';
+      codeCls = 'text-light-on-warning-container';
+    }
+    if (isSel) {
+      cardCls = 'border-2 border-navy bg-light-surface-container-low ring-2 ring-navy/20';
+      codeCls = 'text-navy';
+    }
+    const metaLine = st === 'VACANT'
+      ? 'Chưa bàn giao'
+      : `${a.residentCount||0} NK · ${a.motorbikeCount||0} XM / ${a.carCount||0} Ô tô`;
+    const roomLabel = String(a.roomNumber || '').startsWith('P.') ? a.roomNumber : `P.${a.roomNumber}`;
+    return `
+      <button type="button" onclick="aptSelectedId=${a.apartmentId};renderApartments(true)" aria-pressed="${isSel?'true':'false'}"
+        class="w-full ${outerHeight} text-left rounded ${cardCls} ${isTopWing?'p-2.5':'p-3'} flex flex-col justify-between transition-colors min-w-0">
+        <div class="${isTopWing?'flex flex-col items-start gap-1':'flex flex-wrap items-center justify-between gap-1'} w-full">
+          <span class="font-mono text-mono-md ${codeCls} truncate">${roomLabel}</span>
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full ${badgeCls} text-label-sm whitespace-nowrap shrink-0">
+            ${dotHtml}<span>${badgeText}</span>
+          </span>
+        </div>
+        <div class="flex flex-col gap-0.5 min-w-0">
+          <span class="font-mono text-mono-sm ${st==='MAINTENANCE'?'text-light-on-warning-container':(st==='VACANT'?'text-light-on-surface-variant':'text-light-on-surface')} tabular-nums">${a.areaM2} m²</span>
+          <span class="text-body-sm text-light-on-surface-variant truncate tabular-nums">${metaLine}</span>
+        </div>
+      </button>`;
+  };
+
+  container.innerHTML = `
+    <div class="flex flex-col gap-5">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <p class="text-body-md text-light-on-surface-variant">Danh mục toàn bộ căn hộ — diện tích, trạng thái cư trú và chủ sở hữu.</p>
+        <div class="flex items-center gap-2.5">
+          <!-- Segmented Toggle Switch: Bảng | Sơ đồ tầng -->
+          <div role="tablist" aria-label="Chế độ xem căn hộ" class="inline-flex items-center p-1 rounded bg-light-surface-container-lowest border border-light-outline-variant gap-1">
+            <button type="button" onclick="aptViewMode='table';renderApartments(true)"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm text-label-md transition-colors ${aptViewMode==='table'?'bg-navy text-light-on-primary shadow-sm':'text-light-on-surface-variant hover:text-light-on-surface'}">
+              <span class="material-symbols-outlined text-title-md">table_rows</span><span>Bảng</span>
+            </button>
+            <button type="button" onclick="aptViewMode='floorplan';renderApartments(true)"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm text-label-md transition-colors ${aptViewMode==='floorplan'?'bg-navy text-light-on-primary shadow-sm':'text-light-on-surface-variant hover:text-light-on-surface'}">
+              <span class="material-symbols-outlined text-title-md">grid_view</span><span>Sơ đồ tầng</span>
+            </button>
+          </div>
+          <button onclick="openAddApartmentModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-royal-blue text-light-on-primary text-label-md hover:bg-navy">+ Thêm căn hộ</button>
+        </div>
+      </div>
+
+      <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 shadow-sm flex flex-col gap-1.5">
+          <div class="flex justify-between"><span class="text-label-sm text-light-on-surface-variant uppercase">TỔNG SỐ CĂN HỘ</span><span class="material-symbols-outlined text-navy">apartment</span></div>
+          <p class="font-headline text-headline-lg text-light-on-surface tabular-nums">${total}</p>
+        </article>
+        <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 shadow-sm flex flex-col gap-1.5">
+          <div class="flex justify-between"><span class="text-label-sm text-light-on-surface-variant uppercase">ĐANG CÓ NGƯỜI Ở</span><span class="material-symbols-outlined text-light-success">groups</span></div>
+          <p class="font-headline text-headline-lg text-light-success tabular-nums">${occ}</p>
+        </article>
+        <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 shadow-sm flex flex-col gap-1.5">
+          <div class="flex justify-between"><span class="text-label-sm text-light-on-surface-variant uppercase">CÒN TRỐNG</span><span class="material-symbols-outlined text-light-warning">meeting_room</span></div>
+          <p class="font-headline text-headline-lg text-light-warning tabular-nums">${vac}</p>
+        </article>
+        <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 shadow-sm flex flex-col gap-1.5">
+          <div class="flex justify-between"><span class="text-label-sm text-light-on-surface-variant uppercase">TỶ LỆ LẤP ĐẦY</span><span class="material-symbols-outlined text-royal-blue">pie_chart</span></div>
+          <p class="font-headline text-headline-lg text-navy tabular-nums">${rate}%</p>
+        </article>
+      </section>
+
+      <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md px-4 py-3 flex flex-wrap items-center gap-3">
+        <div class="relative flex-1 min-w-52 flex items-center">
+          <span class="material-symbols-outlined absolute left-3 text-light-on-surface-variant text-title-md pointer-events-none">search</span>
+          <input value="${aptSearch}" oninput="aptSearch=this.value;renderApartments(true)" placeholder="Tìm theo số phòng hoặc chủ hộ..." class="w-full rounded border border-light-outline-variant pl-9 pr-3 py-2 text-body-sm">
+        </div>
+        <select onchange="aptFloor=this.value;if(this.value)aptPlanFloor=Number(this.value);renderApartments(true)" class="rounded border border-light-outline-variant pl-3 pr-9 py-2 text-body-sm">
+          <option value="">Tầng: Tất cả</option>
+          ${floors.map(f => `<option value="${f}" ${String(f)===aptFloor?'selected':''}>Tầng ${f}</option>`).join('')}
+        </select>
+        <select onchange="aptStatus=this.value;renderApartments(true)" class="rounded border border-light-outline-variant pl-3 pr-9 py-2 text-body-sm">
+          <option value="">Trạng thái: Tất cả</option>
+          <option value="OCCUPIED" ${aptStatus==='OCCUPIED'?'selected':''}>Đang ở</option>
+          <option value="VACANT" ${aptStatus==='VACANT'?'selected':''}>Còn trống</option>
+          <option value="MAINTENANCE" ${aptStatus==='MAINTENANCE'?'selected':''}>Đang bảo trì</option>
+        </select>
+        <select onchange="aptArea=this.value;renderApartments(true)" class="rounded border border-light-outline-variant pl-3 pr-9 py-2 text-body-sm">
+          <option value="">Diện tích: Tất cả</option>
+          <option value="lt60" ${aptArea==='lt60'?'selected':''}>Dưới 60 m²</option>
+          <option value="60-90" ${aptArea==='60-90'?'selected':''}>60 – 90 m²</option>
+          <option value="gt90" ${aptArea==='gt90'?'selected':''}>Trên 90 m²</option>
+        </select>
+        <button onclick="aptSearch='';aptFloor='';aptStatus='';aptArea='';renderApartments(true)" class="px-3 py-2 rounded border border-light-outline-variant text-label-md hover:bg-light-surface">Đặt lại</button>
+      </div>
+
+      ${aptViewMode === 'table' ? `
+        <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden">
+          <table class="w-full border-collapse text-left">
+            <thead class="bg-light-surface border-b border-light-outline-variant">
+              <tr>
+                <th class="px-4 py-3 text-label-md text-light-on-surface-variant">Phòng</th>
+                <th class="px-4 py-3 text-label-md text-light-on-surface-variant">Tầng</th>
+                <th class="px-4 py-3 text-label-md text-light-on-surface-variant">Chủ hộ</th>
+                <th class="px-4 py-3 text-right text-label-md text-light-on-surface-variant">Diện tích (m²)</th>
+                <th class="px-4 py-3 text-right text-label-md text-light-on-surface-variant">Nhân khẩu</th>
+                <th class="px-4 py-3 text-label-md text-light-on-surface-variant">Trạng thái</th>
+                <th class="px-4 py-3 text-right text-label-md text-light-on-surface-variant">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-light-outline-variant">
+              ${filtered.map(a => {
+                const bdg = a.status==='OCCUPIED'?'bg-light-success-container text-light-on-success-container':(a.status==='MAINTENANCE'?'bg-light-warning-container text-light-on-warning-container':'bg-light-surface-variant text-light-on-surface-variant');
+                const lbl = a.status==='OCCUPIED'?'Đang ở':(a.status==='MAINTENANCE'?'Đang bảo trì':'Còn trống');
+                return `<tr class="hover:bg-light-surface">
+                  <td class="px-4 py-3 font-mono text-mono-sm text-navy font-semibold">${a.roomNumber}</td>
+                  <td class="px-4 py-3 text-body-sm">Tầng ${a.floor}</td>
+                  <td class="px-4 py-3 text-body-md">${a.ownerName || '— Chưa bàn giao —'}</td>
+                  <td class="px-4 py-3 text-right font-mono text-mono-sm tabular-nums">${a.areaM2}</td>
+                  <td class="px-4 py-3 text-right font-mono text-mono-sm tabular-nums">${a.residentCount}</td>
+                  <td class="px-4 py-3"><span class="px-2.5 py-0.5 rounded-full ${bdg} text-label-sm">${lbl}</span></td>
+                  <td class="px-4 py-3 text-right"><button onclick="aptSelectedId=${a.apartmentId};aptPlanFloor=${a.floor};aptViewMode='floorplan';renderApartments(true)" class="text-label-md text-light-primary hover:underline">Chi tiết</button></td>
+                </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      ` : `
+        <!-- CHẾ ĐỘ SƠ ĐỒ TẦNG TRỰC QUAN (STITCH apartments-floorplan) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <section class="lg:col-span-8 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 flex flex-col gap-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${floors.map(f => `
+                  <button type="button" onclick="aptPlanFloor=${f};aptFloor='';renderApartments(true)"
+                    class="px-3 py-1.5 rounded-full text-label-md transition-colors ${f===aptPlanFloor?'bg-navy text-light-on-primary shadow-sm':'bg-light-surface border border-light-outline-variant text-light-on-surface-variant hover:border-royal-blue'}">
+                    Tầng ${f}
+                  </button>`).join('')}
+              </div>
+              <div class="flex flex-wrap items-center gap-3 text-body-sm text-light-on-surface-variant">
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-light-success"></span>Đang ở (${pOcc})</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-light-outline-variant"></span>Còn trống (${pVac})</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-light-warning"></span>Bảo trì (${pMnt})</span>
+              </div>
+            </div>
+
+            <div class="bg-light-surface border border-light-outline-variant rounded-md p-4 flex flex-col gap-3" style="background-image:linear-gradient(to right,rgba(30,58,138,0.045) 1px,transparent 1px),linear-gradient(to bottom,rgba(30,58,138,0.045) 1px,transparent 1px);background-size:20px 20px;">
+              <!-- Top Wing: Left Apartments + Protruding Central Core + Right Apartments -->
+              <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-end pt-2">
+                ${topLeft.map((a, idx) => {
+                  const spanCls = topLeft.length <= 1 ? 'md:col-span-4' : 'md:col-span-2';
+                  const stepCls = (topLeft.length === 2 && idx === 0) ? 'pt-3' : 'pt-5';
+                  const hCls = (topLeft.length === 2 && idx === 0) ? 'h-44' : 'h-40';
+                  return `<div class="${spanCls} ${stepCls}">${renderPlanCard(a, true, hCls)}</div>`;
+                }).join('')}
+                ${topLeft.length === 0 ? '<div class="hidden md:block md:col-span-4"></div>' : ''}
+
+                <!-- Central Protruding Core + Flanking Exit Paths -->
+                <div class="md:col-span-4 flex items-stretch gap-1.5 -mt-2">
+                  <div class="w-6 shrink-0 flex flex-col items-center justify-end pb-1 gap-1 text-light-on-surface-variant">
+                    <span class="font-body text-label-sm uppercase tracking-wider [writing-mode:vertical-rl] rotate-180 whitespace-nowrap">Lối thoát hiểm</span>
+                    <span class="material-symbols-outlined text-title-md text-royal-blue" aria-hidden="true">south</span>
+                  </div>
+
+                  <div class="flex-1 min-w-0 rounded border-2 border-navy/30 bg-light-surface-container-low p-2 flex flex-col gap-1.5">
+                    <div class="rounded-sm border border-light-outline-variant bg-light-surface-container-lowest px-2 py-1.5 flex flex-col gap-1">
+                      <span class="font-body text-label-sm text-navy text-center uppercase tracking-wider">CẦU THANG BỘ</span>
+                      <svg viewBox="0 0 120 18" class="w-full h-3.5 text-navy/40" aria-hidden="true">
+                        <line x1="4" y1="3" x2="116" y2="3" stroke="currentColor" stroke-width="1"/>
+                        <line x1="4" y1="7" x2="116" y2="7" stroke="currentColor" stroke-width="1"/>
+                        <line x1="4" y1="11" x2="116" y2="11" stroke="currentColor" stroke-width="1"/>
+                        <line x1="4" y1="15" x2="116" y2="15" stroke="currentColor" stroke-width="1"/>
+                        <line x1="60" y1="1" x2="60" y2="17" stroke="currentColor" stroke-width="1.2"/>
+                      </svg>
+                    </div>
+                    <div class="grid grid-cols-2 gap-1.5">
+                      <div class="rounded-sm border border-light-outline-variant bg-light-surface-container-lowest px-1 py-1.5 text-center">
+                        <span class="font-body text-label-sm text-light-on-surface-variant leading-tight block">PHÒNG KỸ THUẬT</span>
+                      </div>
+                      <div class="rounded-sm border border-light-outline-variant bg-light-surface-container-lowest px-1 py-1.5 text-center">
+                        <span class="font-body text-label-sm text-light-on-surface-variant leading-tight block">PHÒNG THU RÁC</span>
+                      </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-1.5">
+                      <div class="rounded-sm border border-navy/30 bg-light-surface-container-lowest px-1 py-2 flex flex-col items-center justify-center gap-0.5">
+                        <span class="material-symbols-outlined text-title-md text-navy" aria-hidden="true">elevator</span>
+                        <span class="font-body text-label-sm text-navy text-center leading-tight">THANG MÁY 1</span>
+                      </div>
+                      <div class="rounded-sm border border-navy/30 bg-light-surface-container-lowest px-1 py-2 flex flex-col items-center justify-center gap-0.5">
+                        <span class="material-symbols-outlined text-title-md text-navy" aria-hidden="true">elevator</span>
+                        <span class="font-body text-label-sm text-navy text-center leading-tight">THANG MÁY 2</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="w-6 shrink-0 flex flex-col items-center justify-end pb-1 gap-1 text-light-on-surface-variant">
+                    <span class="font-body text-label-sm uppercase tracking-wider [writing-mode:vertical-rl] whitespace-nowrap">Lối thoát hiểm</span>
+                    <span class="material-symbols-outlined text-title-md text-royal-blue" aria-hidden="true">south</span>
+                  </div>
+                </div>
+
+                ${topRight.map((a, idx) => {
+                  const spanCls = topRight.length <= 1 ? 'md:col-span-4' : 'md:col-span-2';
+                  const isOuter = idx === topRight.length - 1 && topRight.length === 2;
+                  const stepCls = isOuter ? 'pt-3' : 'pt-5';
+                  const hCls = isOuter ? 'h-44' : 'h-40';
+                  return `<div class="${spanCls} ${stepCls}">${renderPlanCard(a, true, hCls)}</div>`;
+                }).join('')}
+                ${topRight.length === 0 ? '<div class="hidden md:block md:col-span-4"></div>' : ''}
+              </div>
+
+              <!-- Horizontal Main Corridor (HÀNH LANG CHUNG) -->
+              <div class="relative rounded border border-light-outline-variant bg-light-surface-container-lowest px-6 py-3 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <span class="w-2 h-2 rounded-sm border border-navy/40 bg-light-surface-container-low" aria-hidden="true"></span>
+                  <span class="w-2 h-2 rounded-sm border border-navy/40 bg-light-surface-container-low" aria-hidden="true"></span>
+                </div>
+                <div class="flex items-center gap-3 text-navy font-body text-label-md uppercase tracking-widest">
+                  <span class="h-px w-8 sm:w-12 bg-light-outline-variant" aria-hidden="true"></span>
+                  <span>HÀNH LANG CHUNG · TẦNG ${aptPlanFloor}</span>
+                  <span class="h-px w-8 sm:w-12 bg-light-outline-variant" aria-hidden="true"></span>
+                </div>
+                <div class="flex items-center gap-3">
+                  <span class="w-2 h-2 rounded-sm border border-navy/40 bg-light-surface-container-low" aria-hidden="true"></span>
+                  <span class="w-2 h-2 rounded-sm border border-navy/40 bg-light-surface-container-low" aria-hidden="true"></span>
+                </div>
+              </div>
+
+              <!-- Full-Width Bottom Wing -->
+              ${bottomWing.length > 0 ? (bottomWing.length === 4 ? `
+                <div class="grid grid-cols-2 md:grid-cols-12 gap-2.5 items-start">
+                  ${bottomWing.map((a, idx) => {
+                    const isCorner = (idx === 0 || idx === 3);
+                    return `<div class="col-span-1 md:col-span-3 ${isCorner ? '' : 'pb-3'}">${renderPlanCard(a, false, isCorner ? 'h-40' : 'h-36')}</div>`;
+                  }).join('')}
+                </div>
+              ` : `
+                <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 items-start">
+                  ${bottomWing.map(a => renderPlanCard(a, false, 'h-36')).join('')}
+                </div>
+              `) : ''}
+
+              <!-- Blueprint Footer Bar + Compass Rose -->
+              <div class="pt-3 mt-1 border-t border-light-outline-variant flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-col gap-0.5">
+                  <span class="font-headline text-label-md text-navy uppercase tracking-wider">MẶT BẰNG TẦNG ĐIỂN HÌNH — TẦNG ${aptPlanFloor} · ${planRooms.length} CĂN</span>
+                  <span class="font-body text-body-sm text-light-on-surface-variant">Khi xảy ra sự cố, sử dụng thang bộ thoát hiểm · Nhấp vào từng ô căn hộ để xem nhanh hồ sơ</span>
+                </div>
+                <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest" aria-label="La bàn hướng Bắc Nam">
+                  <div class="flex flex-col items-center leading-none">
+                    <span class="font-mono text-label-sm text-navy">B</span>
+                    <svg viewBox="0 0 16 20" class="w-3.5 h-4 text-navy" aria-hidden="true">
+                      <polygon points="8,1 12,10 8,8 4,10" fill="currentColor"/>
+                      <polygon points="8,19 12,10 8,12 4,10" fill="none" stroke="currentColor" stroke-width="1"/>
+                    </svg>
+                    <span class="font-mono text-label-sm text-light-on-surface-variant">N</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Right Quick-Detail Inspector (4 cols) -->
+          <aside class="lg:col-span-4 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-6 shadow-md flex flex-col gap-4 sticky top-20">
+            ${selApt ? (() => {
+              const bdg = selApt.status==='OCCUPIED'?'bg-light-success-container text-light-on-success-container':(selApt.status==='MAINTENANCE'?'bg-light-warning-container text-light-on-warning-container':'bg-light-surface-variant text-light-on-surface-variant');
+              const lbl = selApt.status==='OCCUPIED'?'Đang ở':(selApt.status==='MAINTENANCE'?'Đang bảo trì':'Còn trống');
+              return `
+                <header class="border-b border-light-outline-variant pb-3">
+                  <div class="flex items-center gap-2.5">
+                    <h3 class="font-headline text-headline-md text-navy">Căn hộ ${selApt.roomNumber}</h3>
+                    <span class="px-2.5 py-0.5 rounded-full ${bdg} text-label-sm">${lbl}</span>
+                  </div>
+                  <p class="text-body-sm text-light-on-surface-variant mt-1">Tầng ${selApt.floor} · Chung cư Blue Moon</p>
+                </header>
+                <div class="grid grid-cols-2 gap-3">
+                  <div class="bg-light-surface border border-light-outline-variant rounded p-3">
+                    <span class="text-body-sm text-light-on-surface-variant">Diện tích thông thủy</span>
+                    <p class="font-headline text-title-lg text-light-on-surface tabular-nums mt-0.5">${selApt.areaM2} m²</p>
+                  </div>
+                  <div class="bg-light-surface border border-light-outline-variant rounded p-3">
+                    <span class="text-body-sm text-light-on-surface-variant">Nhân khẩu đăng ký</span>
+                    <p class="font-headline text-title-lg text-light-on-surface tabular-nums mt-0.5">${selApt.residentCount} thành viên</p>
+                  </div>
+                </div>
+                <div class="flex flex-col gap-2 text-body-sm border-b border-light-outline-variant pb-3">
+                  <div class="flex justify-between"><span class="text-light-on-surface-variant">Chủ hộ</span><strong class="text-light-on-surface">${selApt.ownerName || 'Chưa bàn giao'}</strong></div>
+                </div>
+                <div class="flex flex-col gap-2">
+                  <span class="text-label-sm text-light-on-surface-variant uppercase tracking-wider">PHƯƠNG TIỆN ĐÃ ĐĂNG KÝ</span>
+                  <div class="bg-light-surface border border-light-outline-variant rounded p-3 flex items-center justify-between">
+                    <span class="inline-flex items-center gap-2 text-body-sm"><span class="material-symbols-outlined text-royal-blue">two_wheeler</span>Xe máy</span>
+                    <span class="font-mono text-mono-sm font-semibold">${selApt.motorbikeCount || 0}</span>
+                  </div>
+                  <div class="bg-light-surface border border-light-outline-variant rounded p-3 flex items-center justify-between">
+                    <span class="inline-flex items-center gap-2 text-body-sm"><span class="material-symbols-outlined text-navy">directions_car</span>Ô tô</span>
+                    <span class="font-mono text-mono-sm font-semibold">${selApt.carCount || 0}</span>
+                  </div>
+                </div>
+                <button onclick="openEditApartmentModal(${selApt.apartmentId})" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-royal-blue text-light-on-primary hover:bg-navy text-label-md">
+                  <span class="material-symbols-outlined text-title-md">edit</span><span>Sửa căn hộ</span>
+                </button>
+                <button onclick="openAdminParkingModal('${selApt.roomNumber}')" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded border border-royal-blue/40 bg-light-primary-container/30 text-navy hover:bg-light-primary-container/60 text-label-md">
+                  <span class="material-symbols-outlined text-title-md">local_parking</span><span>Xem sơ đồ bãi đỗ xe</span>
+                </button>
+                <button onclick="hhSearch='${selApt.roomNumber}';navigate('households')" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded border border-light-outline-variant hover:bg-light-surface text-label-md">
+                  <span class="material-symbols-outlined text-title-md">folder_shared</span><span>Xem sổ hộ khẩu</span>
+                </button>`;
+            })() : '<p class="text-body-sm text-light-on-surface-variant">Chọn một căn hộ để xem chi tiết.</p>'}
+          </aside>
+        </div>
+      `}
+    </div>`;
+}
+
+function openAdminParkingModal(highlightRoom = '') {
+  const sorted = [...aptCache].sort((a, b) => String(a.roomNumber || '').localeCompare(String(b.roomNumber || '')));
+  const bikeSlots = [];
+  const carSlots = [];
+  sorted.forEach(a => {
+    const r = a.roomNumber || 'N/A';
+    for (let i = 0; i < (a.motorbikeCount || 0); i++) bikeSlots.push(r);
+    for (let i = 0; i < (a.carCount || 0); i++) carSlots.push(r);
+  });
+  const totalBike = 76;
+  const totalCar = Math.max(18, Math.ceil((carSlots.length || 1) / 6) * 6);
+  const hl = (highlightRoom || '').toUpperCase();
+
+  const slotHtml = (code, owner, row, col, isCar) => {
+    const isMine = hl && owner && owner.toUpperCase() === hl;
+    const bg = isMine ? '#fef08a' : (owner ? '#dbeafe' : '#f1f5f9');
+    const bd = isMine ? '#ca8a04' : (owner ? '#2563eb' : '#cbd5e1');
+    const bw = isMine ? '2.5px' : '1.2px';
+    const tc = isMine ? '#854d0e' : (owner ? '#1e40af' : '#64748b');
+    const pos = isCar ? '' : `grid-row:${row + 1};grid-column:${col + 1};`;
+    const h = isCar ? '56px' : '44px';
+    return `<div onclick="${owner ? `closeModal();const t=aptCache.find(x=>x.roomNumber==='${owner}');if(t){aptSelectedId=t.apartmentId;aptPlanFloor=t.floor;renderApartments(true);}` : ''}"
+      title="${owner ? `Vị trí ${code} — Căn ${owner}` : `Vị trí ${code} — Trống`}"
+      style="${pos}height:${h};background:${bg};border:${bw} solid ${bd};border-radius:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.15;${owner ? 'cursor:pointer;' : ''}">
+      <span style="font-size:10.5px;font-weight:800;color:${tc};">${code}</span>
+      <span style="font-size:10px;font-weight:700;color:${tc};">${owner || 'TRỐNG'}</span>
+    </div>`;
+  };
+
+  const gridWidth = 15;
+  const sideHeights = [9, 7, 5, 3];
+  let bikeIdx = 0;
+  let bikeHtml = '';
+  for (let layer = 0; layer < 4; layer++) {
+    const leftCol = layer * 2;
+    const rightCol = gridWidth - 1 - layer * 2;
+    const bottomRow = sideHeights[layer];
+    for (let r = 0; r < bottomRow; r++) {
+      const code = 'B' + String(bikeIdx + 1).padStart(2, '0');
+      bikeHtml += slotHtml(code, bikeSlots[bikeIdx++] || null, r, leftCol, false);
+    }
+    for (let c = leftCol + 1; c < rightCol; c++) {
+      const code = 'B' + String(bikeIdx + 1).padStart(2, '0');
+      bikeHtml += slotHtml(code, bikeSlots[bikeIdx++] || null, bottomRow, c, false);
+    }
+    for (let r = bottomRow - 1; r >= 0; r--) {
+      const code = 'B' + String(bikeIdx + 1).padStart(2, '0');
+      bikeHtml += slotHtml(code, bikeSlots[bikeIdx++] || null, r, rightCol, false);
+    }
+  }
+
+  let carHtml = '';
+  for (let i = 0; i < totalCar; i++) {
+    const code = 'A' + String(i + 1).padStart(2, '0');
+    carHtml += slotHtml(code, carSlots[i] || null, 0, 0, true);
+  }
+
+  openModal(`
+    <div class="flex items-start justify-between gap-4 border-b border-light-outline-variant pb-3">
+      <div>
+        <h3 class="font-headline text-headline-sm text-navy">SƠ ĐỒ BÃI ĐỖ XE CHUNG CƯ BLUE MOON${hl ? ` — CĂN ${hl}` : ''}</h3>
+        <p class="text-body-sm text-light-on-surface-variant mt-0.5">Khu B - Xe máy (4 chữ U lồng nhau): ${bikeSlots.length}/${totalBike} chỗ &nbsp;|&nbsp; Khu A - Ô tô: ${carSlots.length}/${totalCar} chỗ</p>
+      </div>
+      <button onclick="closeModal()" class="px-3 py-1.5 rounded border border-light-outline-variant text-label-md hover:bg-light-surface">Đóng</button>
+    </div>
+    <div class="flex flex-wrap items-center gap-4 text-body-sm">
+      ${hl ? `<span class="inline-flex items-center gap-1.5"><span style="width:12px;height:18px;border-radius:4px;background:#fef08a;border:2px solid #ca8a04;display:inline-block;"></span>Xe của căn ${hl}</span>` : ''}
+      <span class="inline-flex items-center gap-1.5"><span style="width:12px;height:18px;border-radius:4px;background:#dbeafe;border:1.5px solid #2563eb;display:inline-block;"></span>Đã có xe đỗ</span>
+      <span class="inline-flex items-center gap-1.5"><span style="width:12px;height:18px;border-radius:4px;background:#f1f5f9;border:1.5px solid #94a3b8;display:inline-block;"></span>Chỗ trống</span>
+    </div>
+    <div class="rounded-lg border-2 border-royal-blue bg-white p-4 overflow-x-auto">
+      <div class="text-center font-headline text-label-lg text-navy mb-2">KHU B — BÃI ĐỖ XE MÁY (4 CHỮ U LỒNG NHAU)</div>
+      <div style="max-width:420px;margin:0 auto 12px;background:#78350f;color:#fef3c7;border-radius:8px;padding:7px 14px;text-align:center;font-size:11px;font-weight:800;">▼ &nbsp; CỔNG RA / VÀO — BỐT BẢO VỆ &nbsp; ▼</div>
+      <div style="display:grid;grid-template-columns:repeat(15, minmax(54px, 1fr));gap:6px;min-width:860px;">${bikeHtml}</div>
+    </div>
+    <div class="rounded-lg border border-light-outline-variant bg-white p-4 overflow-x-auto">
+      <div class="text-center font-headline text-label-lg mb-3" style="color:#92400e;">KHU A — BÃI ĐỖ Ô TÔ (${carSlots.length}/${totalCar} chỗ)</div>
+      <div style="display:grid;grid-template-columns:repeat(6, minmax(94px, 1fr));gap:10px;max-width:720px;margin:0 auto;">${carHtml}</div>
+    </div>
+  `, true);
+}
+
+function openAddApartmentModal() {
+  openModal(`
+    <h3 class="font-headline text-headline-sm text-navy">Thêm căn hộ mới</h3>
+    <div class="grid grid-cols-2 gap-3">
+      <label class="flex flex-col gap-1"><span class="text-label-md">Số phòng</span><input id="m-apt-room" placeholder="VD: P501" class="rounded border border-light-outline-variant px-3 py-2 text-body-sm"></label>
+      <label class="flex flex-col gap-1"><span class="text-label-md">Tầng</span><input id="m-apt-floor" type="number" value="5" class="rounded border border-light-outline-variant px-3 py-2 text-body-sm"></label>
+      <label class="flex flex-col gap-1"><span class="text-label-md">Diện tích (m²)</span><input id="m-apt-area" type="number" value="80" class="rounded border border-light-outline-variant px-3 py-2 text-body-sm"></label>
+      <label class="flex flex-col gap-1"><span class="text-label-md">Trạng thái</span><select id="m-apt-status" class="rounded border border-light-outline-variant px-3 py-2 text-body-sm"><option value="VACANT">Còn trống</option><option value="OCCUPIED">Đang ở</option><option value="MAINTENANCE">Bảo trì</option></select></label>
+    </div>
+    <div class="flex justify-end gap-2 pt-2">
+      <button onclick="closeModal()" class="px-4 py-2 rounded border border-light-outline-variant text-label-md">Hủy</button>
+      <button onclick="submitNewApartment()" class="px-4 py-2 rounded bg-royal-blue text-light-on-primary text-label-md">Lưu căn hộ</button>
+    </div>`);
+}
+
+function openEditApartmentModal(apartmentId) {
+  const a = aptCache.find(x => x.apartmentId === apartmentId);
+  if (!a) return;
+  openModal(`
+    <h3 class="font-headline text-headline-sm text-navy">Sửa thông tin căn hộ ${a.roomNumber}</h3>
+    <div class="grid grid-cols-2 gap-3">
+      <label class="flex flex-col gap-1"><span class="text-label-md">Số phòng</span><input id="m-apt-room" value="${a.roomNumber}" class="rounded border border-light-outline-variant px-3 py-2 text-body-sm"></label>
+      <label class="flex flex-col gap-1"><span class="text-label-md">Tầng</span><input id="m-apt-floor" type="number" value="${a.floor}" class="rounded border border-light-outline-variant px-3 py-2 text-body-sm"></label>
+      <label class="flex flex-col gap-1"><span class="text-label-md">Diện tích (m²)</span><input id="m-apt-area" type="number" step="0.1" value="${a.areaM2}" class="rounded border border-light-outline-variant px-3 py-2 text-body-sm"></label>
+      <label class="flex flex-col gap-1"><span class="text-label-md">Trạng thái</span><select id="m-apt-status" class="rounded border border-light-outline-variant px-3 py-2 text-body-sm">
+        <option value="OCCUPIED" ${a.status==='OCCUPIED'?'selected':''}>Đang ở</option>
+        <option value="VACANT" ${a.status==='VACANT'?'selected':''}>Còn trống</option>
+        <option value="MAINTENANCE" ${a.status==='MAINTENANCE'?'selected':''}>Đang bảo trì</option>
+      </select></label>
+      <label class="flex flex-col gap-1"><span class="text-label-md">Số xe máy</span><input id="m-apt-moto" type="number" value="${a.motorbikeCount||0}" class="rounded border border-light-outline-variant px-3 py-2 text-body-sm"></label>
+      <label class="flex flex-col gap-1"><span class="text-label-md">Số ô tô</span><input id="m-apt-car" type="number" value="${a.carCount||0}" class="rounded border border-light-outline-variant px-3 py-2 text-body-sm"></label>
+    </div>
+    <div class="flex justify-end gap-2 pt-2">
+      <button onclick="closeModal()" class="px-4 py-2 rounded border border-light-outline-variant text-label-md">Hủy</button>
+      <button onclick="submitNewApartment(${a.apartmentId})" class="px-4 py-2 rounded bg-royal-blue text-light-on-primary text-label-md">Cập nhật</button>
+    </div>`);
+}
+
+async function submitNewApartment(apartmentId = null) {
+  try {
+    const payload = {
+      roomNumber: document.getElementById('m-apt-room').value,
+      floor: document.getElementById('m-apt-floor').value,
+      areaM2: document.getElementById('m-apt-area').value,
+      status: document.getElementById('m-apt-status').value
+    };
+    if (apartmentId) {
+      payload.apartmentId = String(apartmentId);
+      payload.motorbikeCount = document.getElementById('m-apt-moto').value;
+      payload.carCount = document.getElementById('m-apt-car').value;
+    }
+    await apiPost('/api/admin/apartments', payload);
+    closeModal();
+    toast(apartmentId ? 'Đã cập nhật căn hộ' : 'Đã thêm căn hộ mới');
+    renderApartments(false);
+  } catch (e) { toast(e.message, true); }
+}
+
+/* ==================== VIEW 5: HOUSEHOLDS (STITCH qu_n_l_s_h_kh_u) ==================== */
+let hhSearch = '';
+async function renderHouseholds() {
+  const container = document.getElementById('page-container');
+  const data = await apiGet('/api/admin/households');
+  const list = (data.households || []).filter(h =>
+    !hhSearch || h.householdCode.toLowerCase().includes(hhSearch.toLowerCase()) ||
+    h.roomNumber.toLowerCase().includes(hhSearch.toLowerCase()) ||
+    (h.ownerName||'').toLowerCase().includes(hhSearch.toLowerCase())
+  );
+
+  container.innerHTML = `
+    <div class="flex flex-col gap-5">
+      <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md px-4 py-3 flex items-center justify-between gap-3">
+        <input value="${hhSearch}" oninput="hhSearch=this.value;renderHouseholds()" placeholder="Tìm theo mã hộ, chủ hộ hoặc số phòng..." class="flex-1 rounded border border-light-outline-variant px-3 py-2 text-body-sm">
+        <span class="text-label-md text-light-on-surface-variant">Tổng số: ${list.length} hộ</span>
+      </div>
+
+      <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden">
+        <table class="w-full border-collapse text-left">
+          <thead class="bg-light-surface border-b border-light-outline-variant">
+            <tr>
+              <th class="px-4 py-3 text-label-md text-light-on-surface-variant">Mã hộ khẩu</th>
+              <th class="px-4 py-3 text-label-md text-light-on-surface-variant">Phòng</th>
+              <th class="px-4 py-3 text-label-md text-light-on-surface-variant">Chủ hộ</th>
+              <th class="px-4 py-3 text-label-md text-light-on-surface-variant">CCCD Chủ hộ</th>
+              <th class="px-4 py-3 text-right text-label-md text-light-on-surface-variant">Thành viên</th>
+              <th class="px-4 py-3 text-label-md text-light-on-surface-variant">Ngày lập</th>
+              <th class="px-4 py-3 text-label-md text-light-on-surface-variant">Trạng thái</th>
+              <th class="px-4 py-3 text-right text-label-md text-light-on-surface-variant">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-light-outline-variant">
+            ${list.map(h => `
+              <tr class="hover:bg-light-surface">
+                <td class="px-4 py-3 font-mono text-mono-sm text-navy font-semibold">${h.householdCode}</td>
+                <td class="px-4 py-3 font-mono text-mono-sm">${h.roomNumber}</td>
+                <td class="px-4 py-3 text-body-md">${h.ownerName || '—'}</td>
+                <td class="px-4 py-3 font-mono text-mono-sm text-light-on-surface-variant">${h.ownerCccd || '—'}</td>
+                <td class="px-4 py-3 text-right font-mono text-mono-sm tabular-nums">${h.memberCount}</td>
+                <td class="px-4 py-3 text-body-sm tabular-nums">${h.dateIssued || '—'}</td>
+                <td class="px-4 py-3"><span class="px-2.5 py-0.5 rounded-full bg-light-success-container text-light-on-success-container text-label-sm">${h.status}</span></td>
+                <td class="px-4 py-3 text-right"><button onclick="viewHouseholdMembers(${h.householdId},'${h.householdCode}')" class="text-label-md text-light-primary hover:underline">Xem thành viên</button></td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+async function viewHouseholdMembers(hid, code) {
+  const data = await apiGet('/api/admin/households/members?householdId=' + hid);
+  openModal(`
+    <div class="flex justify-between items-center border-b border-light-outline-variant pb-3">
+      <h3 class="font-headline text-headline-sm text-navy">Thành viên Sổ hộ khẩu ${code}</h3>
+      <button onclick="closeModal()">✕</button>
+    </div>
+    <table class="w-full border-collapse text-left text-body-sm">
+      <thead class="bg-light-surface border-b border-light-outline-variant">
+        <tr><th class="p-2.5">Họ tên</th><th class="p-2.5">Quan hệ</th><th class="p-2.5">CCCD</th><th class="p-2.5">Trạng thái</th></tr>
+      </thead>
+      <tbody class="divide-y divide-light-outline-variant">
+        ${(data.members||[]).map(m => `<tr><td class="p-2.5 font-medium">${m.fullName}</td><td class="p-2.5">${m.relation||'—'}</td><td class="p-2.5 font-mono">${m.idCard||'—'}</td><td class="p-2.5">${m.status}</td></tr>`).join('')}
+      </tbody>
+    </table>
+    <div class="flex justify-end"><button onclick="closeModal()" class="px-4 py-2 rounded border border-light-outline-variant text-label-md">Đóng</button></div>`);
+}
+
+/* ==================== VIEW 6: FEE PERIODS (STITCH qu_n_l_t_thu_ph) ==================== */
+let fpSelected = null;
+async function renderFeePeriods() {
+  const container = document.getElementById('page-container');
+  const data = await apiGet('/api/admin/fee-periods');
+  const periods = data.periods || [];
+  if (!fpSelected && periods.length > 0) fpSelected = periods[0];
+  else if (fpSelected) fpSelected = periods.find(p => p.id === fpSelected.id) || periods[0];
+
+  container.innerHTML = `
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div class="lg:col-span-7 bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden">
+        <table class="w-full border-collapse text-left">
+          <thead class="bg-light-surface border-b border-light-outline-variant">
+            <tr>
+              <th class="px-4 py-3 text-label-md text-light-on-surface-variant">ID</th>
+              <th class="px-4 py-3 text-label-md text-light-on-surface-variant">Tên đợt thu</th>
+              <th class="px-4 py-3 text-label-md text-light-on-surface-variant">Kỳ thu</th>
+              <th class="px-4 py-3 text-label-md text-light-on-surface-variant">Hạn nộp</th>
+              <th class="px-4 py-3 text-label-md text-light-on-surface-variant">Trạng thái</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-light-outline-variant">
+            ${periods.map(p => {
+              const bdg = p.status==='OPEN'?'bg-light-success-container text-light-on-success-container':(p.status==='PROCESSING'?'bg-light-warning-container text-light-on-warning-container':'bg-light-surface-variant text-light-on-surface-variant');
+              const isSel = fpSelected && fpSelected.id === p.id;
+              return `
+                <tr onclick='fpSelected=${JSON.stringify(p)};renderFeePeriods()' class="${isSel?'bg-light-surface-container-low':'hover:bg-light-surface'} cursor-pointer">
+                  <td class="px-4 py-3 font-mono text-mono-sm text-navy font-semibold">#${p.id}</td>
+                  <td class="px-4 py-3 text-body-md">${p.name}</td>
+                  <td class="px-4 py-3 font-mono text-mono-sm tabular-nums">${String(p.month).padStart(2,'0')}/${p.year}</td>
+                  <td class="px-4 py-3 text-body-sm tabular-nums">${p.dueDate}</td>
+                  <td class="px-4 py-3"><span class="px-2.5 py-0.5 rounded-full ${bdg} text-label-sm">${p.status}</span></td>
+                </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+
+      <aside class="lg:col-span-5 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-6 shadow-md flex flex-col gap-4">
+        <div class="flex items-center justify-between">
+          <h2 class="font-headline text-headline-sm text-light-on-surface">Thông tin đợt thu</h2>
+          <button onclick="fpSelected=null;renderFeePeriods()" class="text-label-md text-light-primary hover:underline">+ Tạo đợt mới</button>
+        </div>
+        <label class="flex flex-col gap-1"><span class="text-label-md">Tên đợt thu (*)</span><input id="fp-name" value="${fpSelected?fpSelected.name:''}" placeholder="VD: Kỳ thu phí Tháng 12/2026" class="rounded border border-light-outline-variant px-3 py-2 text-body-sm"></label>
+        <div class="grid grid-cols-3 gap-3">
+          <label class="flex flex-col gap-1"><span class="text-label-md">Tháng</span><input id="fp-month" type="number" min="1" max="12" value="${fpSelected?fpSelected.month:12}" class="rounded border border-light-outline-variant px-3 py-2 text-body-sm"></label>
+          <label class="flex flex-col gap-1"><span class="text-label-md">Năm</span><input id="fp-year" type="number" value="${fpSelected?fpSelected.year:2026}" class="rounded border border-light-outline-variant px-3 py-2 text-body-sm"></label>
+          <label class="flex flex-col gap-1"><span class="text-label-md">Hạn nộp</span><input id="fp-due" type="date" value="${fpSelected?fpSelected.dueDate:''}" class="rounded border border-light-outline-variant px-3 py-2 text-body-sm"></label>
+        </div>
+        <div class="grid grid-cols-2 gap-3 pt-2">
+          <button onclick="saveFeePeriod(${fpSelected?fpSelected.id:'null'})" class="px-4 py-2.5 rounded bg-royal-blue text-light-on-primary text-label-md hover:bg-navy">${fpSelected?'Cập nhật đợt':'Tạo đợt mới'}</button>
+          <button ${!fpSelected?'disabled':''} onclick="setPeriodStatus(${fpSelected?.id||0},'OPEN')" class="px-4 py-2.5 rounded bg-light-success-container text-light-on-success-container text-label-md disabled:opacity-40">Mở thu (OPEN)</button>
+          <button ${!fpSelected?'disabled':''} onclick="setPeriodStatus(${fpSelected?.id||0},'CLOSED')" class="col-span-2 px-4 py-2.5 rounded bg-light-error-container text-light-on-error-container text-label-md disabled:opacity-40">Đóng đợt (CLOSED)</button>
+        </div>
+      </aside>
+    </div>`;
+}
+
+async function saveFeePeriod(id) {
+  try {
+    await apiPost('/api/admin/fee-periods', {
+      id: id ? String(id) : '',
+      name: document.getElementById('fp-name').value,
+      month: document.getElementById('fp-month').value,
+      year: document.getElementById('fp-year').value,
+      dueDate: document.getElementById('fp-due').value,
+      status: fpSelected ? fpSelected.status : 'PROCESSING'
+    });
+    toast('Đã lưu thông tin đợt thu phí');
+    renderFeePeriods();
+  } catch (e) { toast(e.message, true); }
+}
+
+async function setPeriodStatus(id, status) {
+  try {
+    await apiPost('/api/admin/fee-periods/status', { id: String(id), status });
+    toast('Đã chuyển trạng thái đợt thu sang ' + status);
+    renderFeePeriods();
+  } catch (e) { toast(e.message, true); }
+}
+
+/* ==================== REMAINING SIDEBAR VIEWS ==================== */
+async function renderFeeTypes() {
+  const data = await apiGet('/api/admin/fee-types');
+  document.getElementById('page-container').innerHTML = `
+    <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden">
+      <table class="w-full border-collapse text-left">
+        <thead class="bg-light-surface border-b border-light-outline-variant">
+          <tr><th class="px-4 py-3 text-label-md">Mã phí</th><th class="px-4 py-3 text-label-md">Tên khoản phí</th><th class="px-4 py-3 text-label-md">Nhóm</th><th class="px-4 py-3 text-label-md">ĐVT</th><th class="px-4 py-3 text-right text-label-md">Đơn giá</th><th class="px-4 py-3 text-label-md">Trạng thái</th></tr>
+        </thead>
+        <tbody class="divide-y divide-light-outline-variant">
+          ${(data.feeTypes||[]).map(f => `<tr class="hover:bg-light-surface">
+            <td class="px-4 py-3 font-mono text-mono-sm text-navy">${f.code}</td>
+            <td class="px-4 py-3 text-body-md font-medium">${f.name}</td>
+            <td class="px-4 py-3 text-body-sm">${f.category}</td>
+            <td class="px-4 py-3 text-body-sm">${f.unit}</td>
+            <td class="px-4 py-3 text-right font-mono text-mono-sm tabular-nums">${fmtVnd(f.unitPrice)}</td>
+            <td class="px-4 py-3"><span class="px-2.5 py-0.5 rounded-full ${f.active?'bg-light-success-container text-light-on-success-container':'bg-light-surface-variant text-light-on-surface-variant'} text-label-sm">${f.active?'Đang áp dụng':'Tạm ngưng'}</span></td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+async function renderResidents() {
+  const data = await apiGet('/api/admin/residents');
+  document.getElementById('page-container').innerHTML = `
+    <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden">
+      <table class="w-full border-collapse text-left">
+        <thead class="bg-light-surface border-b border-light-outline-variant">
+          <tr><th class="px-4 py-3 text-label-md">Họ tên</th><th class="px-4 py-3 text-label-md">Phòng</th><th class="px-4 py-3 text-label-md">Quan hệ</th><th class="px-4 py-3 text-label-md">CCCD</th><th class="px-4 py-3 text-label-md">SĐT</th><th class="px-4 py-3 text-label-md">Trạng thái</th></tr>
+        </thead>
+        <tbody class="divide-y divide-light-outline-variant">
+          ${(data.residents||[]).map(r => `<tr class="hover:bg-light-surface">
+            <td class="px-4 py-3 font-medium">${r.fullName}</td>
+            <td class="px-4 py-3 font-mono text-mono-sm text-navy">${r.roomNumber||'—'}</td>
+            <td class="px-4 py-3 text-body-sm">${r.relation||'—'}</td>
+            <td class="px-4 py-3 font-mono text-mono-sm">${r.idCard||'—'}</td>
+            <td class="px-4 py-3 font-mono text-mono-sm">${r.phone||'—'}</td>
+            <td class="px-4 py-3"><span class="px-2.5 py-0.5 rounded-full bg-light-surface-container-low text-navy text-label-sm">${r.status}</span></td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+async function renderOperations() {
+  const data = await apiGet('/api/admin/operations');
+  document.getElementById('page-container').innerHTML = `
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 flex flex-col gap-3">
+        <h2 class="font-headline text-title-lg">Phản ánh cư dân (${(data.feedbacks||[]).length})</h2>
+        <div class="divide-y divide-light-outline-variant">
+          ${(data.feedbacks||[]).map(f => `<div class="py-2.5 flex justify-between items-center gap-2"><div><p class="text-title-sm">${f.code} · ${f.title}</p><p class="text-body-sm text-light-on-surface-variant">Phòng ${f.room} · ${f.staff||'Chưa gán'}</p></div><span class="px-2.5 py-0.5 rounded-full bg-light-warning-container text-light-on-warning-container text-label-sm">${f.status}</span></div>`).join('') || '<p class="text-body-sm text-light-on-surface-variant">Không có phản ánh.</p>'}
+        </div>
+      </div>
+      <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 flex flex-col gap-3">
+        <h2 class="font-headline text-title-lg">Bảo trì kỹ thuật CMMS (${(data.maintenance||[]).length})</h2>
+        <div class="divide-y divide-light-outline-variant">
+          ${(data.maintenance||[]).map(m => `<div class="py-2.5 flex justify-between items-center gap-2"><div><p class="text-title-sm">${m.name}</p><p class="text-body-sm text-light-on-surface-variant">${m.group} · Hạn: ${m.dueDate||'—'}</p></div><span class="px-2.5 py-0.5 rounded-full bg-light-surface-container-low text-navy text-label-sm">${m.status}</span></div>`).join('') || '<p class="text-body-sm text-light-on-surface-variant">Không có lịch bảo trì.</p>'}
+        </div>
+      </div>
+    </div>`;
+}
+
+async function renderUsers() {
+  const data = await apiGet('/api/admin/users');
+  document.getElementById('page-container').innerHTML = `
+    <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden">
+      <table class="w-full border-collapse text-left">
+        <thead class="bg-light-surface border-b border-light-outline-variant">
+          <tr><th class="px-4 py-3 text-label-md">Tên đăng nhập</th><th class="px-4 py-3 text-label-md">Họ tên</th><th class="px-4 py-3 text-label-md">Vai trò</th><th class="px-4 py-3 text-label-md">Trạng thái</th></tr>
+        </thead>
+        <tbody class="divide-y divide-light-outline-variant">
+          ${(data.users||[]).map(u => `<tr class="hover:bg-light-surface">
+            <td class="px-4 py-3 font-mono text-mono-sm text-navy font-semibold">${u.username}</td>
+            <td class="px-4 py-3 text-body-md">${u.fullName}</td>
+            <td class="px-4 py-3 text-body-sm">${u.role}</td>
+            <td class="px-4 py-3"><span class="px-2.5 py-0.5 rounded-full ${u.status==='ACTIVE'?'bg-light-success-container text-light-on-success-container':'bg-light-error-container text-light-on-error-container'} text-label-sm">${u.status}</span></td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+(async function bootstrap() {
+  const params = new URLSearchParams(window.location.search);
+  const sso = params.get('sso');
+  if (sso) {
+    try {
+      const res = await fetch('/api/admin/auth/sso', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sso })
+      });
+      if (res.ok) {
+        const d = await res.json();
+        authToken = d.token;
+        localStorage.setItem('bm_admin_token', authToken);
+        history.replaceState({}, '', '/');
+        enterApp(d.user, d.portalRunning);
+        return;
+      }
+    } catch (_) {}
+  }
+  if (authToken) {
+    try {
+      const me = await apiGet('/api/admin/auth/me');
+      enterApp(me.user, me.portalRunning);
+      return;
+    } catch (_) {}
+  }
+  showLogin();
+})();
+</script>
+</body>
+</html>

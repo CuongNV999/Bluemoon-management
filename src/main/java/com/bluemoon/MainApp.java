@@ -8,6 +8,7 @@ import com.bluemoon.model.module1_auth.User;
 import com.bluemoon.portal.PortalServer;
 import com.bluemoon.util.AlertUtils;
 import com.bluemoon.util.SessionManager;
+import com.bluemoon.webadmin.AdminWebServer;
 import javafx.animation.PauseTransition;
 import javafx.application.Application;
 import javafx.application.Platform;
@@ -59,6 +60,7 @@ public final class MainApp {
 
         @Override
         public void stop() {
+            AdminWebServer.getInstance().stop();
             PortalServer.getInstance().stop();
             SessionManager.logout();
             DatabaseConnection.getInstance().close();
@@ -72,10 +74,10 @@ public final class MainApp {
                 loginController.setOnLoginSuccess(this::showDashboardView);
 
                 primaryStage.setTitle("Blue Moon Management — Đăng nhập");
-                primaryStage.setMinWidth(680);
-                primaryStage.setMinHeight(500);
+                primaryStage.setMinWidth(860);
+                primaryStage.setMinHeight(560);
                 primaryStage.setResizable(true);
-                primaryStage.setScene(new Scene(root, 840, 580));
+                primaryStage.setScene(new Scene(root, 1040, 640));
                 primaryStage.centerOnScreen();
             } catch (IOException | RuntimeException e) {
                 AlertUtils.showError("Lỗi khởi động", "Không thể mở màn hình đăng nhập: " + e.getMessage());

@@ -10,6 +10,7 @@
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.control.ToggleButton?>
+<?import javafx.scene.control.ToggleGroup?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.StackPane?>
@@ -26,49 +27,59 @@
       <Insets bottom="16.0" left="20.0" right="20.0" top="16.0" />
    </padding>
    <children>
-      <!-- Tiêu đề & Nút chuyển chế độ / Xuất Excel -->
+      <!-- Tiêu đề & Công tắc chuyển chế độ / Xuất Excel -->
       <HBox alignment="CENTER_LEFT" spacing="12.0">
          <children>
             <Label styleClass="title-label" text="QUẢN LÝ CĂN HỘ" />
             <Region HBox.hgrow="ALWAYS" />
-            <ToggleButton fx:id="btnToggleView" minWidth="-Infinity" onAction="#handleToggleView" prefHeight="34.0"
-                          style="-fx-background-color: #1e3a8a; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 6;"
-                          text="Xem Sơ đồ tầng" />
-            <Button fx:id="btnExportExcel" minWidth="-Infinity" onAction="#handleExportExcel" prefHeight="34.0"
-                    style="-fx-background-color: #16a34a; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 6;"
+            <HBox alignment="CENTER_LEFT" spacing="3.0" style="-fx-background-color: #ffffff; -fx-border-color: #cbd5e1; -fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 3;">
+               <children>
+                  <ToggleButton fx:id="btnViewTable" minWidth="-Infinity" onAction="#handleSwitchToTable" prefHeight="30.0" selected="true"
+                                style="-fx-background-radius: 6; -fx-font-weight: bold; -fx-cursor: hand;" text="Bảng">
+                     <toggleGroup>
+                        <ToggleGroup fx:id="aptViewModeGroup" />
+                     </toggleGroup>
+                  </ToggleButton>
+                  <ToggleButton fx:id="btnToggleView" minWidth="-Infinity" onAction="#handleToggleView" prefHeight="30.0"
+                                style="-fx-background-radius: 6; -fx-font-weight: bold; -fx-cursor: hand;" text="Sơ đồ tầng"
+                                toggleGroup="$aptViewModeGroup" />
+               </children>
+            </HBox>
+            <Button fx:id="btnExportExcel" minWidth="-Infinity" onAction="#handleExportExcel" prefHeight="36.0"
+                    style="-fx-background-color: #ffffff; -fx-text-fill: #006e2d; -fx-border-color: #cbd5e1; -fx-border-radius: 8; -fx-background-radius: 8; -fx-font-weight: bold;"
                     text="Xuất Excel" />
          </children>
       </HBox>
 
-      <!-- Hàng Mini KPI Cards -->
-      <HBox spacing="12.0">
+      <!-- Hàng Mini KPI Cards (Stitch qu_n_l_c_n_h/screen.png) -->
+      <HBox spacing="14.0">
          <children>
-            <VBox spacing="4.0" styleClass="card-panel" HBox.hgrow="ALWAYS">
-               <padding><Insets bottom="10.0" left="14.0" right="14.0" top="10.0" /></padding>
+            <VBox spacing="6.0" styleClass="card-panel" HBox.hgrow="ALWAYS">
+               <padding><Insets bottom="14.0" left="16.0" right="16.0" top="14.0" /></padding>
                <children>
-                  <Label style="-fx-text-fill: #64748b; -fx-font-size: 12px;" text="TỔNG SỐ CĂN HỘ" />
-                  <Label fx:id="lblKpiTotal" style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #1e3a8a;" text="0" />
+                  <Label style="-fx-text-fill: #64748b; -fx-font-size: 11.5px; -fx-font-weight: bold;" text="TỔNG SỐ CĂN HỘ" />
+                  <Label fx:id="lblKpiTotal" style="-fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: #0b1c30;" text="0" />
                </children>
             </VBox>
-            <VBox spacing="4.0" styleClass="card-panel" HBox.hgrow="ALWAYS">
-               <padding><Insets bottom="10.0" left="14.0" right="14.0" top="10.0" /></padding>
+            <VBox spacing="6.0" styleClass="card-panel" HBox.hgrow="ALWAYS">
+               <padding><Insets bottom="14.0" left="16.0" right="16.0" top="14.0" /></padding>
                <children>
-                  <Label style="-fx-text-fill: #64748b; -fx-font-size: 12px;" text="ĐANG CÓ NGƯỜI Ở" />
-                  <Label fx:id="lblKpiOccupied" style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #16a34a;" text="0" />
+                  <Label style="-fx-text-fill: #64748b; -fx-font-size: 11.5px; -fx-font-weight: bold;" text="ĐANG CÓ NGƯỜI Ở" />
+                  <Label fx:id="lblKpiOccupied" style="-fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: #006e2d;" text="0" />
                </children>
             </VBox>
-            <VBox spacing="4.0" styleClass="card-panel" HBox.hgrow="ALWAYS">
-               <padding><Insets bottom="10.0" left="14.0" right="14.0" top="10.0" /></padding>
+            <VBox spacing="6.0" styleClass="card-panel" HBox.hgrow="ALWAYS">
+               <padding><Insets bottom="14.0" left="16.0" right="16.0" top="14.0" /></padding>
                <children>
-                  <Label style="-fx-text-fill: #64748b; -fx-font-size: 12px;" text="CÒN TRỐNG" />
-                  <Label fx:id="lblKpiVacant" style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #64748b;" text="0" />
+                  <Label style="-fx-text-fill: #64748b; -fx-font-size: 11.5px; -fx-font-weight: bold;" text="CÒN TRỐNG" />
+                  <Label fx:id="lblKpiVacant" style="-fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: #904d00;" text="0" />
                </children>
             </VBox>
-            <VBox spacing="4.0" styleClass="card-panel" HBox.hgrow="ALWAYS">
-               <padding><Insets bottom="10.0" left="14.0" right="14.0" top="10.0" /></padding>
+            <VBox spacing="6.0" styleClass="card-panel" HBox.hgrow="ALWAYS">
+               <padding><Insets bottom="14.0" left="16.0" right="16.0" top="14.0" /></padding>
                <children>
-                  <Label style="-fx-text-fill: #64748b; -fx-font-size: 12px;" text="TỶ LỆ LẤP ĐẦY" />
-                  <Label fx:id="lblKpiOccupancyRate" style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #d97706;" text="0%" />
+                  <Label style="-fx-text-fill: #64748b; -fx-font-size: 11.5px; -fx-font-weight: bold;" text="TỶ LỆ LẤP ĐẦY" />
+                  <Label fx:id="lblKpiOccupancyRate" style="-fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: #1e3a8a;" text="0%" />
                </children>
             </VBox>
          </children>

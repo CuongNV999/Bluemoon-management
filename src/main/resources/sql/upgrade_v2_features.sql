@@ -7,6 +7,10 @@
 -- An toàn khi chạy nhiều lần trên dữ liệu đang có.
 -- =====================================================================
 
+-- Bổ sung cột trạng thái cần thiết cho bảng lõi (idempotent)
+ALTER TABLE fee_types ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TRUE;
+ALTER TABLE demographic_changes ADD COLUMN IF NOT EXISTS is_cancelled BOOLEAN NOT NULL DEFAULT FALSE;
+
 -- Đảm bảo có loại phí Điện sinh hoạt (kWh) bên cạnh Nước sinh hoạt (m3)
 INSERT INTO fee_types (fee_code, fee_name, fee_category, calculation_unit, default_unit_price, is_mandatory)
 SELECT 'FEE_ELECTRIC', 'Tiền điện sinh hoạt', 'Bắt buộc', 'kWh', 3000.00, TRUE

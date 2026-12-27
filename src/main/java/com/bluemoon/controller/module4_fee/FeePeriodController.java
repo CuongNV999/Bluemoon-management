@@ -69,7 +69,7 @@ public class FeePeriodController {
     private void initialize() {
         configureComboBoxes();
         configureTable();
-        loadPeriods(true);
+        loadPeriods(false);
         handleSuggestNext();
     }
 

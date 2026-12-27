@@ -5,6 +5,7 @@
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TextField?>
 <?import javafx.scene.image.Image?>
 <?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.BorderPane?>
@@ -12,6 +13,7 @@
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
+<?import javafx.scene.shape.Circle?>
 
 <BorderPane prefHeight="820.0" prefWidth="1360.0" styleClass="dashboard-root"
             xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
@@ -22,25 +24,25 @@
         <URL value="@/css/dashboard.css"/>
     </stylesheets>
 
-    <!-- Sidebar sáng hiện đại bên trái -->
+    <!-- Sidebar sáng hiện đại bên trái (Stitch DESIGN.md 256px) -->
     <left>
-        <VBox prefWidth="246.0" styleClass="dashboard-sidebar">
+        <VBox prefWidth="256.0" styleClass="dashboard-sidebar">
             <children>
-                <HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="brand-box">
+                <HBox alignment="CENTER_LEFT" prefHeight="64.0" spacing="12.0" styleClass="brand-box">
                     <padding>
-                        <Insets bottom="16.0" left="18.0" right="16.0" top="16.0"/>
+                        <Insets bottom="12.0" left="18.0" right="16.0" top="12.0"/>
                     </padding>
                     <children>
                         <StackPane styleClass="brand-icon-badge">
                             <children>
-                                <ImageView fitHeight="28.0" fitWidth="28.0" pickOnBounds="true" preserveRatio="true">
+                                <ImageView fitHeight="22.0" fitWidth="22.0" pickOnBounds="true" preserveRatio="true">
                                     <image>
                                         <Image url="@/images/logo.png"/>
                                     </image>
                                 </ImageView>
                             </children>
                         </StackPane>
-                        <VBox spacing="1.0">
+                        <VBox alignment="CENTER_LEFT" spacing="1.0">
                             <children>
                                 <Label styleClass="brand-title" text="BLUE MOON"/>
                                 <Label styleClass="brand-subtitle" text="Quản lý Chung cư"/>
@@ -51,70 +53,167 @@
 
                 <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="sidebar-scroll" VBox.vgrow="ALWAYS">
                     <content>
-                        <VBox spacing="3.0">
+                        <VBox spacing="4.0">
                             <padding>
                                 <Insets bottom="14.0" left="12.0" right="12.0" top="10.0"/>
                             </padding>
                             <children>
-                                <!-- Module 1 -->
-                                <Label fx:id="lblSectionSystem" styleClass="nav-section-label" text="HỆ THỐNG"/>
-                                <Button fx:id="btnUserManagement" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
-                                        onAction="#openUserManagement" styleClass="nav-button" text="Quản lý tài khoản"/>
+                                <!-- Group 6: Điều hành & Vận hành -->
+                                <HBox fx:id="hdrOperations" alignment="CENTER_LEFT" onMouseClicked="#toggleSectionOperations" styleClass="nav-section-header">
+                                    <children>
+                                        <Label fx:id="lblSectionOperations" styleClass="nav-section-label" text="ĐIỀU HÀNH &amp; VẬN HÀNH"/>
+                                        <Region HBox.hgrow="ALWAYS"/>
+                                        <Label fx:id="chevOperations" styleClass="nav-chevron" text="⌄"/>
+                                    </children>
+                                </HBox>
+                                <VBox fx:id="grpOperations" spacing="2.0">
+                                    <children>
+                                        <Button fx:id="btnCommandCenter" graphicTextGap="10.0" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
+                                                onAction="#openCommandCenter" styleClass="nav-button" text="Mặt bằng &amp; Việc cần làm">
+                                            <graphic><Region styleClass="nav-icon, nav-icon-grid"/></graphic>
+                                        </Button>
+                                        <Button fx:id="btnMeterReading" graphicTextGap="10.0" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
+                                                onAction="#openMeterReading" styleClass="nav-button" text="Điện / Nước &amp; Phí ngoài">
+                                            <graphic><Region styleClass="nav-icon, nav-icon-bolt"/></graphic>
+                                        </Button>
+                                        <Button fx:id="btnVehicleManagement" graphicTextGap="10.0" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
+                                                onAction="#openVehicleManagement" styleClass="nav-button" text="Thẻ xe &amp; Biển số">
+                                            <graphic><Region styleClass="nav-icon, nav-icon-car"/></graphic>
+                                        </Button>
+                                        <Button fx:id="btnOperationsHub" graphicTextGap="10.0" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
+                                                onAction="#openOperationsHub" styleClass="nav-button" text="Phản ánh, CMMS &amp; Log">
+                                            <graphic><Region styleClass="nav-icon, nav-icon-wrench"/></graphic>
+                                        </Button>
+                                    </children>
+                                </VBox>
 
-                                <!-- Module 2 -->
-                                <Label fx:id="lblSectionApartment" styleClass="nav-section-label" text="CĂN HỘ &amp; HỘ KHẨU"/>
-                                <Button fx:id="btnApartments" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
-                                        onAction="#openApartments" styleClass="nav-button" text="Quản lý Căn hộ"/>
-                                <Button fx:id="btnHouseholds" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
-                                        onAction="#openHouseholds" styleClass="nav-button" text="Quản lý Sổ hộ khẩu"/>
+                                <!-- Group 5: Thu phí & Thống kê -->
+                                <HBox fx:id="hdrPayment" alignment="CENTER_LEFT" onMouseClicked="#toggleSectionPayment" styleClass="nav-section-header">
+                                    <children>
+                                        <Label fx:id="lblSectionPayment" styleClass="nav-section-label" text="THU PHÍ &amp; THỐNG KÊ"/>
+                                        <Region HBox.hgrow="ALWAYS"/>
+                                        <Label fx:id="chevPayment" styleClass="nav-chevron" text="⌄"/>
+                                    </children>
+                                </HBox>
+                                <VBox fx:id="grpPayment" spacing="2.0">
+                                    <children>
+                                        <Button fx:id="btnPayment" graphicTextGap="10.0" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
+                                                onAction="#openPayment" styleClass="nav-button" text="Thu phí &amp; Biên lai">
+                                            <graphic><Region styleClass="nav-icon, nav-icon-receipt"/></graphic>
+                                        </Button>
+                                        <Button fx:id="btnStatistics" graphicTextGap="10.0" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
+                                                onAction="#openStatistics" styleClass="nav-button" text="Thống kê &amp; Công nợ">
+                                            <graphic><Region styleClass="nav-icon, nav-icon-chart"/></graphic>
+                                        </Button>
+                                    </children>
+                                </VBox>
 
-                                <!-- Module 3 -->
-                                <Label fx:id="lblSectionResident" styleClass="nav-section-label" text="CƯ DÂN &amp; NHÂN KHẨU"/>
-                                <Button fx:id="btnResidents" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
-                                        onAction="#openResidents" styleClass="nav-button" text="Danh sách Cư dân"/>
-                                <Button fx:id="btnTemporaryResidence" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
-                                        onAction="#openTemporaryResidence" styleClass="nav-button" text="Tạm trú / Tạm vắng / Khai tử"/>
+                                <!-- Group 4: Phí & Bảng kê -->
+                                <HBox fx:id="hdrFee" alignment="CENTER_LEFT" onMouseClicked="#toggleSectionFee" styleClass="nav-section-header">
+                                    <children>
+                                        <Label fx:id="lblSectionFee" styleClass="nav-section-label" text="PHÍ &amp; BẢNG KÊ"/>
+                                        <Region HBox.hgrow="ALWAYS"/>
+                                        <Label fx:id="chevFee" styleClass="nav-chevron" text="⌄"/>
+                                    </children>
+                                </HBox>
+                                <VBox fx:id="grpFee" spacing="2.0">
+                                    <children>
+                                        <Button fx:id="btnFeeCategories" graphicTextGap="10.0" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
+                                                onAction="#openFeeCategories" styleClass="nav-button" text="Danh mục Loại phí">
+                                            <graphic><Region styleClass="nav-icon, nav-icon-tag"/></graphic>
+                                        </Button>
+                                        <Button fx:id="btnFeePeriods" graphicTextGap="10.0" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
+                                                onAction="#openFeePeriods" styleClass="nav-button" text="Đợt thu phí">
+                                            <graphic><Region styleClass="nav-icon, nav-icon-calendar"/></graphic>
+                                        </Button>
+                                        <Button fx:id="btnBillingList" graphicTextGap="10.0" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
+                                                onAction="#openBillingList" styleClass="nav-button" text="Bảng kê thu tiền">
+                                            <graphic><Region styleClass="nav-icon, nav-icon-list"/></graphic>
+                                        </Button>
+                                    </children>
+                                </VBox>
 
-                                <!-- Module 4 -->
-                                <Label fx:id="lblSectionFee" styleClass="nav-section-label" text="PHÍ &amp; BẢNG KÊ"/>
-                                <Button fx:id="btnFeeCategories" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
-                                        onAction="#openFeeCategories" styleClass="nav-button" text="Danh mục Loại phí"/>
-                                <Button fx:id="btnFeePeriods" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
-                                        onAction="#openFeePeriods" styleClass="nav-button" text="Đợt thu phí"/>
-                                <Button fx:id="btnBillingList" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
-                                        onAction="#openBillingList" styleClass="nav-button" text="Bảng kê thu tiền"/>
+                                <!-- Group 2: Căn hộ & Hộ khẩu -->
+                                <HBox fx:id="hdrApartment" alignment="CENTER_LEFT" onMouseClicked="#toggleSectionApartment" styleClass="nav-section-header">
+                                    <children>
+                                        <Label fx:id="lblSectionApartment" styleClass="nav-section-label" text="CĂN HỘ &amp; HỘ KHẨU"/>
+                                        <Region HBox.hgrow="ALWAYS"/>
+                                        <Label fx:id="chevApartment" styleClass="nav-chevron" text="⌄"/>
+                                    </children>
+                                </HBox>
+                                <VBox fx:id="grpApartment" spacing="2.0">
+                                    <children>
+                                        <Button fx:id="btnApartments" graphicTextGap="10.0" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
+                                                onAction="#openApartments" styleClass="nav-button" text="Quản lý Căn hộ">
+                                            <graphic><Region styleClass="nav-icon, nav-icon-home"/></graphic>
+                                        </Button>
+                                        <Button fx:id="btnHouseholds" graphicTextGap="10.0" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
+                                                onAction="#openHouseholds" styleClass="nav-button" text="Quản lý Sổ hộ khẩu">
+                                            <graphic><Region styleClass="nav-icon, nav-icon-book"/></graphic>
+                                        </Button>
+                                    </children>
+                                </VBox>
 
-                                <!-- Module 5 -->
-                                <Label fx:id="lblSectionPayment" styleClass="nav-section-label" text="THU PHÍ &amp; THỐNG KÊ"/>
-                                <Button fx:id="btnPayment" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
-                                        onAction="#openPayment" styleClass="nav-button" text="Thu phí &amp; Biên lai"/>
-                                <Button fx:id="btnStatistics" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
-                                        onAction="#openStatistics" styleClass="nav-button" text="Thống kê &amp; Công nợ"/>
+                                <!-- Group 3: Cư dân & Nhân khẩu -->
+                                <HBox fx:id="hdrResident" alignment="CENTER_LEFT" onMouseClicked="#toggleSectionResident" styleClass="nav-section-header">
+                                    <children>
+                                        <Label fx:id="lblSectionResident" styleClass="nav-section-label" text="CƯ DÂN &amp; NHÂN KHẨU"/>
+                                        <Region HBox.hgrow="ALWAYS"/>
+                                        <Label fx:id="chevResident" styleClass="nav-chevron" text="⌄"/>
+                                    </children>
+                                </HBox>
+                                <VBox fx:id="grpResident" spacing="2.0">
+                                    <children>
+                                        <Button fx:id="btnResidents" graphicTextGap="10.0" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
+                                                onAction="#openResidents" styleClass="nav-button" text="Danh sách Cư dân">
+                                            <graphic><Region styleClass="nav-icon, nav-icon-group"/></graphic>
+                                        </Button>
+                                        <Button fx:id="btnTemporaryResidence" graphicTextGap="10.0" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
+                                                onAction="#openTemporaryResidence" styleClass="nav-button" text="Tạm trú / Tạm vắng / Khai tử">
+                                            <graphic><Region styleClass="nav-icon, nav-icon-swap"/></graphic>
+                                        </Button>
+                                    </children>
+                                </VBox>
 
-                                <!-- Module 6: Điều hành & Tiện ích -->
-                                <Label fx:id="lblSectionOperations" styleClass="nav-section-label" text="ĐIỀU HÀNH &amp; VẬN HÀNH"/>
-                                <Button fx:id="btnCommandCenter" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
-                                        onAction="#openCommandCenter" styleClass="nav-button" text="Mặt bằng &amp; Việc cần làm"/>
-                                <Button fx:id="btnMeterReading" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
-                                        onAction="#openMeterReading" styleClass="nav-button" text="Điện / Nước &amp; Phí ngoài"/>
-                                <Button fx:id="btnVehicleManagement" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
-                                        onAction="#openVehicleManagement" styleClass="nav-button" text="Thẻ xe &amp; Biển số"/>
-                                <Button fx:id="btnOperationsHub" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
-                                        onAction="#openOperationsHub" styleClass="nav-button" text="Phản ánh, CMMS &amp; Log"/>
+                                <!-- Group 1: Hệ thống -->
+                                <HBox fx:id="hdrSystem" alignment="CENTER_LEFT" onMouseClicked="#toggleSectionSystem" styleClass="nav-section-header">
+                                    <children>
+                                        <Label fx:id="lblSectionSystem" styleClass="nav-section-label" text="HỆ THỐNG"/>
+                                        <Region HBox.hgrow="ALWAYS"/>
+                                        <Label fx:id="chevSystem" styleClass="nav-chevron" text="⌄"/>
+                                    </children>
+                                </HBox>
+                                <VBox fx:id="grpSystem" spacing="2.0">
+                                    <children>
+                                        <Button fx:id="btnUserManagement" graphicTextGap="10.0" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
+                                                onAction="#openUserManagement" styleClass="nav-button" text="Quản lý tài khoản">
+                                            <graphic><Region styleClass="nav-icon, nav-icon-shield"/></graphic>
+                                        </Button>
+                                    </children>
+                                </VBox>
                             </children>
                         </VBox>
                     </content>
                 </ScrollPane>
 
-                <VBox spacing="8.0" styleClass="sidebar-footer">
+                <!-- Sidebar Footer -->
+                <VBox spacing="4.0" styleClass="sidebar-footer">
                     <padding>
-                        <Insets bottom="14.0" left="14.0" right="14.0" top="12.0"/>
+                        <Insets bottom="12.0" left="12.0" right="12.0" top="10.0"/>
                     </padding>
                     <children>
-                        <Button fx:id="btnChangePassword" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
-                                onAction="#handleChangePassword" styleClass="button-secondary" text="Đổi mật khẩu"/>
-                        <Button fx:id="btnLogout" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
-                                onAction="#handleLogout" styleClass="button-danger" text="Đăng xuất"/>
+                        <Button fx:id="btnPortalToggle" graphicTextGap="10.0" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
+                                onAction="#handleTogglePortal" styleClass="sidebar-footer-btn" text="Cổng cư dân">
+                            <graphic><Circle fx:id="portalStatusDot" radius="4.0" styleClass="portal-dot-idle"/></graphic>
+                        </Button>
+                        <Button fx:id="btnChangePassword" graphicTextGap="10.0" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
+                                onAction="#handleChangePassword" styleClass="sidebar-footer-btn" text="Đổi mật khẩu">
+                            <graphic><Region styleClass="nav-icon, nav-icon-key"/></graphic>
+                        </Button>
+                        <Button fx:id="btnLogout" graphicTextGap="10.0" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
+                                onAction="#handleLogout" styleClass="sidebar-footer-btn, sidebar-footer-danger" text="Đăng xuất">
+                            <graphic><Region styleClass="nav-icon, nav-icon-logout"/></graphic>
+                        </Button>
                     </children>
                 </VBox>
             </children>
@@ -125,25 +224,36 @@
     <center>
         <BorderPane>
             <top>
-                <HBox alignment="CENTER_LEFT" spacing="14.0" styleClass="topbar">
+                <HBox alignment="CENTER_LEFT" prefHeight="64.0" spacing="12.0" styleClass="topbar">
                     <padding>
-                        <Insets bottom="14.0" left="22.0" right="22.0" top="14.0"/>
+                        <Insets bottom="10.0" left="24.0" right="24.0" top="10.0"/>
                     </padding>
                     <children>
-                        <VBox spacing="2.0">
+                        <VBox alignment="CENTER_LEFT" spacing="1.0">
                             <children>
                                 <Label fx:id="lblCurrentSection" styleClass="topbar-breadcrumb" text="Blue Moon Management"/>
                                 <Label fx:id="lblCurrentPage" styleClass="topbar-title" text="Bảng điều khiển"/>
                             </children>
                         </VBox>
                         <Region HBox.hgrow="ALWAYS"/>
-                        <Button fx:id="btnPortalToggle" mnemonicParsing="false" onAction="#handleTogglePortal"
-                                styleClass="button-secondary" text="Bật Cổng Cư Dân (:8081)"/>
+                        <HBox alignment="CENTER_LEFT" spacing="8.0" styleClass="topbar-search-box">
+                            <children>
+                                <Region styleClass="topbar-search-icon"/>
+                                <TextField fx:id="txtQuickJump" onAction="#handleQuickJump" prefWidth="175.0"
+                                           promptText="Đi tới chức năng..." styleClass="topbar-search-input"/>
+                            </children>
+                        </HBox>
+                        <Button fx:id="btnWebAdmin" mnemonicParsing="false" onAction="#handleOpenWebAdmin"
+                                styleClass="portal-pill-btn" text="Web Admin (HTML)"/>
                         <HBox alignment="CENTER_LEFT" spacing="10.0" styleClass="user-pill">
                             <children>
                                 <Label fx:id="lblAvatarInitial" styleClass="avatar-circle" text="U"/>
-                                <Label fx:id="lblUserFullName" styleClass="user-name-label" text="Người dùng"/>
-                                <Label fx:id="lblUserRole" styleClass="role-badge" text="Vai trò"/>
+                                <VBox alignment="CENTER_LEFT" spacing="0.0">
+                                    <children>
+                                        <Label fx:id="lblUserFullName" styleClass="user-name-label" text="Người dùng"/>
+                                        <Label fx:id="lblUserRole" styleClass="role-badge-text" text="Vai trò"/>
+                                    </children>
+                                </VBox>
                             </children>
                         </HBox>
                     </children>

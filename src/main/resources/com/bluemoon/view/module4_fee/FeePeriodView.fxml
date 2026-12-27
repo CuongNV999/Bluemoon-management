@@ -79,11 +79,13 @@
                 </columnConstraints>
                 <Button text="Tạo đợt" onAction="#handleAdd" maxWidth="Infinity" styleClass="primary"
                         GridPane.columnIndex="0" GridPane.rowIndex="0"/>
-                <Button text="Cập nhật" onAction="#handleUpdate" maxWidth="Infinity" styleClass="button-navy"
+                <Button text="Cập nhật" onAction="#handleUpdate" maxWidth="Infinity" styleClass="button-secondary"
                         GridPane.columnIndex="1" GridPane.rowIndex="0"/>
-                <Button fx:id="btnOpenPeriod" text="Mở thu (OPEN)" onAction="#handleOpen" maxWidth="Infinity" styleClass="button-teal"
+                <Button fx:id="btnOpenPeriod" text="Mở thu (OPEN)" onAction="#handleOpen" maxWidth="Infinity"
+                        style="-fx-background-color: #7ffc97; -fx-text-fill: #002109; -fx-font-weight: bold; -fx-background-radius: 8;"
                         GridPane.columnIndex="0" GridPane.rowIndex="1"/>
-                <Button text="Đóng đợt" onAction="#handleClose" maxWidth="Infinity" styleClass="danger"
+                <Button text="Đóng đợt" onAction="#handleClose" maxWidth="Infinity"
+                        style="-fx-background-color: #ffdad6; -fx-text-fill: #93000b; -fx-font-weight: bold; -fx-background-radius: 8;"
                         GridPane.columnIndex="1" GridPane.rowIndex="1"/>
                 <Button text="Làm mới" onAction="#handleClear" maxWidth="Infinity" styleClass="button-secondary"
                         GridPane.columnIndex="0" GridPane.rowIndex="2" GridPane.columnSpan="2"/>

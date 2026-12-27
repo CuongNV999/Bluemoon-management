@@ -121,6 +121,7 @@ public final class PortalServer {
         server.createContext("/api/resident/bills", this::handleResidentBills);
         server.createContext("/api/resident/maintenance", this::handleResidentMaintenance);
         server.createContext("/api/resident/floor-plan", this::handleResidentFloorPlan);
+        server.createContext("/api/resident/parking-map", this::handleResidentParkingMap);
         server.createContext("/api/resident/dashboard", this::handleResidentDashboard);
         server.createContext("/api/feedbacks", this::handleFeedbacks);
         server.createContext("/api/bookings", this::handleBookings);
@@ -429,6 +430,43 @@ public final class PortalServer {
                                 .append(",\"notes\":\"").append(esc(rs.getString("notes"))).append("\"}");
                     }
                 }
+            }
+            sb.append("]}");
+            sendJson(ex, 200, sb.toString());
+        } catch (SQLException e) {
+            sendJson(ex, 500, "{\"error\":\"" + esc(e.getMessage()) + "\"}");
+        }
+    }
+
+    /** Trả sơ đồ bãi đỗ xe hầm BlueMoon (Khu B xe máy 4 chữ U lồng nhau + Khu A ô tô). */
+    private void handleResidentParkingMap(HttpExchange ex) throws IOException {
+        ResidentAccount acc = requireAuth(ex);
+        if (acc == null) return;
+        try (Connection conn = DbConfigHelper.openConnection()) {
+            List<FloorApartmentCard> apts = operationsDAO.getFloorMap(conn);
+            List<String> bikeSlots = new ArrayList<>();
+            List<String> carSlots = new ArrayList<>();
+            for (FloorApartmentCard a : apts) {
+                String room = a.roomNumber() != null ? a.roomNumber() : "N/A";
+                for (int i = 0; i < a.motorbikeCount(); i++) bikeSlots.add(room);
+                for (int i = 0; i < a.carCount(); i++) carSlots.add(room);
+            }
+            int totalBikeSlots = 76;
+            int totalCarSlots = Math.max(18, ((carSlots.size() + 5) / 6) * 6);
+
+            StringBuilder sb = new StringBuilder("{");
+            sb.append("\"myRoom\":\"").append(esc(acc.roomNumber())).append('"')
+                    .append(",\"totalBikeSlots\":").append(totalBikeSlots)
+                    .append(",\"totalCarSlots\":").append(totalCarSlots)
+                    .append(",\"bikeSlots\":[");
+            for (int i = 0; i < bikeSlots.size(); i++) {
+                if (i > 0) sb.append(',');
+                sb.append('"').append(esc(bikeSlots.get(i))).append('"');
+            }
+            sb.append("],\"carSlots\":[");
+            for (int i = 0; i < carSlots.size(); i++) {
+                if (i > 0) sb.append(',');
+                sb.append('"').append(esc(carSlots.get(i))).append('"');
             }
             sb.append("]}");
             sendJson(ex, 200, sb.toString());

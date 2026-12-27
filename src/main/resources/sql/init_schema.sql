@@ -99,6 +99,7 @@ CREATE TABLE demographic_changes (
     end_date DATE,
     reason TEXT,
     destination_address VARCHAR(255),
+    is_cancelled BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_changes_resident FOREIGN KEY (resident_id) 
         REFERENCES residents(resident_id) ON DELETE CASCADE,
@@ -130,6 +131,7 @@ CREATE TABLE fee_types (
     calculation_unit VARCHAR(50) NOT NULL,
     default_unit_price NUMERIC(15, 2) NOT NULL DEFAULT 0.00,
     is_mandatory BOOLEAN NOT NULL DEFAULT TRUE,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
     CONSTRAINT chk_fee_types_category CHECK (fee_category IN ('Bắt buộc', 'Tự nguyện')),
     CONSTRAINT chk_fee_types_price CHECK (default_unit_price >= 0)
 );

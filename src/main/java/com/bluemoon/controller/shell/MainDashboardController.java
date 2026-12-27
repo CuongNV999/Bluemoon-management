@@ -6,18 +6,23 @@ import com.bluemoon.controller.module5_payment.PaymentController;
 import com.bluemoon.model.module1_auth.User;
 import com.bluemoon.portal.PortalServer;
 import com.bluemoon.service.module1_auth.AuthService;
+import com.bluemoon.service.module6_operations.SchemaMigrationService;
 import com.bluemoon.util.AlertUtils;
 import com.bluemoon.util.PermissionUtils;
 import com.bluemoon.util.PermissionUtils.Feature;
 import com.bluemoon.util.SessionManager;
+import com.bluemoon.webadmin.AdminWebServer;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
 import javafx.scene.control.Tooltip;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.stage.Window;
 
 import java.awt.Desktop;
@@ -38,38 +43,109 @@ public class MainDashboardController {
 
     private static final int DEFAULT_PORTAL_PORT = 8081;
     private static final int MAX_PORTAL_PORT_RETRIES = 5;
-    private static final List<String> REDUNDANT_HEADER_SELECTORS =
-            List.of(".module-header", ".demo-banner", ".title-label", ".title");
+    private static final List<String> REDUNDANT_HEADER_SELECTORS = List.of(".module-header", ".demo-banner",
+            ".title-label", ".title");
 
-    @FXML private StackPane contentArea;
-    @FXML private Label lblCurrentSection;
-    @FXML private Label lblCurrentPage;
-    @FXML private Label lblAvatarInitial;
-    @FXML private Label lblUserFullName;
-    @FXML private Label lblUserRole;
+    @FXML
+    private StackPane contentArea;
+    @FXML
+    private Label lblCurrentSection;
+    @FXML
+    private Label lblCurrentPage;
+    @FXML
+    private Label lblAvatarInitial;
+    @FXML
+    private Label lblUserFullName;
+    @FXML
+    private Label lblUserRole;
 
-    @FXML private Label lblSectionSystem;
-    @FXML private Label lblSectionApartment;
-    @FXML private Label lblSectionResident;
-    @FXML private Label lblSectionFee;
-    @FXML private Label lblSectionPayment;
-    @FXML private Label lblSectionOperations;
+    @FXML
+    private Label lblSectionSystem;
+    @FXML
+    private Label lblSectionApartment;
+    @FXML
+    private Label lblSectionResident;
+    @FXML
+    private Label lblSectionFee;
+    @FXML
+    private Label lblSectionPayment;
+    @FXML
+    private Label lblSectionOperations;
 
-    @FXML private Button btnUserManagement;
-    @FXML private Button btnApartments;
-    @FXML private Button btnHouseholds;
-    @FXML private Button btnResidents;
-    @FXML private Button btnTemporaryResidence;
-    @FXML private Button btnFeeCategories;
-    @FXML private Button btnFeePeriods;
-    @FXML private Button btnBillingList;
-    @FXML private Button btnPayment;
-    @FXML private Button btnStatistics;
-    @FXML private Button btnCommandCenter;
-    @FXML private Button btnMeterReading;
-    @FXML private Button btnVehicleManagement;
-    @FXML private Button btnOperationsHub;
-    @FXML private Button btnPortalToggle;
+    @FXML
+    private HBox hdrOperations;
+    @FXML
+    private HBox hdrPayment;
+    @FXML
+    private HBox hdrFee;
+    @FXML
+    private HBox hdrApartment;
+    @FXML
+    private HBox hdrResident;
+    @FXML
+    private HBox hdrSystem;
+
+    @FXML
+    private VBox grpOperations;
+    @FXML
+    private VBox grpPayment;
+    @FXML
+    private VBox grpFee;
+    @FXML
+    private VBox grpApartment;
+    @FXML
+    private VBox grpResident;
+    @FXML
+    private VBox grpSystem;
+
+    @FXML
+    private Label chevOperations;
+    @FXML
+    private Label chevPayment;
+    @FXML
+    private Label chevFee;
+    @FXML
+    private Label chevApartment;
+    @FXML
+    private Label chevResident;
+    @FXML
+    private Label chevSystem;
+
+    @FXML
+    private TextField txtQuickJump;
+
+    @FXML
+    private Button btnUserManagement;
+    @FXML
+    private Button btnApartments;
+    @FXML
+    private Button btnHouseholds;
+    @FXML
+    private Button btnResidents;
+    @FXML
+    private Button btnTemporaryResidence;
+    @FXML
+    private Button btnFeeCategories;
+    @FXML
+    private Button btnFeePeriods;
+    @FXML
+    private Button btnBillingList;
+    @FXML
+    private Button btnPayment;
+    @FXML
+    private Button btnStatistics;
+    @FXML
+    private Button btnCommandCenter;
+    @FXML
+    private Button btnMeterReading;
+    @FXML
+    private Button btnVehicleManagement;
+    @FXML
+    private Button btnOperationsHub;
+    @FXML
+    private Button btnPortalToggle;
+    @FXML
+    private Button btnWebAdmin;
 
     private final AuthService authService = new AuthService();
     private final List<Button> navButtons = new ArrayList<>();
@@ -83,10 +159,15 @@ public class MainDashboardController {
                 btnResidents, btnTemporaryResidence,
                 btnFeeCategories, btnFeePeriods, btnBillingList,
                 btnPayment, btnStatistics,
-                btnCommandCenter, btnMeterReading, btnVehicleManagement, btnOperationsHub
-        ).stream().filter(Objects::nonNull).forEach(navButtons::add);
+                btnCommandCenter, btnMeterReading, btnVehicleManagement, btnOperationsHub).stream()
+                .filter(Objects::nonNull).forEach(navButtons::add);
 
         syncPortalButtonState();
+        try {
+            SchemaMigrationService.ensureExtendedSchema();
+        } catch (SQLException ignored) {
+            // Các màn hình con sẽ báo lỗi kết nối CSDL nếu DB chưa sẵn sàng
+        }
     }
 
     /** Khởi tạo phiên làm việc sau khi đăng nhập thành công. */
@@ -125,27 +206,41 @@ public class MainDashboardController {
         boolean canVehicle = canAccess(Feature.VEHICLE_MANAGEMENT);
         boolean canOps = canAccess(Feature.OPERATIONS_HUB);
 
+        setVisibleManaged(hdrSystem, canUser);
         setVisibleManaged(lblSectionSystem, canUser);
+        setVisibleManaged(grpSystem, canUser);
         setVisibleManaged(btnUserManagement, canUser);
 
+        setVisibleManaged(hdrApartment, canHousehold);
         setVisibleManaged(lblSectionApartment, canHousehold);
+        setVisibleManaged(grpApartment, canHousehold);
         setVisibleManaged(btnApartments, canHousehold);
         setVisibleManaged(btnHouseholds, canHousehold);
 
+        setVisibleManaged(hdrResident, canResident);
         setVisibleManaged(lblSectionResident, canResident);
+        setVisibleManaged(grpResident, canResident);
         setVisibleManaged(btnResidents, canResident);
         setVisibleManaged(btnTemporaryResidence, canResident);
 
+        setVisibleManaged(hdrFee, canFee);
         setVisibleManaged(lblSectionFee, canFee);
+        setVisibleManaged(grpFee, canFee);
         setVisibleManaged(btnFeeCategories, canFee);
         setVisibleManaged(btnFeePeriods, canFee);
         setVisibleManaged(btnBillingList, canFee);
 
-        setVisibleManaged(lblSectionPayment, canPayment || canStats);
+        boolean showPayGroup = canPayment || canStats;
+        setVisibleManaged(hdrPayment, showPayGroup);
+        setVisibleManaged(lblSectionPayment, showPayGroup);
+        setVisibleManaged(grpPayment, showPayGroup);
         setVisibleManaged(btnPayment, canPayment);
         setVisibleManaged(btnStatistics, canStats);
 
-        setVisibleManaged(lblSectionOperations, canCommand || canMeter || canVehicle || canOps);
+        boolean showOpsGroup = canCommand || canMeter || canVehicle || canOps;
+        setVisibleManaged(hdrOperations, showOpsGroup);
+        setVisibleManaged(lblSectionOperations, showOpsGroup);
+        setVisibleManaged(grpOperations, showOpsGroup);
         setVisibleManaged(btnCommandCenter, canCommand);
         setVisibleManaged(btnMeterReading, canMeter);
         setVisibleManaged(btnVehicleManagement, canVehicle);
@@ -271,6 +366,43 @@ public class MainDashboardController {
     }
 
     @FXML
+    private void handleOpenWebAdmin() {
+        AdminWebServer web = AdminWebServer.getInstance();
+        try {
+            if (!web.isRunning()) {
+                BindException lastErr = null;
+                for (int port = 8082; port <= 8086; port++) {
+                    try {
+                        web.start(port);
+                        lastErr = null;
+                        break;
+                    } catch (BindException e) {
+                        lastErr = e;
+                    }
+                }
+                if (lastErr != null) {
+                    throw lastErr;
+                }
+            }
+            String sso = web.issueSsoToken(currentUser);
+            String url = web.getBaseUrl() + (sso != null ? "/?sso=" + sso : "/");
+            if (btnWebAdmin != null) {
+                btnWebAdmin.setText("Web Admin (:" + web.getPort() + ")");
+                if (!btnWebAdmin.getStyleClass().contains("badge-portal-on")) {
+                    btnWebAdmin.getStyleClass().add("badge-portal-on");
+                }
+            }
+            if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)) {
+                Desktop.getDesktop().browse(URI.create(url));
+            } else {
+                AlertUtils.showInfo("Web Admin HTML/Tailwind", "Mở trình duyệt tại:\n" + web.getBaseUrl());
+            }
+        } catch (IOException | SQLException e) {
+            AlertUtils.showError("Không thể mở Web Admin", e.getMessage());
+        }
+    }
+
+    @FXML
     private void handleTogglePortal() {
         PortalServer server = PortalServer.getInstance();
         try {
@@ -307,7 +439,7 @@ public class MainDashboardController {
         if (btnPortalToggle == null) {
             return;
         }
-        btnPortalToggle.setText("Cổng Cư Dân");
+        btnPortalToggle.setText("Cổng cư dân");
         PortalServer server = PortalServer.getInstance();
         if (server.isRunning()) {
             String urls = String.join("\n", server.getAccessUrls());
@@ -318,6 +450,62 @@ public class MainDashboardController {
         } else {
             btnPortalToggle.getStyleClass().remove("badge-portal-on");
             btnPortalToggle.setTooltip(new Tooltip("Khởi chạy Cổng thông tin Cư dân"));
+        }
+    }
+
+    @FXML
+    private void toggleSectionOperations() {
+        toggleGroup(grpOperations, chevOperations);
+    }
+
+    @FXML
+    private void toggleSectionPayment() {
+        toggleGroup(grpPayment, chevPayment);
+    }
+
+    @FXML
+    private void toggleSectionFee() {
+        toggleGroup(grpFee, chevFee);
+    }
+
+    @FXML
+    private void toggleSectionApartment() {
+        toggleGroup(grpApartment, chevApartment);
+    }
+
+    @FXML
+    private void toggleSectionResident() {
+        toggleGroup(grpResident, chevResident);
+    }
+
+    @FXML
+    private void toggleSectionSystem() {
+        toggleGroup(grpSystem, chevSystem);
+    }
+
+    private static void toggleGroup(VBox group, Label chevron) {
+        if (group == null)
+            return;
+        boolean next = !group.isVisible();
+        setVisibleManaged(group, next);
+        if (chevron != null) {
+            chevron.setText(next ? "⌄" : "›");
+        }
+    }
+
+    @FXML
+    private void handleQuickJump() {
+        if (txtQuickJump == null || txtQuickJump.getText() == null)
+            return;
+        String q = txtQuickJump.getText().trim().toLowerCase();
+        if (q.isEmpty())
+            return;
+        for (Button btn : navButtons) {
+            if (btn.isVisible() && btn.getText() != null && btn.getText().toLowerCase().contains(q)) {
+                btn.fire();
+                txtQuickJump.clear();
+                return;
+            }
         }
     }
 
@@ -359,13 +547,13 @@ public class MainDashboardController {
     }
 
     private void loadView(String fxmlPath, String pageTitle, Feature requiredFeature,
-                          Button activeButton, Consumer<Parent> postProcessor) {
+            Button activeButton, Consumer<Parent> postProcessor) {
         loadViewWithController(fxmlPath, pageTitle, requiredFeature, activeButton, null, postProcessor);
     }
 
     private void loadViewWithController(String fxmlPath, String pageTitle, Feature requiredFeature,
-                                        Button activeButton, Consumer<FXMLLoader> controllerHook,
-                                        Consumer<Parent> postProcessor) {
+            Button activeButton, Consumer<FXMLLoader> controllerHook,
+            Consumer<Parent> postProcessor) {
         if (!canAccess(requiredFeature)) {
             AlertUtils.showWarning("Không có quyền", "Tài khoản của bạn không có quyền truy cập chức năng này.");
             return;
@@ -419,7 +607,8 @@ public class MainDashboardController {
     }
 
     /**
-     * Ẩn tiêu đề trùng lặp và banner demo trong view con khi được nhúng vào shell MainDashboardView,
+     * Ẩn tiêu đề trùng lặp và banner demo trong view con khi được nhúng vào shell
+     * MainDashboardView,
      * nhưng vẫn giữ nguyên khi các module chạy độc lập.
      */
     private static void hideEmbeddedRedundantHeaders(Parent view) {

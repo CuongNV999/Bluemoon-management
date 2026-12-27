@@ -22,7 +22,11 @@ import javafx.scene.control.ToggleButton;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.Circle;
 import javafx.stage.DirectoryChooser;
 import javafx.stage.FileChooser;
 
@@ -52,11 +56,15 @@ public class CommandCenterController {
     @FXML private ComboBox<String> floorFilterCombo;
     @FXML private ToggleButton tglResidencyMode;
     @FXML private ToggleButton tglFinanceMode;
-    @FXML private Label lblLegend;
+        @FXML private Label lblLegend;
+    @FXML private Label lblFloorCount;
     @FXML private VBox floorGridContainer;
 
     @FXML private Label lblSelectedRoom;
+    @FXML private Label lblRoomStatusBadge;
+    @FXML private Label lblRoomSub;
     @FXML private Label lblRoomDetails;
+    @FXML private Label lblRoomDebt;
     @FXML private ImageView imgQrPreview;
     @FXML private Label lblQrInfo;
     @FXML private Button btnExportSingleQr;
@@ -163,21 +171,25 @@ public class CommandCenterController {
         floorGridContainer.getChildren().clear();
         String selectedFloorFilter = floorFilterCombo != null ? floorFilterCombo.getValue() : "Tất cả tầng";
         Map<Integer, List<FloorApartmentCard>> byFloor = new LinkedHashMap<>();
+        int visibleCount = 0;
         for (FloorApartmentCard c : floorCards) {
             if (selectedFloorFilter != null && !"Tất cả tầng".equals(selectedFloorFilter)
                     && !("Tầng " + c.floor()).equals(selectedFloorFilter)) {
                 continue;
             }
             byFloor.computeIfAbsent(c.floor(), k -> new ArrayList<>()).add(c);
+            visibleCount++;
+        }
+        if (lblFloorCount != null) {
+            lblFloorCount.setText(visibleCount + " / " + floorCards.size() + " căn hộ");
         }
         for (Map.Entry<Integer, List<FloorApartmentCard>> entry : byFloor.entrySet()) {
-            VBox floorCard = new VBox(8.0);
-            floorCard.getStyleClass().add("card-panel");
-            floorCard.setPadding(new Insets(12.0));
+            VBox floorCard = new VBox(10.0);
+            floorCard.setPadding(new Insets(4.0, 0.0, 8.0, 0.0));
             Label floorLbl = new Label("Tầng " + entry.getKey() + " (" + entry.getValue().size() + " căn)");
-            floorLbl.setStyle("-fx-font-weight: bold; -fx-text-fill: #1e3a8a; -fx-font-size: 13.5px;");
+            floorLbl.setStyle("-fx-font-weight: bold; -fx-text-fill: #1e3a8a; -fx-font-size: 13px;");
 
-            FlowPane cardsPane = new FlowPane(10.0, 10.0);
+            FlowPane cardsPane = new FlowPane(12.0, 12.0);
             for (FloorApartmentCard card : entry.getValue()) {
                 cardsPane.getChildren().add(buildSimpleTile(card, finance));
             }
@@ -187,32 +199,48 @@ public class CommandCenterController {
     }
 
     private VBox buildSimpleTile(FloorApartmentCard card, boolean financeMode) {
-        VBox tile = new VBox(3.0);
-        tile.setPrefWidth(160.0);
-        tile.setPadding(new Insets(8, 10, 8, 10));
+        VBox tile = new VBox(6.0);
+        tile.setPrefWidth(196.0);
         tile.getStyleClass().add("floor-tile");
-        tile.getStyleClass().add(resolveTileClass(card, financeMode));
+        String tileClass = resolveTileClass(card, financeMode);
+        tile.getStyleClass().add(tileClass);
         if (selectedCard != null && selectedCard.apartmentId() == card.apartmentId()) {
             tile.getStyleClass().add("floor-tile-selected");
         }
 
-        Label top = new Label(card.roomNumber() + " · " + card.areaM2().stripTrailingZeros().toPlainString() + "m²");
-        top.setStyle("-fx-font-weight: bold; -fx-text-fill: #0f172a; -fx-font-size: 13px;");
+        HBox topRow = new HBox(8.0);
+        topRow.setAlignment(Pos.CENTER_LEFT);
+        Label roomLbl = new Label(card.roomNumber());
+        roomLbl.setStyle("-fx-font-weight: bold; -fx-text-fill: #0b1c30; -fx-font-size: 14px;");
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+        Circle dot = new Circle(4.5, Color.web(resolveDotHex(tileClass)));
+        topRow.getChildren().addAll(roomLbl, spacer, dot);
 
-        Label mid = new Label(card.ownerName() != null ? card.ownerName() : "Chưa có chủ hộ");
-        mid.setStyle("-fx-text-fill: #334155; -fx-font-size: 11.5px;");
+        String ownerText = card.ownerName() != null ? card.ownerName() : "Chưa bàn giao";
+        Label mid = new Label(ownerText + " · " + card.areaM2().stripTrailingZeros().toPlainString() + " m²");
+        mid.setStyle("-fx-text-fill: #475569; -fx-font-size: 12px;");
 
         String bottomText = financeMode
                 ? (card.latestDebt() != null && card.latestDebt().signum() > 0
-                        ? "Nợ: " + CurrencyUtils.formatVnd(card.latestDebt())
-                        : (card.paymentStatus() != null ? card.paymentStatus() : "Chưa lập HĐ"))
-                : (card.residentCount() + " người · " + card.motorbikeCount() + "XM/" + card.carCount() + "OT");
+                        ? "Nợ " + CurrencyUtils.formatVnd(card.latestDebt())
+                        : (card.latestBillId() == null ? "Chưa lập HĐ" : "Đã thu đủ"))
+                : (card.residentCount() + " nhân khẩu · " + card.motorbikeCount() + "XM/" + card.carCount() + "OT");
         Label bot = new Label(bottomText);
-        bot.setStyle("-fx-font-weight: bold; -fx-text-fill: #1e3a8a; -fx-font-size: 11px;");
+        bot.setStyle("-fx-font-weight: bold; -fx-text-fill: " + resolveDotHex(tileClass) + "; -fx-font-size: 12px;");
 
-        tile.getChildren().addAll(top, mid, bot);
+        tile.getChildren().addAll(topRow, mid, bot);
         tile.setOnMouseClicked(e -> selectApartment(card));
         return tile;
+    }
+
+    private static String resolveDotHex(String tileClass) {
+        return switch (tileClass) {
+            case "floor-tile-paid", "floor-tile-occupied" -> "#006e2d";
+            case "floor-tile-partial", "floor-tile-maintenance" -> "#d97706";
+            case "floor-tile-unpaid" -> "#bf0715";
+            default -> "#64748b";
+        };
     }
 
     private static String resolveTileClass(FloorApartmentCard card, boolean finance) {
@@ -235,25 +263,54 @@ public class CommandCenterController {
         this.selectedCard = card;
         renderFloorGrid();
 
-        lblSelectedRoom.setText("Căn hộ " + card.roomNumber() + " (Tầng " + card.floor() + ")");
+        lblSelectedRoom.setText("Căn hộ " + card.roomNumber());
         String owner = card.ownerName() != null ? card.ownerName() : "Trống / Chưa gán";
         String period = card.latestPeriodName() != null ? card.latestPeriodName() : "Chưa phát sinh";
         BigDecimal total = card.latestTotal() != null ? card.latestTotal() : BigDecimal.ZERO;
         BigDecimal debt = card.latestDebt() != null ? card.latestDebt() : BigDecimal.ZERO;
 
+        if (lblRoomSub != null) {
+            lblRoomSub.setText("Chủ hộ: " + owner + " · " + card.areaM2().stripTrailingZeros().toPlainString()
+                    + " m² · " + card.residentCount() + " nhân khẩu");
+        }
+        if (lblRoomStatusBadge != null) {
+            lblRoomStatusBadge.setVisible(true);
+            lblRoomStatusBadge.setManaged(true);
+            lblRoomStatusBadge.getStyleClass().removeAll(
+                    "status-pill-neutral", "status-pill-paid", "status-pill-partial", "status-pill-unpaid");
+            if (card.latestBillId() == null) {
+                lblRoomStatusBadge.setText("Chưa lập HĐ");
+                lblRoomStatusBadge.getStyleClass().add("status-pill-neutral");
+            } else if (debt.signum() <= 0) {
+                lblRoomStatusBadge.setText("Đã thu đủ");
+                lblRoomStatusBadge.getStyleClass().add("status-pill-paid");
+            } else if (card.latestPaid() != null && card.latestPaid().signum() > 0) {
+                lblRoomStatusBadge.setText("Đóng một phần");
+                lblRoomStatusBadge.getStyleClass().add("status-pill-partial");
+            } else {
+                lblRoomStatusBadge.setText("Chưa đóng");
+                lblRoomStatusBadge.getStyleClass().add("status-pill-unpaid");
+            }
+        }
+
         lblRoomDetails.setText(
-                "Chủ hộ: " + owner + "\n"
-                + "Nhân khẩu: " + card.residentCount() + " · Xe máy: " + card.motorbikeCount() + " · Ô tô: " + card.carCount() + "\n"
-                + "Kỳ gần nhất: " + period + "\n"
-                + "Tổng hóa đơn: " + CurrencyUtils.formatVnd(total) + " · Còn nợ: " + CurrencyUtils.formatVnd(debt)
+                "Kỳ thu gần nhất: " + period + "\n"
+                + "Tổng hóa đơn kỳ: " + CurrencyUtils.formatVnd(total) + "\n"
+                + "Phương tiện: " + card.motorbikeCount() + " xe máy · " + card.carCount() + " ô tô"
         );
+        if (lblRoomDebt != null) {
+            lblRoomDebt.setText(CurrencyUtils.formatVnd(debt));
+            lblRoomDebt.setStyle(debt.signum() > 0
+                    ? "-fx-font-size: 17px; -fx-font-weight: bold; -fx-text-fill: #bf0715;"
+                    : "-fx-font-size: 17px; -fx-font-weight: bold; -fx-text-fill: #006e2d;");
+        }
 
         String purpose = "BM " + card.roomNumber() + " " + (card.latestPeriodName() == null ? "FEE" : card.latestPeriodName());
         String qrPayload = QrCodeGenerator.buildVietQrPayload(BANK_BIN, ACCOUNT_NO, debt, purpose);
         imgQrPreview.setImage(QrCodeGenerator.toFxImage(qrPayload, 4));
         lblQrInfo.setText(debt.signum() > 0
-                ? BANK_NAME + " · STK " + ACCOUNT_NO + " · Số tiền: " + CurrencyUtils.formatVnd(debt)
-                : "Căn hộ hiện không có công nợ (QR tĩnh nhận chuyển khoản).");
+                ? "ND: " + purpose + " (" + CurrencyUtils.formatVnd(debt) + ")"
+                : "Không có công nợ kỳ này");
         btnExportSingleQr.setDisable(card.latestBillId() == null || debt.signum() <= 0);
     }
 

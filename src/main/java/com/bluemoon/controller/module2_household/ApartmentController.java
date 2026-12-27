@@ -94,6 +94,7 @@ public class ApartmentController {
     @FXML private Button btnEdit;
     @FXML private Button btnDelete;
     @FXML private Button btnExportExcel;
+    @FXML private ToggleButton btnViewTable;
     @FXML private ToggleButton btnToggleView;
 
     // Bảng dữ liệu
@@ -129,6 +130,7 @@ public class ApartmentController {
         configureStatusColumn();
         configureContextMenu();
         addResidentAccountsButtonNextToFloorMap();
+        syncViewSwitchStyles();
 
         cbStatusFilter.setItems(FXCollections.observableArrayList(
                 "Tất cả", "VACANT", "OCCUPIED", "MAINTENANCE"
@@ -169,13 +171,13 @@ public class ApartmentController {
         if (btnToggleView == null || btnToggleView.getParent() == null) {
             return;
         }
-        if (btnToggleView.getParent() instanceof HBox topBar) {
+        javafx.scene.Parent container = btnToggleView.getParent();
+        if (container.getParent() instanceof HBox topBar) {
             boolean exists = topBar.getChildren().stream()
                     .anyMatch(node -> "btnResidentAccounts".equals(node.getId()));
             if (exists) {
                 return;
             }
-
             Button btnAccounts = new Button("Tài khoản Cư dân");
             btnAccounts.setId("btnResidentAccounts");
             btnAccounts.getStyleClass().add("button-secondary");
@@ -184,8 +186,8 @@ public class ApartmentController {
                     + "-fx-text-fill: #1e3a8a; -fx-padding: 7 14 7 14; -fx-cursor: hand;");
             btnAccounts.setOnAction(e -> showAllResidentAccountsDialog());
 
-            int toggleIdx = topBar.getChildren().indexOf(btnToggleView);
-            topBar.getChildren().add(Math.max(0, toggleIdx), btnAccounts);
+            int switchIdx = topBar.getChildren().indexOf(container);
+            topBar.getChildren().add(Math.max(0, switchIdx), btnAccounts);
         }
     }
 
@@ -399,14 +401,44 @@ public class ApartmentController {
     }
 
     @FXML
+    private void handleSwitchToTable() {
+        if (btnViewTable != null) {
+            btnViewTable.setSelected(true);
+        }
+        applyViewMode(false);
+    }
+
+    @FXML
     private void handleToggleView() {
         if (btnToggleView == null || scrollFloorMap == null) return;
         boolean showMap = btnToggleView.isSelected();
+        if (!showMap && btnViewTable != null) {
+            btnViewTable.setSelected(true);
+        }
+        applyViewMode(showMap);
+    }
+
+    private void applyViewMode(boolean showMap) {
+        if (scrollFloorMap == null) return;
         tableApartment.setVisible(!showMap);
         tableApartment.setManaged(!showMap);
         scrollFloorMap.setVisible(showMap);
         scrollFloorMap.setManaged(showMap);
-        btnToggleView.setText(showMap ? "Xem Bảng dữ liệu" : "Xem Sơ đồ tầng");
+        syncViewSwitchStyles();
+    }
+
+    private void syncViewSwitchStyles() {
+        boolean showMap = btnToggleView != null && btnToggleView.isSelected();
+        if (btnViewTable != null) {
+            btnViewTable.setStyle(!showMap
+                    ? "-fx-background-color: #1e3a8a; -fx-text-fill: #ffffff; -fx-background-radius: 6; -fx-font-weight: bold; -fx-padding: 5 14; -fx-cursor: hand;"
+                    : "-fx-background-color: transparent; -fx-text-fill: #475569; -fx-background-radius: 6; -fx-font-weight: bold; -fx-padding: 5 14; -fx-cursor: hand;");
+        }
+        if (btnToggleView != null) {
+            btnToggleView.setStyle(showMap
+                    ? "-fx-background-color: #1e3a8a; -fx-text-fill: #ffffff; -fx-background-radius: 6; -fx-font-weight: bold; -fx-padding: 5 14; -fx-cursor: hand;"
+                    : "-fx-background-color: transparent; -fx-text-fill: #475569; -fx-background-radius: 6; -fx-font-weight: bold; -fx-padding: 5 14; -fx-cursor: hand;");
+        }
     }
 
     private void renderFloorMap(List<Apartment> apartments) {
@@ -436,148 +468,186 @@ public class ApartmentController {
         }
     }
 
-    /** Vẽ sơ đồ kiến trúc tòa nhà mô tả từng tầng (dãy Bắc/Nam, hành lang EXIT, thang bộ, PCCC, thang máy và cung cửa). */
+    /** Vẽ sơ đồ tầng trực quan phong cách Stitch: Mặt bằng Tầng Điển Hình đối xứng. */
     private VBox buildArchitecturalFloorPlan(int floor, List<Apartment> rooms) {
-        VBox sheet = new VBox(8.0);
-        sheet.setPadding(new Insets(12.0));
-        sheet.setStyle("-fx-background-color: #ffffff; -fx-border-color: #1d4ed8; -fx-border-width: 2; "
-                + "-fx-border-radius: 8; -fx-background-radius: 8;");
+        VBox sheet = new VBox(12.0);
+        sheet.setPadding(new Insets(16.0));
+        sheet.setStyle("-fx-background-color: #ffffff; -fx-border-color: #e2e8f0; -fx-border-width: 1; "
+                + "-fx-border-radius: 12; -fx-background-radius: 12;");
 
         HBox cadHeader = new HBox(10.0);
         cadHeader.setAlignment(Pos.CENTER_LEFT);
-        Label leftStairLbl = new Label("▲ EXIT STAIRCASE (THANG BỘ TRÁI)");
-        leftStairLbl.setStyle("-fx-text-fill: #dc2626; -fx-font-weight: bold; -fx-font-size: 10.5px;");
+        Label leftLbl = new Label("MẶT BẰNG TẦNG ĐIỂN HÌNH — TẦNG " + floor);
+        leftLbl.setStyle("-fx-text-fill: #1e3a8a; -fx-font-weight: bold; -fx-font-size: 12px;");
         Region spA = new Region(); HBox.setHgrow(spA, Priority.ALWAYS);
-        Label centerLbl = new Label("PLAN VIEW: TẦNG " + floor + " (" + rooms.size() + " CĂN HỘ)");
-        centerLbl.setStyle("-fx-text-fill: #1d4ed8; -fx-font-weight: bold; -fx-font-size: 12.5px;");
-        Region spB = new Region(); HBox.setHgrow(spB, Priority.ALWAYS);
-        Label rightStairLbl = new Label("▲ EXIT STAIRCASE (THANG BỘ PHẢI)");
-        rightStairLbl.setStyle("-fx-text-fill: #dc2626; -fx-font-weight: bold; -fx-font-size: 10.5px;");
-        cadHeader.getChildren().addAll(leftStairLbl, spA, centerLbl, spB, rightStairLbl);
+        Label centerLbl = new Label("Tầng " + floor + " · " + rooms.size() + " căn hộ");
+        centerLbl.setStyle("-fx-text-fill: #64748b; -fx-font-weight: bold; -fx-font-size: 12px;");
+        cadHeader.getChildren().addAll(leftLbl, spA, centerLbl);
 
-        int split = (rooms.size() + 1) / 2;
-        List<Apartment> north = rooms.subList(0, split);
-        List<Apartment> south = rooms.subList(split, rooms.size());
+        int topCount = rooms.size() >= 6 ? 4 : rooms.size() / 2;
+        List<Apartment> topWing = rooms.subList(0, topCount);
+        int topLeftCount = (topWing.size() + 1) / 2;
+        List<Apartment> topLeft = topWing.subList(0, topLeftCount);
+        List<Apartment> topRight = topWing.subList(topLeftCount, topWing.size());
+        List<Apartment> bottomWing = rooms.subList(topCount, rooms.size());
 
-        VBox frame = new VBox(0.0);
-        frame.setStyle("-fx-border-color: #1d4ed8; -fx-border-width: 2.2;");
+        VBox frame = new VBox(10.0);
+        frame.setPadding(new Insets(14.0));
+        frame.setStyle("-fx-background-color: #f8fafc; -fx-border-color: #e2e8f0; -fx-border-radius: 10; -fx-background-radius: 10;");
 
-        // Dãy Bắc
-        HBox northRow = new HBox(0.0);
-        northRow.setMinHeight(104.0);
-        northRow.getChildren().add(buildCoreZoneBox("EXIT STAIRS", "FLL · FIRE"));
-        for (Apartment apt : north) {
-            VBox room = createArchitecturalRoom(apt, true);
+        // Cánh trên: Trái lõi | Lõi thang bộ & thang máy | Phải lõi
+        HBox topRow = new HBox(8.0);
+        topRow.setAlignment(Pos.BOTTOM_CENTER);
+
+        HBox leftWingBox = new HBox(8.0);
+        leftWingBox.setAlignment(Pos.BOTTOM_CENTER);
+        HBox.setHgrow(leftWingBox, Priority.ALWAYS);
+        for (int i = 0; i < topLeft.size(); i++) {
+            VBox room = createArchitecturalRoom(topLeft.get(i), true);
+            room.setMinHeight(i == 0 ? 156 : 144);
             HBox.setHgrow(room, Priority.ALWAYS);
-            northRow.getChildren().add(room);
+            leftWingBox.getChildren().add(room);
         }
-        northRow.getChildren().add(buildCoreZoneBox("THANG MÁY", "SSL · T1 & T2"));
 
-        // Hành lang trung tâm
-        HBox corridor = new HBox(14.0);
+        // Lõi trung tâm (Cầu thang bộ, Phòng kỹ thuật, Phòng thu rác, Thang máy 1 & 2, 2 Lối thoát hiểm)
+        HBox coreContainer = new HBox(6.0);
+        coreContainer.setAlignment(Pos.BOTTOM_CENTER);
+        coreContainer.setMinWidth(270);
+
+        Label exitLeft = new Label("THOÁT\nHIỂM\n↓");
+        exitLeft.setStyle("-fx-text-fill: #2563eb; -fx-font-weight: bold; -fx-font-size: 9.5px; -fx-alignment: center;");
+
+        VBox coreBox = new VBox(5.0);
+        coreBox.setPadding(new Insets(8.0));
+        coreBox.setPrefWidth(210);
+        coreBox.setStyle("-fx-background-color: #eef2ff; -fx-border-color: #93c5fd; -fx-border-width: 1.5; "
+                + "-fx-border-radius: 8; -fx-background-radius: 8;");
+
+        Label stairLbl = new Label("CẦU THANG BỘ\n≡≡≡≡ ≡≡≡≡");
+        stairLbl.setMaxWidth(Double.MAX_VALUE);
+        stairLbl.setStyle("-fx-background-color: #ffffff; -fx-border-color: #cbd5e1; -fx-border-radius: 5; -fx-background-radius: 5; "
+                + "-fx-text-fill: #1e3a8a; -fx-font-weight: bold; -fx-font-size: 10.5px; -fx-padding: 5; -fx-alignment: center;");
+
+        HBox utilRow = new HBox(5.0);
+        Label techLbl = new Label("PHÒNG\nKỸ THUẬT");
+        techLbl.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(techLbl, Priority.ALWAYS);
+        techLbl.setStyle("-fx-background-color: #ffffff; -fx-border-color: #cbd5e1; -fx-border-radius: 4; -fx-background-radius: 4; "
+                + "-fx-text-fill: #475569; -fx-font-weight: bold; -fx-font-size: 9.5px; -fx-padding: 4; -fx-alignment: center;");
+        Label trashLbl = new Label("PHÒNG\nTHU RÁC");
+        trashLbl.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(trashLbl, Priority.ALWAYS);
+        trashLbl.setStyle("-fx-background-color: #ffffff; -fx-border-color: #cbd5e1; -fx-border-radius: 4; -fx-background-radius: 4; "
+                + "-fx-text-fill: #475569; -fx-font-weight: bold; -fx-font-size: 9.5px; -fx-padding: 4; -fx-alignment: center;");
+        utilRow.getChildren().addAll(techLbl, trashLbl);
+
+        HBox elevRow = new HBox(5.0);
+        Label elev1 = new Label("THANG MÁY 1");
+        elev1.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(elev1, Priority.ALWAYS);
+        elev1.setStyle("-fx-background-color: #ffffff; -fx-border-color: #93c5fd; -fx-border-radius: 4; -fx-background-radius: 4; "
+                + "-fx-text-fill: #1e3a8a; -fx-font-weight: bold; -fx-font-size: 9.5px; -fx-padding: 7 4; -fx-alignment: center;");
+        Label elev2 = new Label("THANG MÁY 2");
+        elev2.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(elev2, Priority.ALWAYS);
+        elev2.setStyle("-fx-background-color: #ffffff; -fx-border-color: #93c5fd; -fx-border-radius: 4; -fx-background-radius: 4; "
+                + "-fx-text-fill: #1e3a8a; -fx-font-weight: bold; -fx-font-size: 9.5px; -fx-padding: 7 4; -fx-alignment: center;");
+        elevRow.getChildren().addAll(elev1, elev2);
+
+        coreBox.getChildren().addAll(stairLbl, utilRow, elevRow);
+
+        Label exitRight = new Label("THOÁT\nHIỂM\n↓");
+        exitRight.setStyle("-fx-text-fill: #2563eb; -fx-font-weight: bold; -fx-font-size: 9.5px; -fx-alignment: center;");
+
+        coreContainer.getChildren().addAll(exitLeft, coreBox, exitRight);
+
+        HBox rightWingBox = new HBox(8.0);
+        rightWingBox.setAlignment(Pos.BOTTOM_CENTER);
+        HBox.setHgrow(rightWingBox, Priority.ALWAYS);
+        for (int i = 0; i < topRight.size(); i++) {
+            VBox room = createArchitecturalRoom(topRight.get(i), true);
+            room.setMinHeight(i == topRight.size() - 1 ? 156 : 144);
+            HBox.setHgrow(room, Priority.ALWAYS);
+            rightWingBox.getChildren().add(room);
+        }
+
+        topRow.getChildren().addAll(leftWingBox, coreContainer, rightWingBox);
+
+        // Hành lang chung nằm ngang
+        HBox corridor = new HBox(10.0);
         corridor.setAlignment(Pos.CENTER);
-        corridor.setMinHeight(38.0);
-        corridor.setPadding(new Insets(4, 14, 4, 14));
-        corridor.setStyle("-fx-background-color: #f8fafc; -fx-border-color: #1d4ed8; -fx-border-width: 1.5 0 1.5 0;");
-        Label exitL = new Label("◀ EXIT");
-        exitL.setStyle("-fx-background-color: #1d4ed8; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 3 8; -fx-font-size: 10px;");
+        corridor.setPadding(new Insets(8, 16, 8, 16));
+        corridor.setStyle("-fx-background-color: #ffffff; -fx-border-color: #cbd5e1; -fx-border-radius: 6; -fx-background-radius: 6;");
+        Label tickL = new Label("▫ ▫");
+        tickL.setStyle("-fx-text-fill: #64748b; -fx-font-size: 11px;");
         Region sp1 = new Region(); HBox.setHgrow(sp1, Priority.ALWAYS);
-        Label corrLbl = new Label("HÀNH LANG · CORRIDOR TẦNG " + floor);
-        corrLbl.setStyle("-fx-text-fill: #dc2626; -fx-font-weight: bold; -fx-font-size: 11px;");
-        Label exitMid = new Label("◀  LỐI THOÁT HIỂM  ▶");
-        exitMid.setStyle("-fx-background-color: #15803d; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 3 10; -fx-font-size: 10px;");
+        Label corrLbl = new Label("────  HÀNH LANG CHUNG  ────");
+        corrLbl.setStyle("-fx-text-fill: #1e3a8a; -fx-font-weight: bold; -fx-font-size: 11.5px;");
         Region sp2 = new Region(); HBox.setHgrow(sp2, Priority.ALWAYS);
-        Label exitR = new Label("EXIT ▶");
-        exitR.setStyle("-fx-background-color: #1d4ed8; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 3 8; -fx-font-size: 10px;");
-        corridor.getChildren().addAll(exitL, sp1, corrLbl, exitMid, sp2, exitR);
+        Label tickR = new Label("▫ ▫");
+        tickR.setStyle("-fx-text-fill: #64748b; -fx-font-size: 11px;");
+        corridor.getChildren().addAll(tickL, sp1, corrLbl, sp2, tickR);
 
-        // Dãy Nam
-        HBox southRow = new HBox(0.0);
-        southRow.setMinHeight(104.0);
-        for (Apartment apt : south) {
-            VBox room = createArchitecturalRoom(apt, false);
+        // Cánh dưới chạy hết chiều ngang
+        HBox bottomRow = new HBox(10.0);
+        bottomRow.setAlignment(Pos.TOP_CENTER);
+        for (int i = 0; i < bottomWing.size(); i++) {
+            VBox room = createArchitecturalRoom(bottomWing.get(i), false);
+            boolean isCorner = (i == 0 || i == bottomWing.size() - 1);
+            room.setMinHeight(isCorner ? 148 : 132);
             HBox.setHgrow(room, Priority.ALWAYS);
-            southRow.getChildren().add(room);
+            bottomRow.getChildren().add(room);
         }
 
-        frame.getChildren().addAll(northRow, corridor, southRow);
+        // Chân bản vẽ + chỉ dẫn thoát hiểm & la bàn B/N
+        HBox blueprintFooter = new HBox(10.0);
+        blueprintFooter.setAlignment(Pos.CENTER_LEFT);
+        blueprintFooter.setPadding(new Insets(6, 2, 0, 2));
+        blueprintFooter.setStyle("-fx-border-color: #e2e8f0 transparent transparent transparent; -fx-border-width: 1 0 0 0;");
+        Label safetyNote = new Label("MẶT BẰNG TẦNG ĐIỂN HÌNH — TẦNG " + floor + "  ·  Khi xảy ra sự cố, sử dụng thang bộ thoát hiểm");
+        safetyNote.setStyle("-fx-text-fill: #64748b; -fx-font-size: 11px;");
+        Region spFoot = new Region(); HBox.setHgrow(spFoot, Priority.ALWAYS);
+        Label compass = new Label("B ↑ N");
+        compass.setStyle("-fx-background-color: #ffffff; -fx-border-color: #cbd5e1; -fx-border-radius: 5; -fx-background-radius: 5; "
+                + "-fx-text-fill: #1e3a8a; -fx-font-weight: bold; -fx-font-size: 10.5px; -fx-padding: 3 8;");
+        blueprintFooter.getChildren().addAll(safetyNote, spFoot, compass);
+
+        frame.getChildren().addAll(topRow, corridor, bottomRow, blueprintFooter);
         sheet.getChildren().addAll(cadHeader, frame);
         return sheet;
     }
 
-    private VBox buildCoreZoneBox(String title, String sub) {
-        VBox box = new VBox(4.0);
-        box.setPrefWidth(116.0);
-        box.setMinWidth(106.0);
-        box.setAlignment(Pos.CENTER);
-        box.setPadding(new Insets(6));
-        box.setStyle("-fx-background-color: #f1f5f9; -fx-border-color: #1d4ed8; -fx-border-width: 1;");
-
-        Label t = new Label(title);
-        t.setStyle("-fx-text-fill: #1d4ed8; -fx-font-weight: bold; -fx-font-size: 10.5px;");
-
-        Pane stair = new Pane();
-        stair.setPrefSize(62, 24);
-        stair.setMaxSize(62, 24);
-        Rectangle rect = new Rectangle(0, 0, 62, 24);
-        rect.setFill(Color.WHITE);
-        rect.setStroke(Color.web("#1d4ed8"));
-        rect.setStrokeWidth(1.2);
-        stair.getChildren().add(rect);
-        for (int x = 8; x < 58; x += 7) {
-            Line ln = new Line(x, 2, x, 22);
-            ln.setStroke(Color.web("#1d4ed8"));
-            stair.getChildren().add(ln);
-        }
-
-        Label s = new Label(sub);
-        s.setStyle("-fx-text-fill: #dc2626; -fx-font-weight: bold; -fx-font-size: 10px;");
-        box.getChildren().addAll(t, stair, s);
-        return box;
-    }
-
     private VBox createArchitecturalRoom(Apartment apt, boolean doorAtBottom) {
         String status = apt.getStatus() != null ? apt.getStatus().toUpperCase() : "VACANT";
-        String bgColor, tagColor, tagText;
+        String bgColor, borderColor, dotColor, statusText;
         switch (status) {
-            case "OCCUPIED" -> { bgColor = "#dcfce7"; tagColor = "#dc2626"; tagText = "OCCUPIED SPACE"; }
-            case "MAINTENANCE" -> { bgColor = "#ffedd5"; tagColor = "#b45309"; tagText = "MAINTENANCE"; }
-            default -> { bgColor = "#f8fafc"; tagColor = "#64748b"; tagText = "VACANT (TRỐNG)"; }
+            case "OCCUPIED" -> { bgColor = "#ffffff"; borderColor = "#cbd5e1"; dotColor = "#006e2d"; statusText = "Đang ở"; }
+            case "MAINTENANCE" -> { bgColor = "#fff8f1"; borderColor = "#fdba74"; dotColor = "#d97706"; statusText = "Bảo trì"; }
+            default -> { bgColor = "#f8fafc"; borderColor = "#cbd5e1"; dotColor = "#94a3b8"; statusText = "Còn trống"; }
         }
 
-        VBox room = new VBox(3.0);
-        room.setAlignment(Pos.CENTER);
-        room.setPadding(new Insets(6, 8, 6, 8));
-        room.setStyle("-fx-background-color: " + bgColor + "; -fx-border-color: #1d4ed8; -fx-border-width: 1.2; -fx-cursor: hand;");
+        VBox room = new VBox(5.0);
+        room.setAlignment(Pos.CENTER_LEFT);
+        room.setPadding(new Insets(10, 12, 10, 12));
+        room.setStyle("-fx-background-color: " + bgColor + "; -fx-border-color: " + borderColor
+                + "; -fx-border-width: 1; -fx-border-radius: 8; -fx-background-radius: 8; -fx-cursor: hand;"
+                + ("VACANT".equals(status) ? " -fx-border-style: dashed;" : ""));
 
-        Label lblTag = new Label(tagText);
-        lblTag.setStyle("-fx-font-size: 9.5px; -fx-font-weight: bold; -fx-text-fill: " + tagColor + ";");
+        HBox top = new HBox(6.0);
+        top.setAlignment(Pos.CENTER_LEFT);
         Label lblRoom = new Label(apt.getRoomNumber());
-        lblRoom.setStyle("-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #0f172a;");
-        Label lblMeta = new Label(String.format("%.1f m² · %d XM / %d OT",
-                getAreaValue(apt), apt.getMotorbikeCount(), apt.getCarCount()));
-        lblMeta.setStyle("-fx-font-size: 11px; -fx-text-fill: #334155;");
+        lblRoom.setStyle("-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #0b1c30;");
+        Region sp = new Region(); HBox.setHgrow(sp, Priority.ALWAYS);
+        javafx.scene.shape.Circle dot = new javafx.scene.shape.Circle(4.5, Color.web(dotColor));
+        top.getChildren().addAll(lblRoom, sp, dot);
 
-        Pane doorPane = new Pane();
-        doorPane.setPrefSize(22, 11);
-        doorPane.setMaxSize(22, 11);
-        Arc arc = new Arc(4, doorAtBottom ? 10 : 1, 9, 9, doorAtBottom ? 0 : 270, 90);
-        arc.setType(ArcType.OPEN);
-        arc.setFill(Color.TRANSPARENT);
-        arc.setStroke(Color.web("#1d4ed8"));
-        arc.setStrokeWidth(1.2);
-        Line leaf = new Line(4, doorAtBottom ? 10 : 1, 4, doorAtBottom ? 1 : 10);
-        leaf.setStroke(Color.web("#1d4ed8"));
-        leaf.setStrokeWidth(1.3);
-        doorPane.getChildren().addAll(arc, leaf);
-        StackPane doorWrap = new StackPane(doorPane);
-        doorWrap.setAlignment(Pos.CENTER);
+        Label lblArea = new Label(String.format("%.1f m² · %s", getAreaValue(apt), statusText));
+        lblArea.setStyle("-fx-font-size: 11.5px; -fx-text-fill: #475569;");
 
-        if (doorAtBottom) {
-            room.getChildren().addAll(lblTag, lblRoom, lblMeta, doorWrap);
-        } else {
-            room.getChildren().addAll(doorWrap, lblTag, lblRoom, lblMeta);
-        }
+        Label lblVeh = new Label(String.format("XM: %d  ·  Ô tô: %d", apt.getMotorbikeCount(), apt.getCarCount()));
+        lblVeh.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #1e3a8a;");
+
+        room.getChildren().addAll(top, lblArea, lblVeh);
         room.setOnMouseClicked(e -> showApartmentPopup(apt));
         return room;
     }

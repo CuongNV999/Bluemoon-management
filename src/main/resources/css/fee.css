@@ -1,13 +1,15 @@
+/* Fee Management Theme (Stitch BlueMoon DESIGN.md) */
+
 .title {
-    -fx-font-size: 22px;
+    -fx-font-size: 20px;
     -fx-font-weight: bold;
-    -fx-text-fill: #1e3a8a;
+    -fx-text-fill: #0b1c30;
 }
 
 .subtitle {
     -fx-font-size: 15px;
     -fx-font-weight: bold;
-    -fx-text-fill: #0f172a;
+    -fx-text-fill: #0b1c30;
 }
 
 .form {
@@ -16,7 +18,7 @@
     -fx-border-radius: 12;
     -fx-background-radius: 12;
     -fx-padding: 16;
-    -fx-effect: dropshadow(gaussian, rgba(15, 23, 42, 0.04), 12, 0, 0, 3);
+    -fx-effect: dropshadow(gaussian, rgba(11, 28, 48, 0.04), 10, 0, 0, 2);
 }
 
 .button.primary {
@@ -29,12 +31,12 @@
 }
 
 .button.danger {
-    -fx-background-color: #dc2626;
+    -fx-background-color: #bf0715;
     -fx-text-fill: #ffffff;
     -fx-font-weight: bold;
 }
 .button.danger:hover {
-    -fx-background-color: #b91c1c;
+    -fx-background-color: #93000b;
 }
 
 .table-column.num {

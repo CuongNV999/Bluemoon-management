@@ -4,6 +4,7 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.Circle?>
 
 <BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="com.bluemoon.controller.module6_operations.CommandCenterController"
@@ -11,58 +12,129 @@
             styleClass="module-root" prefWidth="1160.0" prefHeight="720.0">
     <top>
         <VBox spacing="4.0" styleClass="module-header">
-            <padding><Insets top="14.0" right="20.0" bottom="10.0" left="20.0"/></padding>
+            <padding><Insets top="14.0" right="22.0" bottom="10.0" left="22.0"/></padding>
             <Label text="TRUNG TÂM ĐIỀU HÀNH &amp; MẶT BẰNG TÒA NHÀ" styleClass="title-label"/>
             <Label text="Việc cần làm trong ngày, sơ đồ căn hộ trực quan, phân loại tuổi nợ và xuất phiếu thu VietQR." styleClass="subtitle-label"/>
         </VBox>
     </top>
 
     <center>
-        <VBox spacing="10.0">
-            <padding><Insets top="12.0" right="18.0" bottom="14.0" left="18.0"/></padding>
+        <VBox spacing="12.0">
+            <padding><Insets top="14.0" right="22.0" bottom="18.0" left="22.0"/></padding>
 
             <TabPane VBox.vgrow="ALWAYS" tabClosingPolicy="UNAVAILABLE">
                 <tabs>
                     <Tab text="Bản đồ Mặt bằng Tầng &amp; VietQR">
-                        <SplitPane dividerPositions="0.68" style="-fx-background-color: transparent;">
-                            <items>
-                                <VBox spacing="10.0" styleClass="pro-card">
-                                    <HBox spacing="8.0" alignment="CENTER_LEFT">
-                                        <Label text="Tầng:" style="-fx-font-weight: bold;"/>
-                                        <ComboBox fx:id="floorFilterCombo" prefWidth="115.0" onAction="#handleFloorFilter"/>
-                                        <Label text="Chế độ:" style="-fx-font-weight: bold;"/>
-                                        <ToggleButton fx:id="tglResidencyMode" text="Cư trú" selected="true" onAction="#handleModeSwitch"/>
-                                        <ToggleButton fx:id="tglFinanceMode" text="Tài chính" onAction="#handleModeSwitch"/>
-                                        <Button text="Làm mới" onAction="#handleRefresh" styleClass="button-secondary"/>
-                                        <Region HBox.hgrow="ALWAYS"/>
-                                        <Label fx:id="lblLegend" text="Viền xanh bản vẽ: Đang ở · Xám: Trống · Vàng: Bảo trì" styleClass="briefing-sub"/>
-                                    </HBox>
-                                    <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS" style="-fx-background-color: transparent;">
-                                        <content>
-                                            <VBox fx:id="floorGridContainer" spacing="10.0">
-                                                <padding><Insets top="4" right="4" bottom="4" left="4"/></padding>
-                                            </VBox>
-                                        </content>
-                                    </ScrollPane>
-                                </VBox>
+                        <VBox spacing="14.0">
+                            <padding><Insets top="10.0"/></padding>
 
-                                <VBox spacing="10.0" styleClass="pro-card" minWidth="300.0">
-                                    <Label fx:id="lblSelectedRoom" text="Chọn một căn hộ trên sơ đồ" styleClass="section-title"/>
-                                    <Label fx:id="lblRoomDetails" text="Thông tin chủ hộ, nhân khẩu, phương tiện và công nợ kỳ gần nhất." wrapText="true" style="-fx-text-fill: #334155;"/>
-                                    <Separator/>
-                                    <Label text="MÃ VIETQR THANH TOÁN NHANH" styleClass="briefing-title"/>
-                                    <StackPane style="-fx-background-color: #f8fafc; -fx-border-color: #cbd5e1; -fx-border-radius: 8; -fx-padding: 8;">
-                                        <ImageView fx:id="imgQrPreview" fitWidth="185.0" fitHeight="185.0" preserveRatio="true"/>
-                                    </StackPane>
-                                    <Label fx:id="lblQrInfo" text="Chọn căn hộ còn nợ để sinh VietQR động." wrapText="true" styleClass="briefing-sub"/>
-                                    <Button fx:id="btnExportSingleQr" text="Xuất phiếu báo thu PDF (kèm QR)" onAction="#handleExportSingleNotice" maxWidth="1.7976931348623157E308" styleClass="button-primary"/>
-                                </VBox>
-                            </items>
-                        </SplitPane>
+                            <!-- Controls Bar matching Stitch trung_t_m_i_u_h_nh_m_t_b_ng_t_a_nh -->
+                            <HBox spacing="14.0" alignment="CENTER_LEFT" styleClass="card-panel">
+                                <padding><Insets top="10.0" right="18.0" bottom="10.0" left="18.0"/></padding>
+                                <children>
+                                    <Label text="Tầng" styleClass="field-label" minWidth="-Infinity"/>
+                                    <ComboBox fx:id="floorFilterCombo" prefWidth="195.0" onAction="#handleFloorFilter"/>
+
+                                    <HBox spacing="2.0" alignment="CENTER_LEFT" styleClass="segmented-group">
+                                        <children>
+                                            <ToggleButton fx:id="tglResidencyMode" text="Cư trú" selected="true"
+                                                          onAction="#handleModeSwitch" styleClass="segmented-toggle"/>
+                                            <ToggleButton fx:id="tglFinanceMode" text="Tài chính"
+                                                          onAction="#handleModeSwitch" styleClass="segmented-toggle"/>
+                                        </children>
+                                    </HBox>
+
+                                    <Button text="Làm mới" onAction="#handleRefresh" styleClass="button-secondary" minWidth="-Infinity"/>
+                                    <Region HBox.hgrow="ALWAYS"/>
+
+                                    <HBox spacing="12.0" alignment="CENTER_RIGHT">
+                                        <children>
+                                            <HBox spacing="5.0" alignment="CENTER_LEFT">
+                                                <Circle radius="4.5" fill="#006e2d"/>
+                                                <Label text="Đã thu đủ / Đang ở" styleClass="legend-text"/>
+                                            </HBox>
+                                            <HBox spacing="5.0" alignment="CENTER_LEFT">
+                                                <Circle radius="4.5" fill="#d97706"/>
+                                                <Label text="Đóng một phần / Bảo trì" styleClass="legend-text"/>
+                                            </HBox>
+                                            <HBox spacing="5.0" alignment="CENTER_LEFT">
+                                                <Circle radius="4.5" fill="#bf0715"/>
+                                                <Label text="Chưa đóng" styleClass="legend-text"/>
+                                            </HBox>
+                                            <HBox spacing="5.0" alignment="CENTER_LEFT">
+                                                <Circle radius="4.5" fill="#94a3b8"/>
+                                                <Label text="Trống" styleClass="legend-text"/>
+                                            </HBox>
+                                        </children>
+                                    </HBox>
+                                </children>
+                            </HBox>
+                            <Label fx:id="lblLegend" visible="false" managed="false"/>
+
+                            <SplitPane dividerPositions="0.60" VBox.vgrow="ALWAYS" style="-fx-background-color: transparent;">
+                                <items>
+                                    <!-- Left: Visual Apartment Grid -->
+                                    <VBox spacing="10.0" styleClass="pro-card">
+                                        <HBox alignment="CENTER_LEFT">
+                                            <VBox spacing="2.0">
+                                                <Label text="Sơ đồ Căn hộ" styleClass="section-title"/>
+                                                <Label text="Nhấp vào từng căn hộ để xem chi tiết công nợ và mã VietQR" styleClass="briefing-sub"/>
+                                            </VBox>
+                                            <Region HBox.hgrow="ALWAYS"/>
+                                            <Label fx:id="lblFloorCount" text="" styleClass="briefing-sub"/>
+                                        </HBox>
+                                        <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS" style="-fx-background-color: transparent; -fx-background: transparent;">
+                                            <content>
+                                                <VBox fx:id="floorGridContainer" spacing="12.0">
+                                                    <padding><Insets top="2" right="4" bottom="4" left="2"/></padding>
+                                                </VBox>
+                                            </content>
+                                        </ScrollPane>
+                                    </VBox>
+
+                                    <!-- Right: Selected Apartment Inspector & Dynamic VietQR -->
+                                    <VBox spacing="14.0" styleClass="pro-card" minWidth="345.0">
+                                        <VBox spacing="4.0" styleClass="inspector-header">
+                                            <HBox spacing="10.0" alignment="CENTER_LEFT">
+                                                <Label fx:id="lblSelectedRoom" text="Chọn một căn hộ trên sơ đồ" styleClass="inspector-title"/>
+                                                <Label fx:id="lblRoomStatusBadge" text="Chưa chọn" styleClass="status-pill-neutral" visible="false" managed="false"/>
+                                            </HBox>
+                                            <Label fx:id="lblRoomSub" text="Thông tin chủ hộ, diện tích và nhân khẩu sẽ hiển thị tại đây." wrapText="true" styleClass="briefing-sub"/>
+                                        </VBox>
+
+                                        <VBox spacing="8.0" styleClass="inspector-breakdown">
+                                            <Label fx:id="lblRoomDetails" text="Chủ hộ, nhân khẩu, phương tiện và công nợ kỳ gần nhất." wrapText="true" style="-fx-text-fill: #334155; -fx-line-spacing: 4;"/>
+                                            <HBox alignment="CENTER_LEFT" styleClass="inspector-debt-row">
+                                                <Label text="Còn nợ cần thanh toán" styleClass="field-label"/>
+                                                <Region HBox.hgrow="ALWAYS"/>
+                                                <Label fx:id="lblRoomDebt" text="—" styleClass="inspector-debt-val"/>
+                                            </HBox>
+                                        </VBox>
+
+                                        <HBox spacing="14.0" alignment="CENTER_LEFT" styleClass="vietqr-box">
+                                            <StackPane styleClass="vietqr-frame">
+                                                <ImageView fx:id="imgQrPreview" fitWidth="104.0" fitHeight="104.0" preserveRatio="true"/>
+                                            </StackPane>
+                                            <VBox spacing="3.0" HBox.hgrow="ALWAYS">
+                                                <Label text="MÃ VIETQR THANH TOÁN NHANH" styleClass="vietqr-title"/>
+                                                <Label text="Ngân hàng Vietcombank · CN Hà Nội" styleClass="vietqr-bank"/>
+                                                <Label text="STK: 1026 8899 99" styleClass="vietqr-stk"/>
+                                                <Label fx:id="lblQrInfo" text="Chọn căn hộ còn nợ để sinh VietQR động." wrapText="true" styleClass="vietqr-nd"/>
+                                            </VBox>
+                                        </HBox>
+
+                                        <Region VBox.vgrow="ALWAYS"/>
+
+                                        <Button fx:id="btnExportSingleQr" text="Xuất phiếu báo thu PDF (kèm QR)" onAction="#handleExportSingleNotice"
+                                                maxWidth="1.7976931348623157E308" prefHeight="40.0" styleClass="button-primary"/>
+                                    </VBox>
+                                </items>
+                            </SplitPane>
+                        </VBox>
                     </Tab>
 
                     <Tab text="Phân loại Tuổi nợ &amp; Nhắc cước">
-                        <VBox spacing="10.0" styleClass="pro-card">
+                        <VBox spacing="12.0" styleClass="pro-card">
                             <HBox spacing="10.0" alignment="CENTER_LEFT">
                                 <Label text="Danh sách công nợ quá hạn" styleClass="section-title"/>
                                 <Region HBox.hgrow="ALWAYS"/>
@@ -85,7 +157,7 @@
                     </Tab>
 
                     <Tab text="Tạm trú / Tạm vắng sắp hết hạn">
-                        <VBox spacing="10.0" styleClass="pro-card">
+                        <VBox spacing="12.0" styleClass="pro-card">
                             <TableView fx:id="expiringTable" VBox.vgrow="ALWAYS">
                                 <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/></columnResizePolicy>
                                 <columns>
