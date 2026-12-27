@@ -85,9 +85,6 @@ public class HouseholdDAO {
         }
     }
 
-    /**
-     * Thêm mới sổ hộ khẩu (hỗ trợ dùng trong Transaction).
-     */
     public int insertHousehold(Connection conn, Household h) throws SQLException {
         String sql = "INSERT INTO households (household_code, apartment_id, owner_resident_id, date_issued, status) " +
                      "VALUES (?, ?, ?, ?, ?) RETURNING household_id";
@@ -108,9 +105,6 @@ public class HouseholdDAO {
         return -1;
     }
 
-    /**
-     * Gán chủ hộ cho sổ hộ khẩu.
-     */
     public boolean assignOwner(int householdId, int ownerResidentId) throws SQLException {
         try (Connection conn = DatabaseConnection.getInstance().getConnection()) {
             return assignOwner(conn, householdId, ownerResidentId);
@@ -126,9 +120,6 @@ public class HouseholdDAO {
         }
     }
 
-    /**
-     * Liên kết sổ hộ khẩu với một căn hộ.
-     */
     public boolean linkApartment(int householdId, int apartmentId) throws SQLException {
         try (Connection conn = DatabaseConnection.getInstance().getConnection()) {
             return linkApartment(conn, householdId, apartmentId);
@@ -164,11 +155,61 @@ public class HouseholdDAO {
     }
 
     public boolean deleteHousehold(int householdId) throws SQLException {
+        try (Connection conn = DatabaseConnection.getInstance().getConnection()) {
+            return deleteHousehold(conn, householdId);
+        }
+    }
+
+    public boolean deleteHousehold(Connection conn, int householdId) throws SQLException {
         String sql = "DELETE FROM households WHERE household_id = ?";
-        try (Connection conn = DatabaseConnection.getInstance().getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, householdId);
             return ps.executeUpdate() > 0;
+        }
+    }
+
+    /**
+     * Xóa nhanh danh sách nhiều hộ khẩu cùng lúc bằng Transaction.
+     */
+    public int deleteHouseholds(List<Integer> householdIds) throws SQLException {
+        if (householdIds == null || householdIds.isEmpty()) {
+            return 0;
+        }
+        String sql = "DELETE FROM households WHERE household_id = ?";
+        int totalDeleted = 0;
+        try (Connection conn = DatabaseConnection.getInstance().getConnection()) {
+            boolean oldAutoCommit = conn.getAutoCommit();
+            conn.setAutoCommit(false);
+            try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                for (Integer id : householdIds) {
+                    if (id == null) continue;
+                    ps.setInt(1, id);
+                    ps.addBatch();
+                }
+                for (int count : ps.executeBatch()) {
+                    if (count > 0) totalDeleted += count;
+                }
+                conn.commit();
+            } catch (SQLException e) {
+                conn.rollback();
+                throw e;
+            } finally {
+                conn.setAutoCommit(oldAutoCommit);
+            }
+        }
+        return totalDeleted;
+    }
+
+    /**
+     * Xóa nhanh tất cả các hộ khẩu đã chuyển đi (TRANSFERRED) và không còn thành viên.
+     */
+    public int deleteAllTransferredHouseholds() throws SQLException {
+        String sql = "DELETE FROM households h " +
+                     "WHERE UPPER(h.status) = 'TRANSFERRED' " +
+                     "AND NOT EXISTS (SELECT 1 FROM residents r WHERE r.household_id = h.household_id)";
+        try (Connection conn = DatabaseConnection.getInstance().getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            return ps.executeUpdate();
         }
     }
 

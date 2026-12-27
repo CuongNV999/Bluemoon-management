@@ -113,7 +113,7 @@
     -fx-padding: 6 8 6 8;
 }
 
-/* Modern TableView: thẻ trắng bo tròn, header Navy sắc nét, dòng thoáng không rối mắt */
+/* Modern TableView: thẻ trắng bo tròn, header Navy sắc nét, hỗ trợ sort rõ ràng */
 .table-view {
     -fx-background-color: #ffffff;
     -fx-border-color: #e2e8f0;
@@ -133,6 +133,11 @@
     -fx-background-color: transparent;
     -fx-border-color: rgba(255, 255, 255, 0.12);
     -fx-border-width: 0 1 0 0;
+    -fx-cursor: hand;
+}
+
+.table-view .column-header:hover {
+    -fx-background-color: rgba(255, 255, 255, 0.10);
 }
 
 .table-view .column-header .label {
@@ -140,6 +145,10 @@
     -fx-font-weight: bold;
     -fx-font-size: 13px;
     -fx-padding: 10 8;
+}
+
+.table-view .column-header .arrow {
+    -fx-background-color: #ffffff;
 }
 
 .table-view .table-row-cell {
@@ -192,6 +201,26 @@
     -fx-fill: #ffffff;
 }
 
+/* Gạch ngang như gạch lỗi sai cho dòng đã hủy (is_cancelled = true) */
+.table-view .table-row-cell.strikethrough-row {
+    -fx-background-color: #fef2f2;
+    -fx-border-color: #fecaca;
+}
+
+.table-view .table-row-cell.strikethrough-row:hover {
+    -fx-background-color: #fee2e2;
+}
+
+.table-view .table-row-cell.strikethrough-row .table-cell {
+    -fx-text-fill: #b91c1c;
+}
+
+.table-view .table-row-cell.strikethrough-row .table-cell .text,
+.table-view .table-row-cell.strikethrough-row .wrapped-cell-text {
+    -fx-strikethrough: true;
+    -fx-fill: #dc2626;
+}
+
 /* SplitPane hiện đại không vạch xám dày */
 .split-pane {
     -fx-background-color: transparent;
@@ -208,6 +237,17 @@
     -fx-background-radius: 8;
     -fx-font-weight: bold;
     -fx-padding: 8 16 8 16;
+}
+
+.btn-icon-action {
+    -fx-background-color: transparent;
+    -fx-padding: 2 6 2 6;
+    -fx-cursor: hand;
+    -fx-font-size: 14px;
+}
+.btn-icon-action:hover {
+    -fx-background-color: #fee2e2;
+    -fx-background-radius: 6;
 }
 
 .button-navy {

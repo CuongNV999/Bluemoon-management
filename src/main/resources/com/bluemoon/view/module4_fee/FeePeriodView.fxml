@@ -15,14 +15,14 @@
             <Label text="QUẢN LÝ ĐỢT THU PHÍ" styleClass="title"/>
             <HBox spacing="10" alignment="CENTER_LEFT" styleClass="card-panel">
                 <padding><Insets top="10" right="12" bottom="10" left="12"/></padding>
-                <Label text="Năm" styleClass="field-label"/>
+                <Label text="Năm" styleClass="field-label" minWidth="-Infinity"/>
                 <ComboBox fx:id="yearFilter" prefWidth="120" promptText="Tất cả"/>
-                <Label text="Trạng thái" styleClass="field-label"/>
+                <Label text="Trạng thái" styleClass="field-label" minWidth="-Infinity"/>
                 <ComboBox fx:id="statusFilter" prefWidth="205" promptText="Tất cả trạng thái"/>
-                <Button text="Lọc" onAction="#handleFilter" styleClass="primary"/>
-                <Button text="Làm mới" onAction="#handleClear" styleClass="button-secondary"/>
+                <Button text="Lọc" onAction="#handleFilter" styleClass="primary" minWidth="-Infinity"/>
+                <Button text="Làm mới" onAction="#handleClear" styleClass="button-secondary" minWidth="-Infinity"/>
                 <Region HBox.hgrow="ALWAYS"/>
-                <Label fx:id="countLabel" text="Tổng số: 0 đợt" styleClass="field-label"/>
+                <Label fx:id="countLabel" text="Tổng số: 0 đợt" styleClass="field-label" minWidth="-Infinity"/>
             </HBox>
         </VBox>
     </top>
@@ -32,11 +32,11 @@
             <BorderPane.margin><Insets top="12" right="14"/></BorderPane.margin>
             <placeholder><Label text="Chưa có đợt thu nào"/></placeholder>
             <columns>
-                <TableColumn fx:id="colId" text="ID" prefWidth="60" styleClass="num"/>
-                <TableColumn fx:id="colName" text="Tên đợt thu" prefWidth="240" styleClass="text-col"/>
-                <TableColumn fx:id="colTime" text="Kỳ thu" prefWidth="130" styleClass="text-col"/>
-                <TableColumn fx:id="colDue" text="Hạn nộp" prefWidth="115" styleClass="text-col"/>
-                <TableColumn fx:id="colStatus" text="Trạng thái" prefWidth="150" styleClass="text-col"/>
+                <TableColumn fx:id="colId" text="ID" prefWidth="60" minWidth="50" styleClass="num"/>
+                <TableColumn fx:id="colName" text="Tên đợt thu" prefWidth="240" minWidth="180" styleClass="text-col"/>
+                <TableColumn fx:id="colTime" text="Kỳ thu" prefWidth="130" minWidth="110" styleClass="text-col"/>
+                <TableColumn fx:id="colDue" text="Hạn nộp" prefWidth="115" minWidth="100" styleClass="text-col"/>
+                <TableColumn fx:id="colStatus" text="Trạng thái" prefWidth="165" minWidth="150" styleClass="text-col"/>
             </columns>
         </TableView>
     </center>
@@ -44,7 +44,12 @@
     <right>
         <VBox spacing="10" prefWidth="345" styleClass="form">
             <BorderPane.margin><Insets top="12"/></BorderPane.margin>
-            <Label text="Thông tin đợt thu" styleClass="subtitle"/>
+            <HBox alignment="CENTER_LEFT" spacing="8">
+                <Label text="Thông tin đợt thu" styleClass="subtitle" minWidth="-Infinity"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Button text="+ Đợt tiếp" onAction="#handleSuggestNext" styleClass="button-secondary"
+                        style="-fx-padding: 4 10; -fx-font-size: 12px;" minWidth="-Infinity"/>
+            </HBox>
             <ScrollPane fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS"
                         style="-fx-background-color: transparent; -fx-background: transparent;">
                 <content>

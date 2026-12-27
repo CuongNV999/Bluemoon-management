@@ -2,9 +2,14 @@ package com.bluemoon.controller.module3_resident;
 
 import com.bluemoon.config.ViewPaths;
 import com.bluemoon.dao.module3_resident.ResidentDAO;
+import com.bluemoon.database.DatabaseConnection;
+import com.bluemoon.model.module1_auth.User;
 import com.bluemoon.model.module3_resident.Resident;
 import com.bluemoon.util.AlertUtils;
 import com.bluemoon.util.FilterPopoverUtils;
+import com.bluemoon.util.PasswordUtils;
+import com.bluemoon.util.SensitiveDataUtils;
+import com.bluemoon.util.SessionManager;
 import com.bluemoon.util.TableColumnUtils;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.collections.FXCollections;
@@ -15,17 +20,24 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
+import javafx.scene.control.MenuItem;
+import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 
 import java.io.IOException;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -69,6 +81,9 @@ public class ResidentController {
     private final ObservableList<Resident> residentList = FXCollections.observableArrayList();
     private boolean updatingAgePreset;
 
+    // Mặc định luôn che số CCCD trên danh sách cư dân
+    private boolean showFullIdCard = false;
+
     public ResidentController() {
     }
 
@@ -87,6 +102,7 @@ public class ResidentController {
     public void initialize() {
         FilterPopoverUtils.configurePopover(btnFilterToggle, filterBackdrop, filterPopover);
         configureTableColumns();
+        configureContextMenu();
         configureFilters();
         tableResident.setItems(residentList);
         TableColumnUtils.enableAutoFit(tableResident);
@@ -97,12 +113,13 @@ public class ResidentController {
     private void configureTableColumns() {
         colId.setCellValueFactory(cell -> new ReadOnlyObjectWrapper<>(cell.getValue().getResidentId()));
         colFullName.setCellValueFactory(cell -> new ReadOnlyObjectWrapper<>(cell.getValue().getFullName()));
-        colIdCard.setCellValueFactory(cell -> new ReadOnlyObjectWrapper<>(formatOptional(cell.getValue().getIdCard(), "—")));
         colDob.setCellValueFactory(cell -> new ReadOnlyObjectWrapper<>(cell.getValue().getDob()));
         colGender.setCellValueFactory(cell -> new ReadOnlyObjectWrapper<>(cell.getValue().getGender()));
         colApartment.setCellValueFactory(cell -> new ReadOnlyObjectWrapper<>(formatOptional(cell.getValue().getRoomNumber(), "Chưa gán")));
         colRelation.setCellValueFactory(cell -> new ReadOnlyObjectWrapper<>(cell.getValue().getRelationWithOwner()));
         colStatus.setCellValueFactory(cell -> new ReadOnlyObjectWrapper<>(cell.getValue().getStatus()));
+
+        configureIdCardColumn();
 
         colDob.setCellFactory(column -> new TableCell<>() {
             @Override
@@ -121,6 +138,105 @@ public class ResidentController {
                         + " — Trạng thái: " + newVal.getStatus());
             }
         });
+    }
+
+    private void configureIdCardColumn() {
+        colIdCard.setCellValueFactory(cell -> new ReadOnlyObjectWrapper<>(cell.getValue().getIdCard()));
+        colIdCard.setCellFactory(column -> {
+            TableCell<Resident, String> cell = new TableCell<>() {
+                @Override
+                protected void updateItem(String item, boolean empty) {
+                    super.updateItem(item, empty);
+                    if (empty) {
+                        setText(null);
+                        setTooltip(null);
+                        setStyle("");
+                    } else if (item == null || item.trim().isEmpty()) {
+                        setText("—");
+                        setTooltip(null);
+                        setStyle("");
+                    } else {
+                        String trimmed = item.trim();
+                        setText(showFullIdCard ? trimmed : SensitiveDataUtils.maskIdCard(trimmed));
+                        setTooltip(new Tooltip(
+                                showFullIdCard
+                                        ? "Bấm đúp để ẩn CCCD"
+                                        : "Bấm đúp để nhập mật khẩu xem CCCD"
+                        ));
+                        setStyle("-fx-cursor: hand;");
+                    }
+                }
+            };
+
+            cell.setOnMouseClicked(event -> {
+                if (event.getClickCount() == 2 && !cell.isEmpty()
+                        && cell.getItem() != null && !cell.getItem().trim().isEmpty()) {
+                    event.consume();
+                    toggleIdCardVisibility();
+                }
+            });
+
+            return cell;
+        });
+    }
+
+    private void configureContextMenu() {
+        ContextMenu menu = new ContextMenu();
+
+        MenuItem itemToggleId = new MenuItem("Hiện / Ẩn số CCCD");
+        itemToggleId.setOnAction(e -> toggleIdCardVisibility());
+
+        MenuItem itemEdit = new MenuItem("Sửa hồ sơ cư dân");
+        itemEdit.setOnAction(e -> handleEditResident());
+
+        MenuItem itemDelete = new MenuItem("Xóa cư dân");
+        itemDelete.setOnAction(e -> handleDeleteResident());
+
+        menu.getItems().addAll(itemToggleId, new SeparatorMenuItem(), itemEdit, itemDelete);
+        tableResident.setContextMenu(menu);
+    }
+
+    private void toggleIdCardVisibility() {
+        if (showFullIdCard) {
+            showFullIdCard = false;
+            tableResident.refresh();
+            return;
+        }
+
+        boolean ok = SensitiveDataUtils.promptAndVerifyPassword(
+                "Xác thực bảo mật",
+                this::verifyCurrentUserPassword
+        );
+
+        if (ok) {
+            showFullIdCard = true;
+            tableResident.refresh();
+        }
+    }
+
+    private boolean verifyCurrentUserPassword(String enteredPassword) {
+        if (enteredPassword == null || enteredPassword.isEmpty()) {
+            return false;
+        }
+        User currentUser = SessionManager.getCurrentUser();
+        if (currentUser == null) {
+            AlertUtils.showWarning("Chưa đăng nhập", "Không tìm thấy phiên đăng nhập hiện tại.");
+            return false;
+        }
+        String sql = "SELECT password_hash FROM users WHERE user_id = ? LIMIT 1";
+        try (Connection conn = DatabaseConnection.getInstance().getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, currentUser.getUserId());
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    String storedHash = rs.getString("password_hash");
+                    return PasswordUtils.verifyPassword(enteredPassword, storedHash);
+                }
+            }
+        } catch (SQLException e) {
+            AlertUtils.showError("Lỗi xác thực", "Không thể kiểm tra mật khẩu: " + e.getMessage());
+        }
+        return false;
     }
 
     private void configureFilters() {
@@ -262,6 +378,7 @@ public class ResidentController {
 
     @FXML
     private void handleRefresh() {
+        showFullIdCard = false;
         if (txtSearch != null) txtSearch.clear();
         resetFilterCriteria();
         loadFilterMetadata();

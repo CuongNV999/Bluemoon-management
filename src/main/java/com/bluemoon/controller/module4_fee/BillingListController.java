@@ -65,6 +65,7 @@ public class BillingListController {
         });
         periodBox.setOnAction(e -> load());
         try {
+            service.autoCloseExpiredPeriods(); // Tự động đóng đợt quá hạn trước khi tải danh sách
             periodBox.getItems().setAll(feeDAO.findAllPeriods());
             if (!periodBox.getItems().isEmpty()) {
                 periodBox.getSelectionModel().selectFirst();
@@ -135,7 +136,7 @@ public class BillingListController {
 
     @FXML
     private void handleSearch() {
-        String key = searchField.getText().trim().toLowerCase();
+        String key = searchField.getText() == null ? "" : searchField.getText().trim().toLowerCase();
         filtered.setPredicate(r -> r.roomNumber().toLowerCase().contains(key)
                 || (r.ownerName() != null && r.ownerName().toLowerCase().contains(key)));
         updateSummary();
@@ -154,8 +155,9 @@ public class BillingListController {
             String extraNote = "PROCESSING".equals(period.getStatus())
                     ? "\nĐợt thu đang ở trạng thái Đang xử lý (PROCESSING). Hãy chọn \"Mở thu (OPEN)\" ở màn hình Đợt thu phí khi sẵn sàng thu tiền."
                     : "";
-            AlertUtils.showInfo("Lập bảng kê thành công", "Đã lập " + created + " hóa đơn mới." + extraNote);
+            AlertUtils.showInfo("Lập bảng kê thành công", "Đã lập / cập nhật " + created + " hóa đơn." + extraNote);
         } catch (SQLException | IllegalStateException e) {
+            updatePeriodStatusDisplay(period);
             showError(e);
         }
     }

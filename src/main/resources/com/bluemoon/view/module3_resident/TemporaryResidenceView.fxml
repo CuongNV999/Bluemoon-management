@@ -136,7 +136,7 @@
 
                         <Pane fx:id="residentFilterBackdrop" styleClass="filter-backdrop" visible="false" managed="false"/>
 
-                        <VBox fx:id="residentFilterPopover" spacing="10.0" maxWidth="365.0" maxHeight="-Infinity"
+                        <VBox fx:id="residentFilterPopover" spacing="10.0" prefWidth="365.0" maxWidth="365.0" maxHeight="-Infinity"
                               visible="false" managed="false" styleClass="filter-popover" StackPane.alignment="TOP_RIGHT">
                             <StackPane.margin>
                                 <Insets top="86.0" right="14.0" left="14.0"/>
@@ -144,10 +144,12 @@
                             <children>
                                 <HBox alignment="CENTER_LEFT" spacing="8.0">
                                     <children>
-                                        <Label text="Tìm &amp; lọc cư dân" styleClass="section-title"/>
+                                        <Label text="Tìm &amp; lọc cư dân" styleClass="section-title" minWidth="-Infinity"/>
                                         <Region HBox.hgrow="ALWAYS"/>
-                                        <Button mnemonicParsing="false" onAction="#resetResidentFilter" text="Đặt lại" styleClass="button-secondary"/>
-                                        <Button mnemonicParsing="false" onAction="#closeResidentFilterPopover" text="Đóng" styleClass="button-secondary"/>
+                                        <Button mnemonicParsing="false" onAction="#resetResidentFilter" text="Đặt lại"
+                                                styleClass="button-secondary" minWidth="-Infinity"/>
+                                        <Button mnemonicParsing="false" onAction="#closeResidentFilterPopover" text="Đóng"
+                                                styleClass="button-secondary" minWidth="-Infinity"/>
                                     </children>
                                 </HBox>
                                 <TextField fx:id="txtResidentSearch" promptText="Tìm tên, CCCD, SĐT hoặc phòng..."/>
@@ -204,7 +206,8 @@
                                         <TableColumn fx:id="colStartDate" text="Bắt đầu" prefWidth="100.0" styleClass="align-left"/>
                                         <TableColumn fx:id="colEndDate" text="Kết thúc" prefWidth="100.0" styleClass="align-left"/>
                                         <TableColumn fx:id="colDestination" text="Nơi đến / Địa chỉ" prefWidth="145.0" styleClass="align-left"/>
-                                        <TableColumn fx:id="colReason" text="Lý do" prefWidth="200.0" styleClass="align-left"/>
+                                        <TableColumn fx:id="colReason" text="Lý do" prefWidth="185.0" styleClass="align-left"/>
+                                        <TableColumn fx:id="colAction" text="Gạch" minWidth="64.0" prefWidth="68.0" sortable="false" style="-fx-alignment: CENTER;"/>
                                     </columns>
                                     <placeholder>
                                         <Label text="Chưa có dữ liệu biến động nhân khẩu." style="-fx-text-fill: #64748b;"/>
@@ -213,7 +216,7 @@
 
                                 <Pane fx:id="historyFilterBackdrop" styleClass="filter-backdrop" visible="false" managed="false"/>
 
-                                <VBox fx:id="historyFilterPopover" spacing="12.0" maxWidth="280.0" maxHeight="-Infinity"
+                                <VBox fx:id="historyFilterPopover" spacing="12.0" prefWidth="385.0" maxWidth="385.0" maxHeight="-Infinity"
                                       visible="false" managed="false" styleClass="filter-popover" StackPane.alignment="TOP_RIGHT">
                                     <StackPane.margin>
                                         <Insets top="2.0" right="0.0"/>
@@ -221,26 +224,72 @@
                                     <children>
                                         <HBox alignment="CENTER_LEFT" spacing="8.0">
                                             <children>
-                                                <Label text="Lọc lịch sử biến động" styleClass="section-title"/>
+                                                <Label text="Lọc lịch sử biến động" styleClass="section-title" minWidth="-Infinity"/>
                                                 <Region HBox.hgrow="ALWAYS"/>
-                                                <Button mnemonicParsing="false" onAction="#closeHistoryFilterPopover" text="Đóng" styleClass="button-secondary"/>
+                                                <Button mnemonicParsing="false" onAction="#resetHistoryFilter" text="Đặt lại"
+                                                        styleClass="button-secondary" minWidth="-Infinity"/>
+                                                <Button mnemonicParsing="false" onAction="#closeHistoryFilterPopover" text="Đóng"
+                                                        styleClass="button-secondary" minWidth="-Infinity"/>
                                             </children>
                                         </HBox>
+
+                                        <HBox spacing="10.0">
+                                            <children>
+                                                <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                                                    <children>
+                                                        <Label text="Loại biến động" styleClass="field-label"/>
+                                                        <ComboBox fx:id="cbFilterType" maxWidth="1.7976931348623157E308" promptText="Tất cả">
+                                                            <items>
+                                                                <FXCollections fx:factory="observableArrayList">
+                                                                    <String fx:value="Tất cả"/>
+                                                                    <String fx:value="Tạm trú"/>
+                                                                    <String fx:value="Tạm vắng"/>
+                                                                    <String fx:value="Khai tử"/>
+                                                                </FXCollections>
+                                                            </items>
+                                                        </ComboBox>
+                                                    </children>
+                                                </VBox>
+                                                <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                                                    <children>
+                                                        <Label text="Trạng thái" styleClass="field-label"/>
+                                                        <ComboBox fx:id="cbFilterCancelled" maxWidth="1.7976931348623157E308" promptText="Tất cả">
+                                                            <items>
+                                                                <FXCollections fx:factory="observableArrayList">
+                                                                    <String fx:value="Tất cả"/>
+                                                                    <String fx:value="Còn hiệu lực"/>
+                                                                    <String fx:value="Đã gạch (Hủy)"/>
+                                                                </FXCollections>
+                                                            </items>
+                                                        </ComboBox>
+                                                    </children>
+                                                </VBox>
+                                            </children>
+                                        </HBox>
+
                                         <VBox spacing="4.0">
                                             <children>
-                                                <Label text="Loại biến động" styleClass="field-label"/>
-                                                <ComboBox fx:id="cbFilterType" maxWidth="1.7976931348623157E308" promptText="Tất cả loại">
-                                                    <items>
-                                                        <FXCollections fx:factory="observableArrayList">
-                                                            <String fx:value="Tất cả"/>
-                                                            <String fx:value="Tạm trú"/>
-                                                            <String fx:value="Tạm vắng"/>
-                                                            <String fx:value="Khai tử"/>
-                                                        </FXCollections>
-                                                    </items>
-                                                </ComboBox>
+                                                <Label text="Phòng / Căn hộ" styleClass="field-label"/>
+                                                <ComboBox fx:id="cbFilterRoom" maxWidth="1.7976931348623157E308" promptText="Tất cả"/>
                                             </children>
                                         </VBox>
+
+                                        <HBox spacing="10.0">
+                                            <children>
+                                                <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                                                    <children>
+                                                        <Label text="Từ ngày" styleClass="field-label"/>
+                                                        <DatePicker fx:id="dpFilterFrom" maxWidth="1.7976931348623157E308" promptText="dd/MM/yyyy"/>
+                                                    </children>
+                                                </VBox>
+                                                <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                                                    <children>
+                                                        <Label text="Đến ngày" styleClass="field-label"/>
+                                                        <DatePicker fx:id="dpFilterTo" maxWidth="1.7976931348623157E308" promptText="dd/MM/yyyy"/>
+                                                    </children>
+                                                </VBox>
+                                            </children>
+                                        </HBox>
                                     </children>
                                 </VBox>
                             </children>

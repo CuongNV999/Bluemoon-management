@@ -26,9 +26,9 @@
                 <Label text="Loại công tơ:"/>
                 <ComboBox fx:id="meterTypeCombo" prefWidth="175.0"/>
                 <Region HBox.hgrow="ALWAYS"/>
-                <Button text="Nhận dữ liệu Công tơ tự động" onAction="#handlePullSmartMeters" styleClass="button-primary"/>
-                <Button text="Xuất mẫu (.xlsx)" onAction="#handleExportTemplate" styleClass="button-secondary"/>
-                <Button text="Import (.xlsx)" onAction="#handleImportExcel" styleClass="button-secondary"/>
+                <Button text="Nhận dữ liệu Công tơ " onAction="#handlePullSmartMeters" styleClass="button-primary"/>
+                <Button text="Xuất mẫu " onAction="#handleExportTemplate" styleClass="button-secondary"/>
+                <Button text="Import " onAction="#handleImportExcel" styleClass="button-secondary"/>
                 <Button text="Đồng bộ vào Hóa đơn" onAction="#handleSyncToBills" styleClass="button-navy"/>
             </HBox>
 

@@ -16,22 +16,30 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Window;
 
 import java.awt.Desktop;
 import java.io.IOException;
+import java.net.BindException;
 import java.net.URI;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Consumer;
 
 /**
- * Shell controller điều phối toàn bộ 5 module vào vùng {@link #contentArea}
+ * Shell controller điều phối toàn bộ các module vào vùng {@link #contentArea}
  * và phân quyền hiển thị menu theo vai trò người dùng đang đăng nhập.
  */
 public class MainDashboardController {
+
+    private static final int DEFAULT_PORTAL_PORT = 8081;
+    private static final int MAX_PORTAL_PORT_RETRIES = 5;
+    private static final List<String> REDUNDANT_HEADER_SELECTORS =
+            List.of(".module-header", ".demo-banner", ".title-label", ".title");
 
     @FXML private StackPane contentArea;
     @FXML private Label lblCurrentSection;
@@ -70,13 +78,15 @@ public class MainDashboardController {
 
     @FXML
     public void initialize() {
-        navButtons.addAll(List.of(
+        List.of(
                 btnUserManagement, btnApartments, btnHouseholds,
                 btnResidents, btnTemporaryResidence,
                 btnFeeCategories, btnFeePeriods, btnBillingList,
                 btnPayment, btnStatistics,
                 btnCommandCenter, btnMeterReading, btnVehicleManagement, btnOperationsHub
-        ));
+        ).stream().filter(Objects::nonNull).forEach(navButtons::add);
+
+        syncPortalButtonState();
     }
 
     /** Khởi tạo phiên làm việc sau khi đăng nhập thành công. */
@@ -104,16 +114,16 @@ public class MainDashboardController {
     }
 
     private void applyPermissions() {
-        boolean canUser = PermissionUtils.canAccess(currentUser, Feature.USER_MANAGEMENT);
-        boolean canHousehold = PermissionUtils.canAccess(currentUser, Feature.HOUSEHOLD_MANAGEMENT);
-        boolean canResident = PermissionUtils.canAccess(currentUser, Feature.RESIDENT_MANAGEMENT);
-        boolean canFee = PermissionUtils.canAccess(currentUser, Feature.FEE_MANAGEMENT);
-        boolean canPayment = PermissionUtils.canAccess(currentUser, Feature.PAYMENT);
-        boolean canStats = PermissionUtils.canAccess(currentUser, Feature.STATISTICS);
-        boolean canCommand = PermissionUtils.canAccess(currentUser, Feature.COMMAND_CENTER);
-        boolean canMeter = PermissionUtils.canAccess(currentUser, Feature.METER_READING);
-        boolean canVehicle = PermissionUtils.canAccess(currentUser, Feature.VEHICLE_MANAGEMENT);
-        boolean canOps = PermissionUtils.canAccess(currentUser, Feature.OPERATIONS_HUB);
+        boolean canUser = canAccess(Feature.USER_MANAGEMENT);
+        boolean canHousehold = canAccess(Feature.HOUSEHOLD_MANAGEMENT);
+        boolean canResident = canAccess(Feature.RESIDENT_MANAGEMENT);
+        boolean canFee = canAccess(Feature.FEE_MANAGEMENT);
+        boolean canPayment = canAccess(Feature.PAYMENT);
+        boolean canStats = canAccess(Feature.STATISTICS);
+        boolean canCommand = canAccess(Feature.COMMAND_CENTER);
+        boolean canMeter = canAccess(Feature.METER_READING);
+        boolean canVehicle = canAccess(Feature.VEHICLE_MANAGEMENT);
+        boolean canOps = canAccess(Feature.OPERATIONS_HUB);
 
         setVisibleManaged(lblSectionSystem, canUser);
         setVisibleManaged(btnUserManagement, canUser);
@@ -142,18 +152,22 @@ public class MainDashboardController {
         setVisibleManaged(btnOperationsHub, canOps);
     }
 
+    private boolean canAccess(Feature feature) {
+        return PermissionUtils.canAccess(currentUser, feature);
+    }
+
     private void openDefaultScreen() {
-        if (PermissionUtils.canAccess(currentUser, Feature.USER_MANAGEMENT)) {
+        if (canAccess(Feature.USER_MANAGEMENT)) {
             openUserManagement();
-        } else if (PermissionUtils.canAccess(currentUser, Feature.HOUSEHOLD_MANAGEMENT)) {
+        } else if (canAccess(Feature.HOUSEHOLD_MANAGEMENT)) {
             openApartments();
-        } else if (PermissionUtils.canAccess(currentUser, Feature.RESIDENT_MANAGEMENT)) {
+        } else if (canAccess(Feature.RESIDENT_MANAGEMENT)) {
             openResidents();
-        } else if (PermissionUtils.canAccess(currentUser, Feature.FEE_MANAGEMENT)) {
+        } else if (canAccess(Feature.FEE_MANAGEMENT)) {
             openBillingList();
-        } else if (PermissionUtils.canAccess(currentUser, Feature.PAYMENT)) {
+        } else if (canAccess(Feature.PAYMENT)) {
             openPayment();
-        } else if (PermissionUtils.canAccess(currentUser, Feature.STATISTICS)) {
+        } else if (canAccess(Feature.STATISTICS)) {
             openStatistics();
         } else {
             lblCurrentPage.setText("Không có quyền truy cập");
@@ -261,28 +275,64 @@ public class MainDashboardController {
         PortalServer server = PortalServer.getInstance();
         try {
             if (!server.isRunning()) {
-                server.start(8080);
-                String urls = String.join("\n", server.getAccessUrls());
-                if (btnPortalToggle != null) {
-                    btnPortalToggle.setText("Mở Cổng Cư Dân (Đang chạy :8080)");
-                    btnPortalToggle.getStyleClass().add("badge-portal-on");
-                    btnPortalToggle.setTooltip(new javafx.scene.control.Tooltip("Truy cập tại:\n" + urls));
-                }
+                startPortalWithFallback(server);
+                syncPortalButtonState();
             }
-            String url = server.getBaseUrl();
-            if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)) {
-                Desktop.getDesktop().browse(URI.create(url));
-            } else {
-                AlertUtils.showInfo("Cổng Cư Dân đang hoạt động",
-                        "Mở trình duyệt trên máy hoặc điện thoại cùng Wi-Fi:\n" + String.join("\n", server.getAccessUrls()));
-            }
-        } catch (java.net.BindException e) {
-            AlertUtils.showWarning("Cổng 8080 đang bận",
-                    "Có một cửa sổ BlueMoon cũ (hoặc dịch vụ khác) đang giữ cổng 8080.\n"
-                    + "Hãy đóng hết các cửa sổ BlueMoon đang mở rồi khởi chạy lại để dùng bản Cổng Cư Dân mới nhất.");
+            openPortalInBrowser(server);
+        } catch (BindException e) {
+            AlertUtils.showWarning("Không tìm thấy cổng trống",
+                    "Các cổng từ " + DEFAULT_PORTAL_PORT + " đến "
+                            + (DEFAULT_PORTAL_PORT + MAX_PORTAL_PORT_RETRIES - 1) + " đều đang bận.\n"
+                            + "Hãy đóng các cửa sổ BlueMoon cũ rồi thử lại.");
         } catch (IOException | SQLException e) {
             AlertUtils.showError("Không thể khởi chạy Cổng Cư Dân", e.getMessage());
         }
+    }
+
+    private void startPortalWithFallback(PortalServer server) throws IOException, SQLException {
+        BindException lastBindError = null;
+        for (int offset = 0; offset < MAX_PORTAL_PORT_RETRIES; offset++) {
+            int candidatePort = DEFAULT_PORTAL_PORT + offset;
+            try {
+                server.start(candidatePort);
+                return;
+            } catch (BindException e) {
+                lastBindError = e;
+            }
+        }
+        throw lastBindError != null ? lastBindError : new BindException("All portal ports are busy");
+    }
+
+    private void syncPortalButtonState() {
+        if (btnPortalToggle == null) {
+            return;
+        }
+        btnPortalToggle.setText("Cổng Cư Dân");
+        PortalServer server = PortalServer.getInstance();
+        if (server.isRunning()) {
+            String urls = String.join("\n", server.getAccessUrls());
+            if (!btnPortalToggle.getStyleClass().contains("badge-portal-on")) {
+                btnPortalToggle.getStyleClass().add("badge-portal-on");
+            }
+            btnPortalToggle.setTooltip(new Tooltip("Đang chạy tại:\n" + urls));
+        } else {
+            btnPortalToggle.getStyleClass().remove("badge-portal-on");
+            btnPortalToggle.setTooltip(new Tooltip("Khởi chạy Cổng thông tin Cư dân"));
+        }
+    }
+
+    private void openPortalInBrowser(PortalServer server) {
+        String url = server.getBaseUrl();
+        try {
+            if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)) {
+                Desktop.getDesktop().browse(URI.create(url));
+                return;
+            }
+        } catch (IOException ignored) {
+            // Chuyển sang hộp thoại thông báo địa chỉ truy cập thủ công
+        }
+        AlertUtils.showInfo("Cổng Cư Dân đang hoạt động",
+                "Mở trình duyệt trên máy hoặc điện thoại cùng Wi-Fi:\n" + String.join("\n", server.getAccessUrls()));
     }
 
     @FXML
@@ -316,7 +366,7 @@ public class MainDashboardController {
     private void loadViewWithController(String fxmlPath, String pageTitle, Feature requiredFeature,
                                         Button activeButton, Consumer<FXMLLoader> controllerHook,
                                         Consumer<Parent> postProcessor) {
-        if (!PermissionUtils.canAccess(currentUser, requiredFeature)) {
+        if (!canAccess(requiredFeature)) {
             AlertUtils.showWarning("Không có quyền", "Tài khoản của bạn không có quyền truy cập chức năng này.");
             return;
         }
@@ -365,8 +415,7 @@ public class MainDashboardController {
         if (fullName == null || fullName.isBlank()) {
             return "U";
         }
-        String clean = fullName.trim();
-        return clean.substring(0, 1).toUpperCase();
+        return fullName.trim().substring(0, 1).toUpperCase();
     }
 
     /**
@@ -374,7 +423,7 @@ public class MainDashboardController {
      * nhưng vẫn giữ nguyên khi các module chạy độc lập.
      */
     private static void hideEmbeddedRedundantHeaders(Parent view) {
-        for (String selector : List.of(".module-header", ".demo-banner", ".title-label", ".title")) {
+        for (String selector : REDUNDANT_HEADER_SELECTORS) {
             for (Node node : view.lookupAll(selector)) {
                 setVisibleManaged(node, false);
             }
@@ -383,9 +432,7 @@ public class MainDashboardController {
 
     private void setActiveButton(Button activeButton) {
         for (Button btn : navButtons) {
-            if (btn != null) {
-                btn.getStyleClass().remove("nav-button-active");
-            }
+            btn.getStyleClass().remove("nav-button-active");
         }
         if (activeButton != null && !activeButton.getStyleClass().contains("nav-button-active")) {
             activeButton.getStyleClass().add("nav-button-active");

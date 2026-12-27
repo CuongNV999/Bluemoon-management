@@ -21,6 +21,15 @@ public class DemographicChange {
     private String residentName;
     private String householdCode;
     private String roomNumber;
+    private boolean cancelled;
+
+    public boolean isCancelled() {
+        return cancelled;
+    }
+
+    public void setCancelled(boolean cancelled) {
+        this.cancelled = cancelled;
+    }
 
     public DemographicChange() {
     }

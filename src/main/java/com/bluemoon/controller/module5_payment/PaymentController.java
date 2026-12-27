@@ -307,7 +307,8 @@ public class PaymentController {
         if (bill == null) {
             debtLabel.setText("Còn nợ: —");
             recordAmountLabel.setText("Ghi nhận: —");
-            changeLabel.setText("Tiền thừa: —");
+            changeLabel.setStyle("-fx-text-fill: #0f172a; -fx-font-weight: normal;");
+
             return;
         }
         debtLabel.setText("Còn nợ: " + formatMoney(bill.debtAmount()));
@@ -320,6 +321,7 @@ public class PaymentController {
             });
         });
     }
+           
 
     private void updateAmounts() {
         if (selectedBill == null) return;
@@ -329,14 +331,23 @@ public class PaymentController {
         if (tendered == null || tendered.signum() <= 0 || debt.signum() <= 0) {
             recordAmountLabel.setText("Ghi nhận: " + formatMoney(BigDecimal.ZERO));
             changeLabel.setText("Tiền thừa: " + formatMoney(BigDecimal.ZERO));
+            changeLabel.setStyle("-fx-text-fill: #0f172a; -fx-font-weight: normal;");
             return;
         }
-        BigDecimal amount = "CASH".equalsIgnoreCase(method) || "TIỀN MẶT".equalsIgnoreCase(method)
-                ? PaymentService.paymentAmount(tendered, debt) : tendered;
-        BigDecimal change = "CASH".equalsIgnoreCase(method) || "TIỀN MẶT".equalsIgnoreCase(method)
-                ? PaymentService.calculateChange(tendered, debt) : BigDecimal.ZERO;
+
+        boolean cash = isCashMethod(method);
+        BigDecimal amount = cash ? PaymentService.paymentAmount(tendered, debt) : tendered;
+        BigDecimal change = cash ? PaymentService.calculateChange(tendered, debt) : BigDecimal.ZERO;
+
         recordAmountLabel.setText("Ghi nhận: " + formatMoney(amount));
-        changeLabel.setText("Tiền thừa: " + formatMoney(change));
+        if (change.signum() > 0) {
+            changeLabel.setText("Tiền thừa: " + formatMoney(change) + " (Cảnh báo: trả lại khách!)");
+            changeLabel.setStyle("-fx-text-fill: #dc2626; -fx-font-weight: bold;");
+        } else {
+            changeLabel.setText("Tiền thừa: " + formatMoney(change));
+            changeLabel.setStyle("-fx-text-fill: #0f172a; -fx-font-weight: normal;");
+        }
+
     }
 
     @FXML

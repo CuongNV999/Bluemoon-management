@@ -15,7 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * DAO thao tác dữ liệu bảng residents và truy vấn đa tiêu chí cư dân.
+ * DAO thao tác dữ liệu bảng residents, demographic_changes và truy vấn đa tiêu chí cư dân.
  */
 public class ResidentDAO {
 
@@ -281,8 +281,8 @@ public class ResidentDAO {
 
     public int insertDemographicChange(Connection conn, DemographicChange change) throws SQLException {
         String sql = "INSERT INTO demographic_changes " +
-                     "(resident_id, household_id, change_type, start_date, end_date, reason, destination_address) " +
-                     "VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING change_id";
+                     "(resident_id, household_id, change_type, start_date, end_date, reason, destination_address, is_cancelled) " +
+                     "VALUES (?, ?, ?, ?, ?, ?, ?, FALSE) RETURNING change_id";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, change.getResidentId());
             ps.setInt(2, change.getHouseholdId());
@@ -299,6 +299,7 @@ public class ResidentDAO {
                 if (rs.next()) {
                     int generatedId = rs.getInt(1);
                     change.setChangeId(generatedId);
+                    change.setCancelled(false);
                     return generatedId;
                 }
             }
@@ -306,11 +307,28 @@ public class ResidentDAO {
         return -1;
     }
 
+    /** Đánh dấu gạch ngang (soft-cancel) hoặc bỏ gạch một dòng lịch sử biến động nhân khẩu. */
+    public boolean updateDemographicCancelled(int changeId, boolean cancelled) throws SQLException {
+        try (Connection conn = DatabaseConnection.getInstance().getConnection()) {
+            return updateDemographicCancelled(conn, changeId, cancelled);
+        }
+    }
+
+    public boolean updateDemographicCancelled(Connection conn, int changeId, boolean cancelled) throws SQLException {
+        String sql = "UPDATE demographic_changes SET is_cancelled = ? WHERE change_id = ?";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setBoolean(1, cancelled);
+            ps.setInt(2, changeId);
+            return ps.executeUpdate() > 0;
+        }
+    }
+
     public List<DemographicChange> searchDemographicChanges(String keyword, String changeType) throws SQLException {
         List<DemographicChange> changes = new ArrayList<>();
         StringBuilder sql = new StringBuilder(
                 "SELECT dc.change_id, dc.resident_id, dc.household_id, dc.change_type, dc.start_date, " +
                 "dc.end_date, dc.reason, dc.destination_address, dc.created_at, " +
+                "COALESCE(dc.is_cancelled, FALSE) AS is_cancelled, " +
                 "r.full_name AS resident_name, h.household_code, a.room_number " +
                 "FROM demographic_changes dc " +
                 "JOIN residents r ON dc.resident_id = r.resident_id " +
@@ -365,6 +383,7 @@ public class ResidentDAO {
         change.setDestinationAddress(rs.getString("destination_address"));
         Timestamp createdAt = rs.getTimestamp("created_at");
         change.setCreatedAt(createdAt != null ? createdAt.toLocalDateTime() : null);
+        change.setCancelled(rs.getBoolean("is_cancelled"));
         change.setResidentName(rs.getString("resident_name"));
         change.setHouseholdCode(rs.getString("household_code"));
         change.setRoomNumber(rs.getString("room_number"));
