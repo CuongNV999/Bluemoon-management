@@ -3,6 +3,7 @@ package com.bluemoon.webadmin;
 import com.bluemoon.dao.module5_payment.PaymentDAO;
 import com.bluemoon.dao.module6_operations.AuditLogDAO;
 import com.bluemoon.dao.module6_operations.OperationsDAO;
+import com.bluemoon.dao.module6_operations.ResidentAccountDAO;
 import com.bluemoon.model.module1_auth.User;
 import com.bluemoon.model.module5_payment.PaymentReceipt;
 import com.bluemoon.model.module6_operations.OperationsModels.*;
@@ -13,6 +14,7 @@ import com.bluemoon.service.module5_payment.StatisticService.Granularity;
 import com.bluemoon.service.module6_operations.SchemaMigrationService;
 import com.bluemoon.util.DbConfigHelper;
 import com.bluemoon.util.PasswordUtils;
+import com.bluemoon.util.PaymentPdfExporter;
 import com.bluemoon.util.PermissionUtils;
 import com.bluemoon.util.PermissionUtils.Feature;
 import com.bluemoon.util.QrCodeGenerator;
@@ -26,6 +28,8 @@ import java.math.RoundingMode;
 import java.net.InetSocketAddress;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.security.SecureRandom;
 import java.sql.Connection;
 import java.sql.Date;
@@ -33,6 +37,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.HashMap;
@@ -52,7 +57,11 @@ public final class AdminWebServer {
     private static final AdminWebServer INSTANCE = new AdminWebServer();
     private static final String COOKIE_NAME = "BM_ADMIN_TOKEN";
     private static final String BANK_BIN = "970436";
+    private static final String BANK_NAME = "Vietcombank - CN Hà Nội";
     private static final String ACCOUNT_NO = "1026889999";
+    private static final String ACCOUNT_NAME = "BQL CHUNG CU BLUE MOON";
+    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final DateTimeFormatter DT_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private HttpServer server;
@@ -63,6 +72,8 @@ public final class AdminWebServer {
     private final Map<String, User> ssoTokens = new ConcurrentHashMap<>();
 
     private final OperationsDAO operationsDAO = new OperationsDAO();
+    private final AuditLogDAO auditLogDAO = new AuditLogDAO();
+    private final ResidentAccountDAO residentAccountDAO = new ResidentAccountDAO();
     private final PaymentDAO paymentDAO = new PaymentDAO(DbConfigHelper::openConnection);
     private final PaymentService paymentService = new PaymentService(paymentDAO);
     private final StatisticService statisticService = new StatisticService(paymentDAO);
@@ -116,8 +127,10 @@ public final class AdminWebServer {
         server.createContext("/api/admin/portal/toggle", this::handlePortalToggle);
         server.createContext("/api/admin/command-center", this::handleCommandCenter);
         server.createContext("/api/admin/vietqr", this::handleVietQr);
+        server.createContext("/api/admin/notice-pdf", this::handleNoticePdf);
         server.createContext("/api/admin/bills", this::handleBills);
         server.createContext("/api/admin/receipts", this::handleReceipts);
+        server.createContext("/api/admin/receipt-pdf", this::handleReceiptPdf);
         server.createContext("/api/admin/payments", this::handleRecordPayment);
         server.createContext("/api/admin/statistics", this::handleStatistics);
         server.createContext("/api/admin/apartments", this::handleApartments);
@@ -127,6 +140,11 @@ public final class AdminWebServer {
         server.createContext("/api/admin/fee-types", this::handleFeeTypes);
         server.createContext("/api/admin/fee-periods/status", this::handleFeePeriodStatus);
         server.createContext("/api/admin/fee-periods", this::handleFeePeriods);
+        server.createContext("/api/admin/operations/feedback", this::handleOperationFeedback);
+        server.createContext("/api/admin/operations/booking", this::handleOperationBooking);
+        server.createContext("/api/admin/operations/maintenance", this::handleOperationMaintenance);
+        server.createContext("/api/admin/operations/announcement", this::handleOperationAnnouncement);
+        server.createContext("/api/admin/operations/resident-account", this::handleOperationResidentAccount);
         server.createContext("/api/admin/operations", this::handleOperations);
         server.createContext("/api/admin/users", this::handleUsers);
         server.start();
@@ -157,6 +175,7 @@ public final class AdminWebServer {
             }
             byte[] bytes = in.readAllBytes();
             ex.getResponseHeaders().set("Content-Type", "text/html; charset=UTF-8");
+            ex.getResponseHeaders().set("Cache-Control", "no-store, no-cache, must-revalidate");
             ex.sendResponseHeaders(200, bytes.length);
             ex.getResponseBody().write(bytes);
             ex.close();
@@ -326,6 +345,72 @@ public final class AdminWebServer {
         sendJson(ex, 200, "{\"purpose\":\"" + esc(purpose) + "\",\"svg\":\"" + esc(svg) + "\"}");
     }
 
+    private void handleNoticePdf(HttpExchange ex) throws IOException {
+        User u = requireFeature(ex, Feature.COMMAND_CENTER);
+        if (u == null) return;
+        Map<String, String> q = parseQuery(ex.getRequestURI().getRawQuery());
+        int aptId = -1;
+        try {
+            if (!q.getOrDefault("apartmentId", "").isBlank()) {
+                aptId = Integer.parseInt(q.get("apartmentId").trim());
+            }
+        } catch (NumberFormatException ignored) {
+        }
+        String roomParam = q.getOrDefault("room", "").trim();
+
+        try (Connection conn = DbConfigHelper.openConnection()) {
+            List<FloorApartmentCard> cards = operationsDAO.getFloorMap(conn);
+            int targetId = aptId;
+            FloorApartmentCard card = cards.stream()
+                    .filter(c -> (targetId > 0 && c.apartmentId() == targetId)
+                            || (!roomParam.isEmpty() && c.roomNumber() != null && c.roomNumber().equalsIgnoreCase(roomParam)))
+                    .findFirst().orElse(null);
+            if (card == null) {
+                sendJson(ex, 404, "{\"error\":\"Không tìm thấy căn hộ.\"}");
+                return;
+            }
+            if (card.latestBillId() == null) {
+                sendJson(ex, 400, "{\"error\":\"Căn hộ này chưa có kỳ hóa đơn để xuất phiếu báo thu PDF.\"}");
+                return;
+            }
+
+            String dueText = card.latestDueDate() == null
+                    ? DATE_FMT.format(LocalDate.now())
+                    : DATE_FMT.format(card.latestDueDate());
+            String safeRoom = (card.roomNumber() == null ? "Room" : card.roomNumber()).replaceAll("[^A-Za-z0-9_-]", "");
+
+            Path tmp = Files.createTempFile("baothu_" + safeRoom + "_", ".pdf");
+            byte[] pdfBytes;
+            try {
+                PaymentPdfExporter.exportPaymentNoticeWithQr(
+                        tmp,
+                        card.roomNumber(),
+                        card.ownerName(),
+                        card.latestPeriodName() == null ? "Kỳ hiện tại" : card.latestPeriodName(),
+                        dueText,
+                        card.latestTotal() == null ? BigDecimal.ZERO : card.latestTotal(),
+                        card.latestPaid() == null ? BigDecimal.ZERO : card.latestPaid(),
+                        card.latestDebt() == null ? BigDecimal.ZERO : card.latestDebt(),
+                        BANK_NAME, BANK_BIN, ACCOUNT_NO, ACCOUNT_NAME
+                );
+                pdfBytes = Files.readAllBytes(tmp);
+            } finally {
+                Files.deleteIfExists(tmp);
+            }
+
+            AuditLogDAO.record(conn, u.getUsername(), u.getRole(), "EXPORT_QR_NOTICE", "BILL",
+                    String.valueOf(card.latestBillId()), "Web Admin xuất phiếu báo thu PDF VietQR cho " + card.roomNumber());
+
+            ex.getResponseHeaders().set("Content-Type", "application/pdf");
+            ex.getResponseHeaders().set("Content-Disposition", "attachment; filename=\"PhieuBaoThu_" + safeRoom + ".pdf\"");
+            ex.sendResponseHeaders(200, pdfBytes.length);
+            ex.getResponseBody().write(pdfBytes);
+            ex.close();
+        } catch (SQLException e) {
+            sendJson(ex, 500, "{\"error\":\"" + esc(e.getMessage()) + "\"}");
+        }
+    }
+
     private void handleBills(HttpExchange ex) throws IOException {
         User u = requireFeature(ex, Feature.PAYMENT);
         if (u == null) return;
@@ -367,26 +452,188 @@ public final class AdminWebServer {
         User u = requireFeature(ex, Feature.PAYMENT);
         if (u == null) return;
         Map<String, String> q = parseQuery(ex.getRequestURI().getRawQuery());
-        int billId = Integer.parseInt(q.getOrDefault("billId", "0"));
-        if (billId <= 0) {
-            sendJson(ex, 200, "{\"receipts\":[]}");
-            return;
-        }
+        int billId = 0;
+        int periodId = 0;
         try {
-            List<PaymentReceipt> list = paymentService.listReceipts(billId);
-            StringBuilder sb = new StringBuilder("{\"receipts\":[");
-            for (int i = 0; i < list.size(); i++) {
-                PaymentReceipt r = list.get(i);
+            if (!q.getOrDefault("billId", "").isBlank()) billId = Integer.parseInt(q.get("billId").trim());
+        } catch (NumberFormatException ignored) {}
+        try {
+            if (!q.getOrDefault("periodId", "").isBlank()) periodId = Integer.parseInt(q.get("periodId").trim());
+        } catch (NumberFormatException ignored) {}
+        String keyword = q.getOrDefault("keyword", "").trim().toLowerCase();
+        String method = q.getOrDefault("method", "").trim();
+        String fromStr = q.getOrDefault("from", "").trim();
+        String toStr = q.getOrDefault("to", "").trim();
+
+        StringBuilder sql = new StringBuilder("""
+                SELECT pr.receipt_id, pr.receipt_code, pr.bill_id, pr.amount_paid,
+                       pr.payment_method, pr.payment_date, pr.notes,
+                       COALESCE(a.room_number, '—') AS room_number,
+                       COALESCE(fp.period_name, '—') AS period_name,
+                       COALESCE(u.full_name, '—') AS collector_name,
+                       COALESCE(own.full_name, '') AS owner_name,
+                       b.total_amount AS bill_total,
+                       b.paid_amount AS bill_paid,
+                       b.debt_amount AS bill_debt
+                  FROM payment_receipts pr
+                  LEFT JOIN bills b ON b.bill_id = pr.bill_id
+                  LEFT JOIN apartments a ON a.apartment_id = b.apartment_id
+                  LEFT JOIN fee_periods fp ON fp.fee_period_id = b.fee_period_id
+                  LEFT JOIN users u ON u.user_id = pr.collector_user_id
+                  LEFT JOIN LATERAL (
+                      SELECT r.full_name
+                        FROM households h
+                        JOIN residents r ON r.resident_id = h.owner_resident_id
+                       WHERE h.apartment_id = a.apartment_id AND h.status = 'ACTIVE'
+                       ORDER BY h.household_id DESC
+                       LIMIT 1
+                  ) own ON true
+                 WHERE 1=1
+                """);
+        List<Object> params = new ArrayList<>();
+        if (billId > 0) {
+            sql.append(" AND pr.bill_id = ?");
+            params.add(billId);
+        }
+        if (periodId > 0) {
+            sql.append(" AND b.fee_period_id = ?");
+            params.add(periodId);
+        }
+        if (!method.isEmpty()) {
+            sql.append(" AND pr.payment_method = ?");
+            params.add(method);
+        }
+        if (!fromStr.isEmpty()) {
+            sql.append(" AND pr.payment_date >= ?");
+            params.add(Date.valueOf(LocalDate.parse(fromStr)));
+        }
+        if (!toStr.isEmpty()) {
+            sql.append(" AND pr.payment_date <= ?");
+            params.add(Date.valueOf(LocalDate.parse(toStr)));
+        }
+        if (!keyword.isEmpty()) {
+            String like = "%" + keyword + "%";
+            sql.append("""
+                     AND (LOWER(pr.receipt_code) LIKE ?
+                          OR LOWER(COALESCE(a.room_number, '')) LIKE ?
+                          OR LOWER(COALESCE(own.full_name, '')) LIKE ?
+                          OR LOWER(COALESCE(fp.period_name, '')) LIKE ?
+                          OR LOWER(COALESCE(u.full_name, '')) LIKE ?
+                          OR LOWER(COALESCE(pr.notes, '')) LIKE ?)
+                    """);
+            params.add(like);
+            params.add(like);
+            params.add(like);
+            params.add(like);
+            params.add(like);
+            params.add(like);
+        }
+        sql.append(" ORDER BY pr.payment_date DESC, pr.receipt_id DESC");
+
+        try (Connection conn = DbConfigHelper.openConnection();
+             PreparedStatement ps = conn.prepareStatement(sql.toString())) {
+            for (int i = 0; i < params.size(); i++) {
+                ps.setObject(i + 1, params.get(i));
+            }
+            List<PaymentDAO.FeePeriodOption> periods = paymentService.listPeriods();
+            StringBuilder sb = new StringBuilder("{\"periods\":[");
+            for (int i = 0; i < periods.size(); i++) {
+                PaymentDAO.FeePeriodOption p = periods.get(i);
                 if (i > 0) sb.append(',');
-                sb.append("{\"receiptId\":").append(r.receiptId())
-                        .append(",\"receiptCode\":\"").append(esc(r.receiptCode())).append('"')
-                        .append(",\"paymentDate\":\"").append(r.paymentDate() == null ? "" : r.paymentDate()).append('"')
-                        .append(",\"amountPaid\":").append(num(r.amountPaid()))
-                        .append(",\"paymentMethod\":\"").append(esc(r.paymentMethod())).append('"')
-                        .append(",\"notes\":\"").append(esc(r.notes())).append("\"}");
+                sb.append("{\"id\":").append(p.id()).append(",\"name\":\"").append(esc(p.name())).append("\"}");
+            }
+            sb.append("],\"receipts\":[");
+            boolean first = true;
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    if (!first) sb.append(',');
+                    first = false;
+                    Date pd = rs.getDate("payment_date");
+                    sb.append("{\"receiptId\":").append(rs.getInt("receipt_id"))
+                            .append(",\"receiptCode\":\"").append(esc(rs.getString("receipt_code"))).append('"')
+                            .append(",\"billId\":").append(rs.getInt("bill_id"))
+                            .append(",\"roomNumber\":\"").append(esc(rs.getString("room_number"))).append('"')
+                            .append(",\"ownerName\":\"").append(esc(rs.getString("owner_name"))).append('"')
+                            .append(",\"periodName\":\"").append(esc(rs.getString("period_name"))).append('"')
+                            .append(",\"collectorName\":\"").append(esc(rs.getString("collector_name"))).append('"')
+                            .append(",\"paymentDate\":\"").append(pd == null ? "" : pd.toString()).append('"')
+                            .append(",\"amountPaid\":").append(num(rs.getBigDecimal("amount_paid")))
+                            .append(",\"billTotal\":").append(num(rs.getBigDecimal("bill_total")))
+                            .append(",\"billPaid\":").append(num(rs.getBigDecimal("bill_paid")))
+                            .append(",\"billDebt\":").append(num(rs.getBigDecimal("bill_debt")))
+                            .append(",\"paymentMethod\":\"").append(esc(rs.getString("payment_method"))).append('"')
+                            .append(",\"notes\":\"").append(esc(rs.getString("notes"))).append("\"}");
+                }
             }
             sb.append("]}");
             sendJson(ex, 200, sb.toString());
+        } catch (Exception e) {
+            sendJson(ex, 500, "{\"error\":\"" + esc(e.getMessage()) + "\"}");
+        }
+    }
+
+    private void handleReceiptPdf(HttpExchange ex) throws IOException {
+        User u = requireFeature(ex, Feature.PAYMENT);
+        if (u == null) return;
+        Map<String, String> q = parseQuery(ex.getRequestURI().getRawQuery());
+        int receiptId;
+        try {
+            receiptId = Integer.parseInt(q.getOrDefault("receiptId", "0"));
+        } catch (NumberFormatException e) {
+            sendJson(ex, 400, "{\"error\":\"Mã biên lai không hợp lệ.\"}");
+            return;
+        }
+        String sql = """
+                SELECT pr.receipt_id, pr.receipt_code, pr.bill_id, pr.collector_user_id,
+                       pr.amount_paid, pr.payment_method, pr.payment_date, pr.notes,
+                       a.room_number, u.full_name AS collector_name
+                  FROM payment_receipts pr
+                  JOIN bills b ON b.bill_id = pr.bill_id
+                  JOIN apartments a ON a.apartment_id = b.apartment_id
+                  JOIN users u ON u.user_id = pr.collector_user_id
+                 WHERE pr.receipt_id = ?
+                 LIMIT 1
+                """;
+        try (Connection conn = DbConfigHelper.openConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, receiptId);
+            PaymentReceipt receipt;
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    sendJson(ex, 404, "{\"error\":\"Không tìm thấy biên lai.\"}");
+                    return;
+                }
+                Date pd = rs.getDate("payment_date");
+                receipt = new PaymentReceipt(
+                        rs.getInt("receipt_id"),
+                        rs.getString("receipt_code"),
+                        rs.getInt("bill_id"),
+                        rs.getInt("collector_user_id"),
+                        rs.getBigDecimal("amount_paid"),
+                        rs.getString("payment_method"),
+                        pd == null ? LocalDate.now() : pd.toLocalDate(),
+                        rs.getString("notes"),
+                        rs.getString("room_number"),
+                        rs.getString("collector_name")
+                );
+            }
+            String safeCode = receipt.receiptCode().replaceAll("[^A-Za-z0-9_-]", "");
+            Path tmp = Files.createTempFile("bienlai_" + safeCode + "_", ".pdf");
+            byte[] pdfBytes;
+            try {
+                PaymentPdfExporter.exportReceipt(tmp, receipt);
+                pdfBytes = Files.readAllBytes(tmp);
+            } finally {
+                Files.deleteIfExists(tmp);
+            }
+            AuditLogDAO.record(conn, u.getUsername(), u.getRole(), "EXPORT_RECEIPT_PDF", "RECEIPT",
+                    receipt.receiptCode(), "Web Admin xuất PDF biên lai " + receipt.receiptCode());
+
+            ex.getResponseHeaders().set("Content-Type", "application/pdf");
+            ex.getResponseHeaders().set("Content-Disposition", "attachment; filename=\"BienLai_" + safeCode + ".pdf\"");
+            ex.sendResponseHeaders(200, pdfBytes.length);
+            ex.getResponseBody().write(pdfBytes);
+            ex.close();
         } catch (Exception e) {
             sendJson(ex, 500, "{\"error\":\"" + esc(e.getMessage()) + "\"}");
         }
@@ -424,10 +671,18 @@ public final class AdminWebServer {
         User u = requireFeature(ex, Feature.STATISTICS);
         if (u == null) return;
         Map<String, String> q = parseQuery(ex.getRequestURI().getRawQuery());
-        LocalDate from = LocalDate.parse(q.getOrDefault("from", LocalDate.now().minusMonths(5).withDayOfMonth(1).toString()));
-        LocalDate to = LocalDate.parse(q.getOrDefault("to", LocalDate.now().toString()));
-        Granularity gran = Granularity.valueOf(q.getOrDefault("granularity", "MONTH"));
         try {
+            String fromRaw = q.getOrDefault("from", "").trim();
+            String toRaw = q.getOrDefault("to", "").trim();
+            String granRaw = q.getOrDefault("granularity", "").trim();
+            LocalDate from = fromRaw.isEmpty() ? LocalDate.now().withDayOfYear(1) : LocalDate.parse(fromRaw);
+            LocalDate to = toRaw.isEmpty() ? LocalDate.now() : LocalDate.parse(toRaw);
+            if (from.isAfter(to)) {
+                sendJson(ex, 400, "{\"error\":\"Khoảng thời gian không hợp lệ: Từ ngày không được lớn hơn Đến ngày.\"}");
+                return;
+            }
+            Granularity gran = granRaw.isEmpty() ? Granularity.MONTH : Granularity.valueOf(granRaw);
+
             List<StatisticService.RevenuePoint> points = statisticService.revenue(from, to, gran);
             List<PaymentDAO.BillSummary> bills = statisticService.billsInRange(from, to, gran);
             List<PaymentDAO.BillSummary> debts = statisticService.debtsInRange(from, to, gran);
@@ -758,47 +1013,340 @@ public final class AdminWebServer {
     }
 
     private void handleOperations(HttpExchange ex) throws IOException {
-        User u = requireAuth(ex);
+        User u = requireFeature(ex, Feature.OPERATIONS_HUB);
         if (u == null) return;
+        Map<String, String> q = parseQuery(ex.getRequestURI().getRawQuery());
+        String fbStatus = q.getOrDefault("feedbackStatus", "Tất cả");
+        String auditKey = q.getOrDefault("auditKeyword", "");
+        String accKey = q.getOrDefault("accountKeyword", "");
         try (Connection conn = DbConfigHelper.openConnection()) {
-            List<ResidentFeedback> fbs = operationsDAO.findFeedbacks(conn, "Tất cả");
+            List<ResidentFeedback> fbs = operationsDAO.findFeedbacks(conn, fbStatus);
             List<UtilityBooking> bks = operationsDAO.findBookings(conn);
             List<MaintenanceTask> mts = operationsDAO.findMaintenanceTasks(conn);
+            List<BuildingAnnouncement> anns = operationsDAO.findAnnouncements(conn);
+            List<AuditLog> logs = auditLogDAO.findRecent(conn, auditKey, 100);
+            List<ResidentAccount> resAccs = residentAccountDAO.findAll(conn, accKey);
+            List<FloorApartmentCard> apts = operationsDAO.getFloorMap(conn);
+
             StringBuilder sb = new StringBuilder("{\"feedbacks\":[");
             for (int i = 0; i < fbs.size(); i++) {
                 ResidentFeedback f = fbs.get(i);
                 if (i > 0) sb.append(',');
-                sb.append("{\"code\":\"").append(esc(f.ticketCode())).append('"')
+                sb.append("{\"feedbackId\":").append(f.feedbackId())
+                        .append(",\"code\":\"").append(esc(f.ticketCode())).append('"')
                         .append(",\"room\":\"").append(esc(f.roomNumber())).append('"')
+                        .append(",\"residentName\":\"").append(esc(f.residentName())).append('"')
+                        .append(",\"category\":\"").append(esc(f.category())).append('"')
                         .append(",\"title\":\"").append(esc(f.title())).append('"')
+                        .append(",\"description\":\"").append(esc(f.description())).append('"')
                         .append(",\"priority\":\"").append(esc(f.priority())).append('"')
                         .append(",\"status\":\"").append(esc(f.status())).append('"')
-                        .append(",\"staff\":\"").append(esc(f.assignedStaff())).append("\"}");
+                        .append(",\"staff\":\"").append(esc(f.assignedStaff())).append('"')
+                        .append(",\"note\":\"").append(esc(f.resolutionNote())).append("\"}");
             }
             sb.append("],\"bookings\":[");
             for (int i = 0; i < bks.size(); i++) {
                 UtilityBooking b = bks.get(i);
                 if (i > 0) sb.append(',');
-                sb.append("{\"code\":\"").append(esc(b.bookingCode())).append('"')
+                sb.append("{\"bookingId\":").append(b.bookingId())
+                        .append(",\"code\":\"").append(esc(b.bookingCode())).append('"')
                         .append(",\"room\":\"").append(esc(b.roomNumber())).append('"')
+                        .append(",\"residentName\":\"").append(esc(b.residentName())).append('"')
                         .append(",\"facility\":\"").append(esc(b.facilityName())).append('"')
-                        .append(",\"date\":\"").append(b.bookingDate() == null ? "" : b.bookingDate()).append('"')
+                        .append(",\"date\":\"").append(b.bookingDate() == null ? "" : DATE_FMT.format(b.bookingDate())).append('"')
                         .append(",\"slot\":\"").append(esc(b.timeSlot())).append('"')
-                        .append(",\"status\":\"").append(esc(b.status())).append("\"}");
+                        .append(",\"status\":\"").append(esc(b.status())).append('"')
+                        .append(",\"notes\":\"").append(esc(b.notes())).append("\"}");
             }
             sb.append("],\"maintenance\":[");
             for (int i = 0; i < mts.size(); i++) {
                 MaintenanceTask m = mts.get(i);
                 if (i > 0) sb.append(',');
-                sb.append("{\"name\":\"").append(esc(m.equipmentName())).append('"')
+                sb.append("{\"taskId\":").append(m.taskId())
+                        .append(",\"name\":\"").append(esc(m.equipmentName())).append('"')
                         .append(",\"group\":\"").append(esc(m.systemGroup())).append('"')
-                        .append(",\"dueDate\":\"").append(m.nextDueDate() == null ? "" : m.nextDueDate()).append('"')
+                        .append(",\"cycle\":\"").append(esc(m.scheduleCycle())).append('"')
+                        .append(",\"dueDate\":\"").append(m.nextDueDate() == null ? "" : DATE_FMT.format(m.nextDueDate())).append('"')
+                        .append(",\"estimatedCost\":").append(num(m.estimatedCost()))
+                        .append(",\"assignee\":\"").append(esc(m.assignee())).append('"')
                         .append(",\"status\":\"").append(esc(m.status())).append("\"}");
+            }
+            sb.append("],\"announcements\":[");
+            for (int i = 0; i < anns.size(); i++) {
+                BuildingAnnouncement a = anns.get(i);
+                if (i > 0) sb.append(',');
+                sb.append("{\"id\":").append(a.announcementId())
+                        .append(",\"title\":\"").append(esc(a.title())).append('"')
+                        .append(",\"category\":\"").append(esc(a.category())).append('"')
+                        .append(",\"content\":\"").append(esc(a.content())).append('"')
+                        .append(",\"pinned\":").append(a.pinned())
+                        .append(",\"publishedBy\":\"").append(esc(a.publishedBy())).append('"')
+                        .append(",\"publishedAt\":\"").append(a.publishedAt() == null ? "" : DT_FMT.format(a.publishedAt())).append("\"}");
+            }
+            sb.append("],\"auditLogs\":[");
+            for (int i = 0; i < logs.size(); i++) {
+                AuditLog l = logs.get(i);
+                if (i > 0) sb.append(',');
+                sb.append("{\"logId\":").append(l.logId())
+                        .append(",\"createdAt\":\"").append(l.createdAt() == null ? "" : DT_FMT.format(l.createdAt())).append('"')
+                        .append(",\"actor\":\"").append(esc(l.actorUsername() + " (" + l.actorRole() + ")")).append('"')
+                        .append(",\"action\":\"").append(esc(l.actionType())).append('"')
+                        .append(",\"detail\":\"").append(esc(l.detail())).append("\"}");
+            }
+            sb.append("],\"residentAccounts\":[");
+            for (int i = 0; i < resAccs.size(); i++) {
+                ResidentAccount r = resAccs.get(i);
+                if (i > 0) sb.append(',');
+                sb.append("{\"accountId\":").append(r.accountId())
+                        .append(",\"apartmentId\":").append(r.apartmentId())
+                        .append(",\"room\":\"").append(esc(r.roomNumber())).append('"')
+                        .append(",\"username\":\"").append(esc(r.username())).append('"')
+                        .append(",\"fullName\":\"").append(esc(r.fullName())).append('"')
+                        .append(",\"phone\":\"").append(esc(r.phone())).append('"')
+                        .append(",\"status\":\"").append(esc(r.status())).append("\"}");
+            }
+            sb.append("],\"apartments\":[");
+            for (int i = 0; i < apts.size(); i++) {
+                FloorApartmentCard a = apts.get(i);
+                if (i > 0) sb.append(',');
+                sb.append("{\"apartmentId\":").append(a.apartmentId())
+                        .append(",\"room\":\"").append(esc(a.roomNumber())).append('"')
+                        .append(",\"ownerName\":\"").append(esc(a.ownerName())).append("\"}");
             }
             sb.append("]}");
             sendJson(ex, 200, sb.toString());
         } catch (SQLException e) {
             sendJson(ex, 500, "{\"error\":\"" + esc(e.getMessage()) + "\"}");
+        }
+    }
+
+    private void handleOperationFeedback(HttpExchange ex) throws IOException {
+        if (!"POST".equalsIgnoreCase(ex.getRequestMethod())) {
+            sendJson(ex, 405, "{\"error\":\"Method not allowed\"}");
+            return;
+        }
+        User u = requireFeature(ex, Feature.OPERATIONS_HUB);
+        if (u == null) return;
+        try (Connection conn = DbConfigHelper.openConnection()) {
+            Map<String, String> body = parseFlatJson(readBody(ex));
+            int feedbackId = Integer.parseInt(body.getOrDefault("feedbackId", "0"));
+            String status = body.getOrDefault("status", "Đang xử lý").trim();
+            String staff = body.getOrDefault("staff", "").trim();
+            String note = body.getOrDefault("note", "").trim();
+            String code = body.getOrDefault("code", String.valueOf(feedbackId)).trim();
+            if (feedbackId <= 0) {
+                sendJson(ex, 400, "{\"error\":\"Thiếu mã phiếu phản ánh.\"}");
+                return;
+            }
+            try (PreparedStatement ps = conn.prepareStatement(
+                    "UPDATE resident_feedbacks SET status = ?, assigned_staff = ?, resolution_note = ?, updated_at = CURRENT_TIMESTAMP WHERE feedback_id = ?")) {
+                ps.setString(1, status);
+                ps.setString(2, staff);
+                ps.setString(3, note);
+                ps.setInt(4, feedbackId);
+                ps.executeUpdate();
+            }
+            AuditLogDAO.record(conn, u.getUsername(), u.getRole(), "UPDATE_FEEDBACK", "FEEDBACK",
+                    code, "Cập nhật " + code + " -> " + status);
+            sendJson(ex, 200, "{\"ok\":true}");
+        } catch (Exception e) {
+            sendJson(ex, 400, "{\"error\":\"" + esc(e.getMessage()) + "\"}");
+        }
+    }
+
+    private void handleOperationBooking(HttpExchange ex) throws IOException {
+        if (!"POST".equalsIgnoreCase(ex.getRequestMethod())) {
+            sendJson(ex, 405, "{\"error\":\"Method not allowed\"}");
+            return;
+        }
+        User u = requireFeature(ex, Feature.OPERATIONS_HUB);
+        if (u == null) return;
+        try (Connection conn = DbConfigHelper.openConnection()) {
+            Map<String, String> body = parseFlatJson(readBody(ex));
+            int bookingId = Integer.parseInt(body.getOrDefault("bookingId", "0"));
+            String status = body.getOrDefault("status", "").trim();
+            String code = body.getOrDefault("code", String.valueOf(bookingId)).trim();
+            if (bookingId <= 0 || (!"APPROVED".equals(status) && !"REJECTED".equals(status))) {
+                sendJson(ex, 400, "{\"error\":\"Yêu cầu duyệt lịch tiện ích không hợp lệ.\"}");
+                return;
+            }
+            try (PreparedStatement ps = conn.prepareStatement(
+                    "UPDATE utility_bookings SET status = ? WHERE booking_id = ?")) {
+                ps.setString(1, status);
+                ps.setInt(2, bookingId);
+                ps.executeUpdate();
+            }
+            AuditLogDAO.record(conn, u.getUsername(), u.getRole(), "BOOKING_" + status, "UTILITY_BOOKING",
+                    code, "Cập nhật lịch tiện ích " + code + " -> " + status);
+            sendJson(ex, 200, "{\"ok\":true}");
+        } catch (Exception e) {
+            sendJson(ex, 400, "{\"error\":\"" + esc(e.getMessage()) + "\"}");
+        }
+    }
+
+    private void handleOperationMaintenance(HttpExchange ex) throws IOException {
+        if (!"POST".equalsIgnoreCase(ex.getRequestMethod())) {
+            sendJson(ex, 405, "{\"error\":\"Method not allowed\"}");
+            return;
+        }
+        User u = requireFeature(ex, Feature.OPERATIONS_HUB);
+        if (u == null) return;
+        try (Connection conn = DbConfigHelper.openConnection()) {
+            Map<String, String> body = parseFlatJson(readBody(ex));
+            String action = body.getOrDefault("action", "create").trim();
+            if ("status".equals(action)) {
+                int taskId = Integer.parseInt(body.getOrDefault("taskId", "0"));
+                String status = body.getOrDefault("status", "").trim();
+                String name = body.getOrDefault("name", String.valueOf(taskId)).trim();
+                if (taskId <= 0 || status.isEmpty()) {
+                    sendJson(ex, 400, "{\"error\":\"Thiếu thông tin hạng mục bảo trì.\"}");
+                    return;
+                }
+                try (PreparedStatement ps = conn.prepareStatement(
+                        "UPDATE maintenance_tasks SET status = ? WHERE task_id = ?")) {
+                    ps.setString(1, status);
+                    ps.setInt(2, taskId);
+                    ps.executeUpdate();
+                }
+                AuditLogDAO.record(conn, u.getUsername(), u.getRole(), "UPDATE_MAINTENANCE", "CMMS",
+                        String.valueOf(taskId), name + " -> " + status);
+                sendJson(ex, 200, "{\"ok\":true}");
+                return;
+            }
+            String equipmentName = body.getOrDefault("equipmentName", "").trim();
+            String systemGroup = body.getOrDefault("systemGroup", "Thang máy").trim();
+            String scheduleCycle = body.getOrDefault("scheduleCycle", "Hàng tháng").trim();
+            String dueStr = body.getOrDefault("dueDate", "").trim();
+            if (equipmentName.isEmpty() || dueStr.isEmpty()) {
+                sendJson(ex, 400, "{\"error\":\"Hãy nhập tên thiết bị và ngày bảo trì.\"}");
+                return;
+            }
+            LocalDate dueDate = LocalDate.parse(dueStr);
+            BigDecimal cost = new BigDecimal(body.getOrDefault("estimatedCost", "0").replace(",", "").trim());
+            String assignee = body.getOrDefault("assignee", "").trim();
+            try (PreparedStatement ps = conn.prepareStatement(
+                    "INSERT INTO maintenance_tasks (equipment_name, system_group, schedule_cycle, next_due_date, estimated_cost, assignee, status, notes) VALUES (?, ?, ?, ?, ?, ?, 'Sắp tới', '')")) {
+                ps.setString(1, equipmentName);
+                ps.setString(2, systemGroup);
+                ps.setString(3, scheduleCycle);
+                ps.setDate(4, Date.valueOf(dueDate));
+                ps.setBigDecimal(5, cost);
+                ps.setString(6, assignee);
+                ps.executeUpdate();
+            }
+            AuditLogDAO.record(conn, u.getUsername(), u.getRole(), "ADD_MAINTENANCE", "CMMS",
+                    equipmentName, "Lên lịch bảo trì " + equipmentName + " hạn " + dueDate);
+            sendJson(ex, 201, "{\"ok\":true}");
+        } catch (Exception e) {
+            sendJson(ex, 400, "{\"error\":\"" + esc(e.getMessage()) + "\"}");
+        }
+    }
+
+    private void handleOperationAnnouncement(HttpExchange ex) throws IOException {
+        if (!"POST".equalsIgnoreCase(ex.getRequestMethod())) {
+            sendJson(ex, 405, "{\"error\":\"Method not allowed\"}");
+            return;
+        }
+        User u = requireFeature(ex, Feature.OPERATIONS_HUB);
+        if (u == null) return;
+        try (Connection conn = DbConfigHelper.openConnection()) {
+            Map<String, String> body = parseFlatJson(readBody(ex));
+            String title = body.getOrDefault("title", "").trim();
+            String category = body.getOrDefault("category", "Thu phí").trim();
+            String content = body.getOrDefault("content", "").trim();
+            boolean pinned = "true".equalsIgnoreCase(body.getOrDefault("pinned", "false"));
+            if (title.isEmpty() || content.isEmpty()) {
+                sendJson(ex, 400, "{\"error\":\"Hãy nhập tiêu đề và nội dung thông báo.\"}");
+                return;
+            }
+            String pubBy = u.getFullName() != null && !u.getFullName().isBlank() ? u.getFullName() : "Ban quản lý";
+            try (PreparedStatement ps = conn.prepareStatement(
+                    "INSERT INTO building_announcements (title, category, content, is_pinned, published_by) VALUES (?, ?, ?, ?, ?)")) {
+                ps.setString(1, title);
+                ps.setString(2, category);
+                ps.setString(3, content);
+                ps.setBoolean(4, pinned);
+                ps.setString(5, pubBy);
+                ps.executeUpdate();
+            }
+            AuditLogDAO.record(conn, u.getUsername(), u.getRole(), "PUBLISH_ANNOUNCEMENT", "ANNOUNCEMENT",
+                    title, "Đăng thông báo lên Cổng Cư Dân");
+            sendJson(ex, 201, "{\"ok\":true}");
+        } catch (Exception e) {
+            sendJson(ex, 400, "{\"error\":\"" + esc(e.getMessage()) + "\"}");
+        }
+    }
+
+    private void handleOperationResidentAccount(HttpExchange ex) throws IOException {
+        if (!"POST".equalsIgnoreCase(ex.getRequestMethod())) {
+            sendJson(ex, 405, "{\"error\":\"Method not allowed\"}");
+            return;
+        }
+        User u = requireFeature(ex, Feature.OPERATIONS_HUB);
+        if (u == null) return;
+        try (Connection conn = DbConfigHelper.openConnection()) {
+            Map<String, String> body = parseFlatJson(readBody(ex));
+            String action = body.getOrDefault("action", "create").trim();
+            if ("reset-password".equals(action)) {
+                int accountId = Integer.parseInt(body.getOrDefault("accountId", "0"));
+                String username = body.getOrDefault("username", "").trim();
+                if (accountId <= 0) {
+                    sendJson(ex, 400, "{\"error\":\"Chưa chọn tài khoản cư dân.\"}");
+                    return;
+                }
+                try (PreparedStatement ps = conn.prepareStatement(
+                        "UPDATE resident_accounts SET password_hash = ? WHERE account_id = ?")) {
+                    ps.setString(1, PasswordUtils.hashPassword("123456"));
+                    ps.setInt(2, accountId);
+                    ps.executeUpdate();
+                }
+                AuditLogDAO.record(conn, u.getUsername(), u.getRole(), "RESET_RESIDENT_PASSWORD", "RESIDENT_ACCOUNT",
+                        username, "Đặt lại mật khẩu mặc định cho tài khoản " + username);
+                sendJson(ex, 200, "{\"ok\":true}");
+                return;
+            }
+            if ("toggle-status".equals(action)) {
+                int accountId = Integer.parseInt(body.getOrDefault("accountId", "0"));
+                String username = body.getOrDefault("username", "").trim();
+                String next = body.getOrDefault("status", "ACTIVE").trim();
+                if (accountId <= 0) {
+                    sendJson(ex, 400, "{\"error\":\"Chưa chọn tài khoản cư dân.\"}");
+                    return;
+                }
+                try (PreparedStatement ps = conn.prepareStatement(
+                        "UPDATE resident_accounts SET status = ? WHERE account_id = ?")) {
+                    ps.setString(1, next);
+                    ps.setInt(2, accountId);
+                    ps.executeUpdate();
+                }
+                AuditLogDAO.record(conn, u.getUsername(), u.getRole(), "TOGGLE_RESIDENT_ACCOUNT", "RESIDENT_ACCOUNT",
+                        username, "Chuyển trạng thái " + username + " -> " + next);
+                sendJson(ex, 200, "{\"ok\":true}");
+                return;
+            }
+            int apartmentId = Integer.parseInt(body.getOrDefault("apartmentId", "0"));
+            String username = body.getOrDefault("username", "").trim().toLowerCase();
+            String password = body.getOrDefault("password", "123456");
+            String fullName = body.getOrDefault("fullName", "").trim();
+            String phone = body.getOrDefault("phone", "").trim();
+            if (apartmentId <= 0 || username.isEmpty() || password.length() < 4) {
+                sendJson(ex, 400, "{\"error\":\"Tên đăng nhập không được trống và mật khẩu tối thiểu 4 ký tự.\"}");
+                return;
+            }
+            try (PreparedStatement ps = conn.prepareStatement(
+                    "INSERT INTO resident_accounts (apartment_id, username, password_hash, full_name, phone, status) VALUES (?, ?, ?, ?, ?, 'ACTIVE')")) {
+                ps.setInt(1, apartmentId);
+                ps.setString(2, username);
+                ps.setString(3, PasswordUtils.hashPassword(password));
+                ps.setString(4, fullName.isEmpty() ? username : fullName);
+                ps.setString(5, phone);
+                ps.executeUpdate();
+            }
+            AuditLogDAO.record(conn, u.getUsername(), u.getRole(), "CREATE_RESIDENT_ACCOUNT", "RESIDENT_ACCOUNT",
+                    username, "Cấp tài khoản Cổng Cư Dân: " + username);
+            sendJson(ex, 201, "{\"ok\":true}");
+        } catch (Exception e) {
+            sendJson(ex, 400, "{\"error\":\"" + esc(e.getMessage()) + "\"}");
         }
     }
 
@@ -989,6 +1537,7 @@ public final class AdminWebServer {
     private static void sendText(HttpExchange ex, int status, String contentType, String text) throws IOException {
         byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
         ex.getResponseHeaders().set("Content-Type", contentType);
+        ex.getResponseHeaders().set("Cache-Control", "no-store, no-cache, must-revalidate");
         ex.sendResponseHeaders(status, bytes.length);
         ex.getResponseBody().write(bytes);
         ex.close();

@@ -391,6 +391,7 @@
             <button class="tab-btn" id="btnTabParking" onclick="switchTab('parking', this)">Sơ đồ Bãi đỗ xe</button>
             <button class="tab-btn" onclick="switchTab('maintenance', this)">Hạng mục Bảo trì &amp; Thông báo</button>
             <button class="tab-btn" onclick="switchTab('service', this)">Phản ánh &amp; Đặt Tiện ích</button>
+            <button class="tab-btn" id="btnTabRequests" onclick="switchTab('requests', this)">Yêu cầu &amp; Lịch đã gửi</button>
             <button class="tab-btn hidden" id="btnTabPwd" onclick="switchTab('password', this)">Đổi mật khẩu</button>
         </div>
     </nav>
@@ -547,9 +548,24 @@
                     <div id="bkMsg" class="msg-box"></div>
                 </div>
             </div>
-            <div class="card" style="margin-top:20px;padding:0;overflow:hidden;">
-                <div style="padding:18px 20px 12px;border-bottom:1px solid var(--border);">
-                    <h3 class="section-heading" style="margin:0;color:var(--navy)">Yêu cầu Phản ánh &amp; Lịch Tiện ích của căn hộ</h3>
+        </section>
+
+        <!-- TAB 5: YÊU CẦU PHẢN ÁNH & LỊCH TIỆN ÍCH ĐÃ GỬI -->
+        <section id="tab-requests" class="hidden">
+            <div class="card" style="padding:0;overflow:hidden;">
+                <div style="padding:18px 20px 12px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+                    <div>
+                        <h3 class="section-heading" style="margin:0;color:var(--navy)">Yêu cầu Phản ánh &amp; Lịch Tiện ích của căn hộ</h3>
+                        <div style="font-size:12.5px;color:var(--muted);margin-top:3px;">Theo dõi trạng thái xử lý phản ánh sự cố và lịch đặt tiện ích nội khu đã gửi</div>
+                    </div>
+                    <div style="display:flex;gap:8px;align-items:center;">
+                        <select id="reqTypeFilter" onchange="renderTicketsAndBookings()" style="margin:0;width:auto;padding:6px 10px;font-size:13px;">
+                            <option value="ALL">Tất cả loại</option>
+                            <option value="FEEDBACK">Chỉ Phản ánh</option>
+                            <option value="BOOKING">Chỉ Tiện ích</option>
+                        </select>
+                        <button type="button" class="sm-btn" onclick="loadTicketsAndBookings()">Làm mới</button>
+                    </div>
                 </div>
                 <div style="overflow-x:auto;">
                     <table>
@@ -1017,6 +1033,8 @@ function renderMaintenance(list) {
     }).join('') || 'Không có hạng mục bảo trì nào.';
 }
 
+let portalReqData = { fbs: [], bks: [] };
+
 async function loadTicketsAndBookings() {
     const [fbRes, bkRes] = await Promise.all([
         fetch('/api/feedbacks', { headers: authHeaders() }),
@@ -1024,9 +1042,29 @@ async function loadTicketsAndBookings() {
     ]);
     const fbs = await fbRes.json();
     const bks = await bkRes.json();
+    portalReqData = {
+        fbs: Array.isArray(fbs) ? fbs : [],
+        bks: Array.isArray(bks) ? bks : []
+    };
+    const total = portalReqData.fbs.length + portalReqData.bks.length;
+    const tabBtn = document.getElementById('btnTabRequests');
+    if (tabBtn) tabBtn.textContent = `Yêu cầu & Lịch đã gửi (${total})`;
+    renderTicketsAndBookings();
+}
+
+function renderTicketsAndBookings() {
+    const filter = document.getElementById('reqTypeFilter')?.value || 'ALL';
+    const fbs = filter === 'BOOKING' ? [] : portalReqData.fbs;
+    const bks = filter === 'FEEDBACK' ? [] : portalReqData.bks;
+    const statusBadge = st => {
+        if (st === 'Hoàn thành' || st === 'APPROVED') return 'badge-ok';
+        if (st === 'REJECTED') return 'badge-warn';
+        if (st === 'Đang xử lý' || st === 'PENDING') return 'badge-maint';
+        return 'badge-info';
+    };
     const rows = [
-        ...(Array.isArray(fbs) ? fbs : []).map(f => `<tr><td>${f.ticketCode}</td><td>Phản ánh</td><td>${f.title}</td><td><span class="badge badge-info">${f.status}</span></td><td>${f.assignedStaff}</td></tr>`),
-        ...(Array.isArray(bks) ? bks : []).map(b => `<tr><td>${b.bookingCode}</td><td>Tiện ích</td><td>${b.facilityName} (${b.bookingDate} ${b.timeSlot})</td><td><span class="badge ${b.status==='APPROVED'?'badge-ok':'badge-info'}">${b.status}</span></td><td>${b.roomNumber}</td></tr>`)
+        ...fbs.map(f => `<tr><td><strong>${f.ticketCode}</strong></td><td>Phản ánh</td><td>${f.title}</td><td><span class="badge ${statusBadge(f.status)}">${f.status}</span></td><td>${f.assignedStaff || '—'}</td></tr>`),
+        ...bks.map(b => `<tr><td><strong>${b.bookingCode}</strong></td><td>Tiện ích</td><td>${b.facilityName} (${b.bookingDate} ${b.timeSlot})</td><td><span class="badge ${statusBadge(b.status)}">${b.status}</span></td><td>${b.roomNumber || '—'}</td></tr>`)
     ];
     document.getElementById('recentTicketsBody').innerHTML = rows.join('') || '<tr><td colspan="5">Chưa có phản ánh hay lịch đặt tiện ích nào.</td></tr>';
 }
