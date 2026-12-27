@@ -273,6 +273,10 @@
                 class="nav-item w-full text-left flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface font-body text-label-md">
                 <span class="material-symbols-outlined text-title-lg">event_repeat</span><span>Đợt thu phí</span>
               </button>
+              <button data-nav="billing-list" data-feature="FEE_MANAGEMENT" onclick="navigate('billing-list')"
+                class="nav-item w-full text-left flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface font-body text-label-md">
+                <span class="material-symbols-outlined text-title-lg">table_view</span><span>Bảng kê thu tiền</span>
+              </button>
             </div>
           </details>
 
@@ -304,6 +308,10 @@
               <button data-nav="residents" data-feature="RESIDENT_MANAGEMENT" onclick="navigate('residents')"
                 class="nav-item w-full text-left flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface font-body text-label-md">
                 <span class="material-symbols-outlined text-title-lg">groups</span><span>Danh sách Cư dân</span>
+              </button>
+              <button data-nav="demographics" data-feature="RESIDENT_MANAGEMENT" onclick="navigate('demographics')"
+                class="nav-item w-full text-left flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface font-body text-label-md">
+                <span class="material-symbols-outlined text-title-lg">badge</span><span>Tạm trú / Vắng / Khai tử</span>
               </button>
             </div>
           </details>
@@ -392,9 +400,11 @@ const ROUTES = {
   'statistics': { section: 'Thu phí & Thống kê', title: 'Thống kê & Công nợ', group: 'payment' },
   'fee-types': { section: 'Phí & Bảng kê', title: 'Danh mục Loại phí', group: 'fee' },
   'fee-periods': { section: 'Phí & Bảng kê', title: 'Quản lý Đợt thu phí', group: 'fee' },
+  'billing-list': { section: 'Phí & Bảng kê', title: 'Bảng kê thu tiền', group: 'fee' },
   'apartments': { section: 'Căn hộ & Hộ khẩu', title: 'Quản lý Căn hộ', group: 'apartment' },
   'households': { section: 'Căn hộ & Hộ khẩu', title: 'Quản lý Sổ hộ khẩu', group: 'apartment' },
   'residents': { section: 'Cư dân & Nhân khẩu', title: 'Danh sách Cư dân', group: 'resident' },
+  'demographics': { section: 'Cư dân & Nhân khẩu', title: 'Biến động Tạm trú / Tạm vắng / Khai tử', group: 'resident' },
   'users': { section: 'Hệ thống', title: 'Quản lý tài khoản', group: 'system' }
 };
 
@@ -545,9 +555,11 @@ function navigate(route) {
   else if (route === 'statistics') renderStatistics();
   else if (route === 'apartments') renderApartments();
   else if (route === 'households') renderHouseholds();
-  else if (route === 'fee-periods') renderFeePeriods();
+  else if (route === 'fee-periods') { fpCreating = false; renderFeePeriods(); }
+  else if (route === 'billing-list') renderBillingList();
   else if (route === 'fee-types') renderFeeTypes();
   else if (route === 'residents') renderResidents();
+  else if (route === 'demographics') renderDemographics();
   else if (route === 'operations') renderOperations();
   else if (route === 'users') renderUsers();
 }
@@ -557,8 +569,10 @@ function quickSearchJump() {
   if (!q) return;
   if (q.includes('biên lai') || q.includes('bl-')) navigate('receipts');
   else if (q.includes('phí') && q.includes('thu')) navigate('payment');
+  else if (q.includes('bảng kê')) navigate('billing-list');
   else if (q.includes('thống kê') || q.includes('nợ')) navigate('statistics');
   else if (q.includes('căn')) navigate('apartments');
+  else if (q.includes('tạm trú') || q.includes('tạm vắng') || q.includes('khai tử')) navigate('demographics');
   else if (q.includes('hộ')) navigate('households');
   else if (q.includes('đợt')) navigate('fee-periods');
   else if (q.includes('cư dân')) navigate('residents');
@@ -1930,12 +1944,31 @@ async function viewHouseholdMembers(hid, code) {
 
 /* ==================== VIEW 6: FEE PERIODS (STITCH qu_n_l_t_thu_ph) ==================== */
 let fpSelected = null;
+let fpCreating = false;
+
+function startNewFeePeriod() {
+  fpSelected = null;
+  fpCreating = true;
+  renderFeePeriods();
+}
+
 async function renderFeePeriods() {
   const container = document.getElementById('page-container');
   const data = await apiGet('/api/admin/fee-periods');
   const periods = data.periods || [];
-  if (!fpSelected && periods.length > 0) fpSelected = periods[0];
-  else if (fpSelected) fpSelected = periods.find(p => p.id === fpSelected.id) || periods[0];
+  if (fpCreating) {
+    fpSelected = null;
+  } else {
+    if (!fpSelected && periods.length > 0) fpSelected = periods[0];
+    else if (fpSelected) fpSelected = periods.find(p => p.id === fpSelected.id) || periods[0];
+  }
+
+  const nextMonthDate = new Date();
+  nextMonthDate.setMonth(nextMonthDate.getMonth() + 1);
+  const defMonth = fpSelected ? fpSelected.month : (nextMonthDate.getMonth() + 1);
+  const defYear = fpSelected ? fpSelected.year : nextMonthDate.getFullYear();
+  const defDue = fpSelected ? fpSelected.dueDate : new Date(Date.now() + 15 * 86400000).toISOString().slice(0, 10);
+  const defName = fpSelected ? fpSelected.name : '';
 
   container.innerHTML = `
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -1953,9 +1986,9 @@ async function renderFeePeriods() {
           <tbody class="divide-y divide-light-outline-variant">
             ${periods.map(p => {
               const bdg = p.status==='OPEN'?'bg-light-success-container text-light-on-success-container':(p.status==='PROCESSING'?'bg-light-warning-container text-light-on-warning-container':'bg-light-surface-variant text-light-on-surface-variant');
-              const isSel = fpSelected && fpSelected.id === p.id;
+              const isSel = !fpCreating && fpSelected && fpSelected.id === p.id;
               return `
-                <tr onclick='fpSelected=${JSON.stringify(p)};renderFeePeriods()' class="${isSel?'bg-light-surface-container-low':'hover:bg-light-surface'} cursor-pointer">
+                <tr onclick='fpCreating=false;fpSelected=${JSON.stringify(p)};renderFeePeriods()' class="${isSel?'bg-light-surface-container-low':'hover:bg-light-surface'} cursor-pointer">
                   <td class="px-4 py-3 font-mono text-mono-sm text-navy font-semibold">#${p.id}</td>
                   <td class="px-4 py-3 text-body-md">${p.name}</td>
                   <td class="px-4 py-3 font-mono text-mono-sm tabular-nums">${String(p.month).padStart(2,'0')}/${p.year}</td>
@@ -1969,35 +2002,43 @@ async function renderFeePeriods() {
 
       <aside class="lg:col-span-5 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-6 shadow-md flex flex-col gap-4">
         <div class="flex items-center justify-between">
-          <h2 class="font-headline text-headline-sm text-light-on-surface">Thông tin đợt thu</h2>
-          <button onclick="fpSelected=null;renderFeePeriods()" class="text-label-md text-light-primary hover:underline">+ Tạo đợt mới</button>
+          <h2 class="font-headline text-headline-sm text-light-on-surface">${fpCreating ? 'Tạo đợt thu phí mới' : 'Thông tin đợt thu'}</h2>
+          <button type="button" onclick="startNewFeePeriod()" class="px-3 py-1 rounded border border-royal-blue/40 bg-light-primary-container/20 text-navy text-label-md hover:bg-light-primary-container/40">+ Tạo đợt mới</button>
         </div>
-        <label class="flex flex-col gap-1"><span class="text-label-md">Tên đợt thu (*)</span><input id="fp-name" value="${fpSelected?fpSelected.name:''}" placeholder="VD: Kỳ thu phí Tháng 12/2026" class="rounded border border-light-outline-variant px-3 py-2 text-body-sm"></label>
+        <label class="flex flex-col gap-1"><span class="text-label-md">Tên đợt thu (*)</span><input id="fp-name" value="${defName}" placeholder="VD: Kỳ thu phí Tháng ${String(defMonth).padStart(2,'0')}/${defYear}" class="rounded border border-light-outline-variant px-3 py-2 text-body-sm"></label>
         <div class="grid grid-cols-3 gap-3">
-          <label class="flex flex-col gap-1"><span class="text-label-md">Tháng</span><input id="fp-month" type="number" min="1" max="12" value="${fpSelected?fpSelected.month:12}" class="rounded border border-light-outline-variant px-3 py-2 text-body-sm"></label>
-          <label class="flex flex-col gap-1"><span class="text-label-md">Năm</span><input id="fp-year" type="number" value="${fpSelected?fpSelected.year:2026}" class="rounded border border-light-outline-variant px-3 py-2 text-body-sm"></label>
-          <label class="flex flex-col gap-1"><span class="text-label-md">Hạn nộp</span><input id="fp-due" type="date" value="${fpSelected?fpSelected.dueDate:''}" class="rounded border border-light-outline-variant px-3 py-2 text-body-sm"></label>
+          <label class="flex flex-col gap-1"><span class="text-label-md">Tháng</span><input id="fp-month" type="number" min="1" max="12" value="${defMonth}" class="rounded border border-light-outline-variant px-3 py-2 text-body-sm"></label>
+          <label class="flex flex-col gap-1"><span class="text-label-md">Năm</span><input id="fp-year" type="number" min="2000" value="${defYear}" class="rounded border border-light-outline-variant px-3 py-2 text-body-sm"></label>
+          <label class="flex flex-col gap-1"><span class="text-label-md">Hạn nộp</span><input id="fp-due" type="date" value="${defDue}" class="rounded border border-light-outline-variant px-3 py-2 text-body-sm"></label>
         </div>
         <div class="grid grid-cols-2 gap-3 pt-2">
-          <button onclick="saveFeePeriod(${fpSelected?fpSelected.id:'null'})" class="px-4 py-2.5 rounded bg-royal-blue text-light-on-primary text-label-md hover:bg-navy">${fpSelected?'Cập nhật đợt':'Tạo đợt mới'}</button>
-          <button ${!fpSelected?'disabled':''} onclick="setPeriodStatus(${fpSelected?.id||0},'OPEN')" class="px-4 py-2.5 rounded bg-light-success-container text-light-on-success-container text-label-md disabled:opacity-40">Mở thu (OPEN)</button>
-          <button ${!fpSelected?'disabled':''} onclick="setPeriodStatus(${fpSelected?.id||0},'CLOSED')" class="col-span-2 px-4 py-2.5 rounded bg-light-error-container text-light-on-error-container text-label-md disabled:opacity-40">Đóng đợt (CLOSED)</button>
+          <button type="button" onclick="saveFeePeriod(${fpSelected?fpSelected.id:'null'})" class="px-4 py-2.5 rounded bg-royal-blue text-light-on-primary text-label-md hover:bg-navy">${fpSelected?'Cập nhật đợt':'Lưu đợt mới'}</button>
+          <button type="button" ${!fpSelected?'disabled':''} onclick="setPeriodStatus(${fpSelected?.id||0},'OPEN')" class="px-4 py-2.5 rounded bg-light-success-container text-light-on-success-container text-label-md disabled:opacity-40">Mở thu (OPEN)</button>
+          <button type="button" ${!fpSelected?'disabled':''} onclick="setPeriodStatus(${fpSelected?.id||0},'CLOSED')" class="col-span-2 px-4 py-2.5 rounded bg-light-error-container text-light-on-error-container text-label-md disabled:opacity-40">Đóng đợt (CLOSED)</button>
         </div>
       </aside>
     </div>`;
 }
 
 async function saveFeePeriod(id) {
+  const name = document.getElementById('fp-name').value.trim();
+  const month = document.getElementById('fp-month').value;
+  const year = document.getElementById('fp-year').value;
+  const dueDate = document.getElementById('fp-due').value;
+  if (!name) { toast('Vui lòng nhập Tên đợt thu.', true); return; }
+  if (!dueDate) { toast('Vui lòng chọn Hạn nộp.', true); return; }
   try {
-    await apiPost('/api/admin/fee-periods', {
+    const res = await apiPost('/api/admin/fee-periods', {
       id: id ? String(id) : '',
-      name: document.getElementById('fp-name').value,
-      month: document.getElementById('fp-month').value,
-      year: document.getElementById('fp-year').value,
-      dueDate: document.getElementById('fp-due').value,
+      name,
+      month,
+      year,
+      dueDate,
       status: fpSelected ? fpSelected.status : 'PROCESSING'
     });
-    toast('Đã lưu thông tin đợt thu phí');
+    fpCreating = false;
+    if (res && res.id) fpSelected = { id: res.id };
+    toast(id ? 'Đã cập nhật đợt thu phí' : 'Đã tạo đợt thu phí mới');
     renderFeePeriods();
   } catch (e) { toast(e.message, true); }
 }
@@ -2010,49 +2051,654 @@ async function setPeriodStatus(id, status) {
   } catch (e) { toast(e.message, true); }
 }
 
-/* ==================== REMAINING SIDEBAR VIEWS ==================== */
-async function renderFeeTypes() {
-  const data = await apiGet('/api/admin/fee-types');
+/* ==================== VIEW 6B: BILLING LIST (BẢNG KÊ THU TIỀN) ==================== */
+let blState = { periodId: '', keyword: '', periods: [], rows: [] };
+
+async function renderBillingList() {
+  const container = document.getElementById('page-container');
+  container.innerHTML = `<div class="p-8 text-center text-light-on-surface-variant">Đang tải Bảng kê thu tiền...</div>`;
+  await loadBillingListAndPaint();
+}
+
+async function loadBillingListAndPaint() {
+  const q = blState.periodId ? ('?periodId=' + encodeURIComponent(blState.periodId)) : '';
+  const data = await apiGet('/api/admin/billing-list' + q);
+  blState.periods = data.periods || [];
+  blState.rows = data.rows || [];
+  if (data.selectedPeriodId) blState.periodId = String(data.selectedPeriodId);
+  paintBillingList();
+}
+
+function paintBillingList() {
+  const periods = blState.periods;
+  const selPeriod = periods.find(p => String(p.id) === String(blState.periodId)) || periods[0] || null;
+  const key = (blState.keyword || '').trim().toLowerCase();
+  const filtered = (blState.rows || []).filter(r =>
+    !key || (r.roomNumber || '').toLowerCase().includes(key) || (r.ownerName || '').toLowerCase().includes(key)
+  );
+
+  const sumMgmt = filtered.reduce((s, r) => s + Number(r.managementFee || 0), 0);
+  const sumSvc = filtered.reduce((s, r) => s + Number(r.serviceFee || 0), 0);
+  const sumTot = filtered.reduce((s, r) => s + Number(r.total || 0), 0);
+
+  let statusPill = '<span class="text-body-sm text-light-on-surface-variant">—</span>';
+  const isClosed = selPeriod && selPeriod.status === 'CLOSED';
+  if (selPeriod) {
+    if (selPeriod.status === 'PROCESSING') statusPill = '<span class="px-2.5 py-1 rounded-full bg-light-warning-container text-light-on-warning-container text-label-sm">Đang xử lý • Chờ mở thu</span>';
+    else if (selPeriod.status === 'OPEN') statusPill = '<span class="px-2.5 py-1 rounded-full bg-light-success-container text-light-on-success-container text-label-sm">Đang mở thu</span>';
+    else if (selPeriod.status === 'CLOSED') statusPill = '<span class="px-2.5 py-1 rounded-full bg-light-error-container text-light-on-error-container text-label-sm">Đã đóng</span>';
+  }
+
   document.getElementById('page-container').innerHTML = `
-    <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden">
-      <table class="w-full border-collapse text-left">
-        <thead class="bg-light-surface border-b border-light-outline-variant">
-          <tr><th class="px-4 py-3 text-label-md">Mã phí</th><th class="px-4 py-3 text-label-md">Tên khoản phí</th><th class="px-4 py-3 text-label-md">Nhóm</th><th class="px-4 py-3 text-label-md">ĐVT</th><th class="px-4 py-3 text-right text-label-md">Đơn giá</th><th class="px-4 py-3 text-label-md">Trạng thái</th></tr>
-        </thead>
-        <tbody class="divide-y divide-light-outline-variant">
-          ${(data.feeTypes||[]).map(f => `<tr class="hover:bg-light-surface">
-            <td class="px-4 py-3 font-mono text-mono-sm text-navy">${f.code}</td>
-            <td class="px-4 py-3 text-body-md font-medium">${f.name}</td>
-            <td class="px-4 py-3 text-body-sm">${f.category}</td>
-            <td class="px-4 py-3 text-body-sm">${f.unit}</td>
-            <td class="px-4 py-3 text-right font-mono text-mono-sm tabular-nums">${fmtVnd(f.unitPrice)}</td>
-            <td class="px-4 py-3"><span class="px-2.5 py-0.5 rounded-full ${f.active?'bg-light-success-container text-light-on-success-container':'bg-light-surface-variant text-light-on-surface-variant'} text-label-sm">${f.active?'Đang áp dụng':'Tạm ngưng'}</span></td>
-          </tr>`).join('')}
-        </tbody>
-      </table>
+    <div class="w-full flex flex-col gap-5">
+      <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md px-4 py-3 flex flex-wrap items-center gap-3">
+        <span class="text-label-md text-light-on-surface-variant">Đợt thu:</span>
+        <select onchange="blState.periodId=this.value;loadBillingListAndPaint()" class="rounded border border-light-outline-variant bg-light-surface pl-3 pr-9 py-2 text-body-sm">
+          ${periods.map(p => `<option value="${p.id}" ${selPeriod && p.id===selPeriod.id?'selected':''}>${p.name}</option>`).join('')}
+        </select>
+        ${statusPill}
+        <div class="relative flex-1 min-w-48 flex items-center">
+          <span class="material-symbols-outlined absolute left-3 text-light-on-surface-variant text-title-md pointer-events-none">search</span>
+          <input id="bl-search" value="${blState.keyword}" placeholder="Tìm số căn hộ / chủ hộ..." onkeydown="if(event.key==='Enter'){blState.keyword=this.value;paintBillingList();}"
+            class="w-full rounded border border-light-outline-variant bg-light-surface pl-9 pr-3 py-2 text-body-sm focus:border-royal-blue focus:outline-none">
+        </div>
+        <button type="button" onclick="blState.keyword=document.getElementById('bl-search').value;paintBillingList()" class="px-3.5 py-2 rounded border border-light-outline-variant text-label-md hover:bg-light-surface">Tìm</button>
+        <button type="button" ${!selPeriod || isClosed ? 'disabled' : ''} onclick="generateBillingList(${selPeriod?.id||0})"
+          class="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-navy text-light-on-primary hover:bg-royal-blue disabled:opacity-40 text-label-md">
+          <span class="material-symbols-outlined text-title-md">calculate</span><span>Lập bảng kê</span>
+        </button>
+        <button type="button" ${!selPeriod || filtered.length===0 ? 'disabled' : ''} onclick="exportBillingExcel(${selPeriod?.id||0}, '${selPeriod?String(selPeriod.month).padStart(2,'0')+'-'+selPeriod.year:''}')"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded border border-light-outline-variant hover:bg-light-surface disabled:opacity-40 text-label-md">
+          <span class="material-symbols-outlined text-title-md">download</span><span>Xuất Excel</span>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-4 shadow-sm">
+          <span class="text-label-sm text-light-on-surface-variant uppercase">SỐ CĂN HỘ</span>
+          <p class="font-headline text-headline-md text-navy tabular-nums mt-1">${filtered.length}</p>
+        </article>
+        <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-4 shadow-sm">
+          <span class="text-label-sm text-light-on-surface-variant uppercase">TIỀN QUẢN LÝ</span>
+          <p class="font-headline text-headline-md text-light-on-surface tabular-nums mt-1">${fmtVnd(sumMgmt)}</p>
+        </article>
+        <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-4 shadow-sm">
+          <span class="text-label-sm text-light-on-surface-variant uppercase">TIỀN DỊCH VỤ</span>
+          <p class="font-headline text-headline-md text-light-on-surface tabular-nums mt-1">${fmtVnd(sumSvc)}</p>
+        </article>
+        <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-4 shadow-sm">
+          <span class="text-label-sm text-light-on-surface-variant uppercase">TỔNG PHẢI THU</span>
+          <p class="font-headline text-headline-md text-royal-blue tabular-nums mt-1">${fmtVnd(sumTot)}</p>
+        </article>
+      </div>
+
+      <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-x-auto">
+        <table class="w-full border-collapse text-left">
+          <thead class="bg-light-surface border-b border-light-outline-variant">
+            <tr>
+              <th class="px-3.5 py-3 text-label-md text-light-on-surface-variant whitespace-nowrap">Căn hộ</th>
+              <th class="px-3.5 py-3 text-label-md text-light-on-surface-variant">Chủ hộ</th>
+              <th class="px-3.5 py-3 text-right text-label-md text-light-on-surface-variant whitespace-nowrap">Diện tích (m²)</th>
+              <th class="px-3.5 py-3 text-right text-label-md text-light-on-surface-variant whitespace-nowrap">Xe máy</th>
+              <th class="px-3.5 py-3 text-right text-label-md text-light-on-surface-variant whitespace-nowrap">Ô tô</th>
+              <th class="px-3.5 py-3 text-right text-label-md text-light-on-surface-variant whitespace-nowrap">Tiền quản lý</th>
+              <th class="px-3.5 py-3 text-right text-label-md text-light-on-surface-variant whitespace-nowrap">Tiền dịch vụ</th>
+              <th class="px-3.5 py-3 text-right text-label-md text-light-on-surface-variant whitespace-nowrap">Tổng phải nộp</th>
+              <th class="px-3.5 py-3 text-label-md text-light-on-surface-variant whitespace-nowrap">Trạng thái</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-light-outline-variant">
+            ${filtered.map(r => {
+              const bdg = r.status==='Đã nộp'?'bg-light-success-container text-light-on-success-container':(r.status==='Còn nợ'?'bg-light-warning-container text-light-on-warning-container':'bg-light-error-container text-light-on-error-container');
+              return `<tr class="hover:bg-light-surface/60">
+                <td class="px-3.5 py-2.5 font-mono text-mono-sm font-semibold text-navy whitespace-nowrap">${r.roomNumber}</td>
+                <td class="px-3.5 py-2.5 text-body-sm">${r.ownerName || '—'}</td>
+                <td class="px-3.5 py-2.5 text-right font-mono text-mono-sm tabular-nums">${fmtNum(r.area)}</td>
+                <td class="px-3.5 py-2.5 text-right font-mono text-mono-sm tabular-nums">${r.motorbikes}</td>
+                <td class="px-3.5 py-2.5 text-right font-mono text-mono-sm tabular-nums">${r.cars}</td>
+                <td class="px-3.5 py-2.5 text-right font-mono text-mono-sm tabular-nums">${fmtVnd(r.managementFee)}</td>
+                <td class="px-3.5 py-2.5 text-right font-mono text-mono-sm tabular-nums">${fmtVnd(r.serviceFee)}</td>
+                <td class="px-3.5 py-2.5 text-right font-mono text-mono-sm font-semibold text-navy tabular-nums">${fmtVnd(r.total)}</td>
+                <td class="px-3.5 py-2.5 whitespace-nowrap"><span class="px-2.5 py-0.5 rounded-full ${bdg} text-label-sm">${r.status}</span></td>
+              </tr>`;
+            }).join('') || '<tr><td colspan="9" class="p-8 text-center text-light-on-surface-variant">Chọn đợt thu rồi bấm Lập bảng kê.</td></tr>'}
+          </tbody>
+        </table>
+      </div>
     </div>`;
 }
 
-async function renderResidents() {
-  const data = await apiGet('/api/admin/residents');
+async function generateBillingList(periodId) {
+  try {
+    const res = await apiPost('/api/admin/billing-list/generate', { periodId: String(periodId) });
+    const extra = res.status === 'PROCESSING'
+      ? ' (Đợt đang ở trạng thái Đang xử lý — hãy Mở thu OPEN ở Đợt thu phí khi sẵn sàng thu).'
+      : '';
+    toast(`Đã lập / cập nhật ${res.created} hóa đơn.${extra}`);
+    await loadBillingListAndPaint();
+  } catch (e) { toast(e.message, true); }
+}
+
+async function exportBillingExcel(periodId, suffix) {
+  try {
+    const headers = authToken ? { 'Authorization': 'Bearer ' + authToken } : {};
+    const q = new URLSearchParams({ periodId: String(periodId), keyword: blState.keyword || '' });
+    const res = await fetch('/api/admin/billing-list/export?' + q.toString(), { credentials: 'same-origin', headers });
+    if (!res.ok) {
+      let msg = 'Không thể xuất file Excel.';
+      try { const err = await res.json(); if (err.error) msg = err.error; } catch (_) {}
+      toast(msg, true);
+      return;
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `bang-ke-${suffix || periodId}.xlsx`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast('Đã xuất bảng kê Excel');
+  } catch (e) { toast(e.message || 'Lỗi kết nối khi xuất Excel', true); }
+}
+
+/* ==================== REMAINING SIDEBAR VIEWS ==================== */
+let ftState = { items: [], selectedId: null, keyword: '', appliedFilter: 'Tất cả', activeFilter: 'Tất cả' };
+
+async function renderFeeTypes() {
+  const container = document.getElementById('page-container');
+  container.innerHTML = `<div class="p-8 text-center text-light-on-surface-variant">Đang tải Danh mục Loại phí...</div>`;
+  await loadFeeTypesAndPaint();
+}
+
+async function loadFeeTypesAndPaint() {
+  const data = await apiGet('/api/admin/fee-types');
+  ftState.items = data.feeTypes || [];
+  if (ftState.selectedId && !ftState.items.some(f => f.id === ftState.selectedId)) {
+    ftState.selectedId = null;
+  }
+  paintFeeTypes();
+}
+
+function paintFeeTypes() {
+  const key = (ftState.keyword || '').trim().toLowerCase();
+  const filtered = ftState.items.filter(f => {
+    const applied = f.mandatory ? 'Bắt buộc' : 'Tự nguyện';
+    if (ftState.appliedFilter !== 'Tất cả' && applied !== ftState.appliedFilter) return false;
+    if (ftState.activeFilter === 'Đang áp dụng' && !f.active) return false;
+    if (ftState.activeFilter === 'Tạm ngưng' && f.active) return false;
+    if (!key) return true;
+    return (f.code || '').toLowerCase().includes(key)
+      || (f.name || '').toLowerCase().includes(key)
+      || (f.unit || '').toLowerCase().includes(key);
+  });
+
+  const sel = ftState.items.find(f => f.id === ftState.selectedId) || null;
+  const defCode = sel ? sel.code : '';
+  const defName = sel ? sel.name : '';
+  const defCat = sel ? sel.category : 'Bắt buộc';
+  const defUnit = sel ? sel.unit : 'm2/tháng';
+  const defPrice = sel ? String(sel.unitPrice ?? 0) : '';
+  const defMandatory = sel ? !!sel.mandatory : true;
+
   document.getElementById('page-container').innerHTML = `
-    <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden">
-      <table class="w-full border-collapse text-left">
-        <thead class="bg-light-surface border-b border-light-outline-variant">
-          <tr><th class="px-4 py-3 text-label-md">Họ tên</th><th class="px-4 py-3 text-label-md">Phòng</th><th class="px-4 py-3 text-label-md">Quan hệ</th><th class="px-4 py-3 text-label-md">CCCD</th><th class="px-4 py-3 text-label-md">SĐT</th><th class="px-4 py-3 text-label-md">Trạng thái</th></tr>
-        </thead>
-        <tbody class="divide-y divide-light-outline-variant">
-          ${(data.residents||[]).map(r => `<tr class="hover:bg-light-surface">
-            <td class="px-4 py-3 font-medium">${r.fullName}</td>
-            <td class="px-4 py-3 font-mono text-mono-sm text-navy">${r.roomNumber||'—'}</td>
-            <td class="px-4 py-3 text-body-sm">${r.relation||'—'}</td>
-            <td class="px-4 py-3 font-mono text-mono-sm">${r.idCard||'—'}</td>
-            <td class="px-4 py-3 font-mono text-mono-sm">${r.phone||'—'}</td>
-            <td class="px-4 py-3"><span class="px-2.5 py-0.5 rounded-full bg-light-surface-container-low text-navy text-label-sm">${r.status}</span></td>
-          </tr>`).join('')}
-        </tbody>
-      </table>
+    <div class="flex flex-col gap-5">
+      <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md px-4 py-3 flex flex-wrap items-center gap-3">
+        <div class="relative flex-1 min-w-56 flex items-center">
+          <span class="material-symbols-outlined absolute left-3 text-light-on-surface-variant text-title-md pointer-events-none">search</span>
+          <input id="ft-search" value="${ftState.keyword}" placeholder="Tìm theo mã phí, tên phí hoặc đơn vị tính..." onkeydown="if(event.key==='Enter'){ftState.keyword=this.value;paintFeeTypes();}"
+            class="w-full rounded border border-light-outline-variant bg-light-surface pl-9 pr-3 py-2 text-body-sm focus:border-royal-blue focus:outline-none">
+        </div>
+        <select onchange="ftState.appliedFilter=this.value;paintFeeTypes()" class="rounded border border-light-outline-variant bg-light-surface pl-3 pr-8 py-2 text-body-sm">
+          <option value="Tất cả" ${ftState.appliedFilter==='Tất cả'?'selected':''}>Áp dụng: Tất cả</option>
+          <option value="Bắt buộc" ${ftState.appliedFilter==='Bắt buộc'?'selected':''}>Bắt buộc</option>
+          <option value="Tự nguyện" ${ftState.appliedFilter==='Tự nguyện'?'selected':''}>Tự nguyện</option>
+        </select>
+        <select onchange="ftState.activeFilter=this.value;paintFeeTypes()" class="rounded border border-light-outline-variant bg-light-surface pl-3 pr-8 py-2 text-body-sm">
+          <option value="Tất cả" ${ftState.activeFilter==='Tất cả'?'selected':''}>Trạng thái: Tất cả</option>
+          <option value="Đang áp dụng" ${ftState.activeFilter==='Đang áp dụng'?'selected':''}>Đang áp dụng</option>
+          <option value="Tạm ngưng" ${ftState.activeFilter==='Tạm ngưng'?'selected':''}>Tạm ngưng</option>
+        </select>
+        <button type="button" onclick="ftState.keyword=document.getElementById('ft-search').value;paintFeeTypes()" class="px-4 py-2 rounded bg-royal-blue text-light-on-primary text-label-md hover:bg-navy">Tìm</button>
+        <button type="button" onclick="clearFeeTypeForm()" class="px-3.5 py-2 rounded border border-light-outline-variant text-label-md hover:bg-light-surface">Làm mới</button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div class="lg:col-span-8 bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-x-auto">
+          <table class="w-full border-collapse text-left">
+            <thead class="bg-light-surface border-b border-light-outline-variant">
+              <tr>
+                <th class="px-3.5 py-3 text-label-md text-light-on-surface-variant whitespace-nowrap">Mã phí</th>
+                <th class="px-3.5 py-3 text-label-md text-light-on-surface-variant">Tên phí</th>
+                <th class="px-3.5 py-3 text-label-md text-light-on-surface-variant whitespace-nowrap">Loại phí</th>
+                <th class="px-3.5 py-3 text-label-md text-light-on-surface-variant whitespace-nowrap">Đơn vị tính</th>
+                <th class="px-3.5 py-3 text-right text-label-md text-light-on-surface-variant whitespace-nowrap">Đơn giá</th>
+                <th class="px-3.5 py-3 text-label-md text-light-on-surface-variant whitespace-nowrap">Áp dụng</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-light-outline-variant">
+              ${filtered.map(f => {
+                const isSel = sel && f.id === sel.id;
+                const rowBg = !f.active ? 'bg-red-50/70 line-through text-light-error' : (isSel ? 'bg-light-surface-container-low' : 'hover:bg-light-surface');
+                return `<tr onclick="ftState.selectedId=${f.id};paintFeeTypes()" class="${rowBg} cursor-pointer transition-colors">
+                  <td class="px-3.5 py-2.5 font-mono text-mono-sm font-semibold ${!f.active?'text-light-error':'text-navy'} whitespace-nowrap">${f.code}</td>
+                  <td class="px-3.5 py-2.5 text-body-md font-medium">${f.name}</td>
+                  <td class="px-3.5 py-2.5 text-body-sm whitespace-nowrap">${f.category}</td>
+                  <td class="px-3.5 py-2.5 text-body-sm whitespace-nowrap">${f.unit}</td>
+                  <td class="px-3.5 py-2.5 text-right font-mono text-mono-sm tabular-nums whitespace-nowrap">${fmtVnd(f.unitPrice)}</td>
+                  <td class="px-3.5 py-2.5 whitespace-nowrap">
+                    <span class="px-2.5 py-0.5 rounded-full ${f.mandatory?'bg-light-surface-container-low text-navy':'bg-light-surface-variant text-light-on-surface-variant'} text-label-sm">${f.mandatory?'Bắt buộc':'Tự nguyện'}</span>
+                    ${!f.active ? '<span class="ml-1 px-2 py-0.5 rounded-full bg-light-error-container text-light-on-error-container text-label-sm">Tạm ngưng</span>' : ''}
+                  </td>
+                </tr>`;
+              }).join('') || '<tr><td colspan="6" class="p-8 text-center text-light-on-surface-variant">Chưa có loại phí nào phù hợp.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+
+        <aside class="lg:col-span-4 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 shadow-md flex flex-col gap-3.5 sticky top-20">
+          <h2 class="font-headline text-title-lg text-navy">Thông tin loại phí</h2>
+          <label class="flex flex-col gap-1"><span class="text-label-md">Mã phí (*)</span>
+            <input id="ft-code" value="${defCode}" placeholder="VD: FEE_MGMT" class="rounded border border-light-outline-variant px-3 py-2 text-body-sm font-mono uppercase">
+          </label>
+          <label class="flex flex-col gap-1"><span class="text-label-md">Tên phí (*)</span>
+            <input id="ft-name" value="${defName}" placeholder="Nhập tên khoản phí" class="rounded border border-light-outline-variant px-3 py-2 text-body-sm">
+          </label>
+          <label class="flex flex-col gap-1"><span class="text-label-md">Loại phí (*)</span>
+            <select id="ft-cat" onchange="document.getElementById('ft-mandatory').checked=(this.value==='Bắt buộc')" class="rounded border border-light-outline-variant px-3 py-2 text-body-sm">
+              <option value="Bắt buộc" ${defCat==='Bắt buộc'?'selected':''}>Bắt buộc</option>
+              <option value="Tự nguyện" ${defCat==='Tự nguyện'?'selected':''}>Tự nguyện</option>
+            </select>
+          </label>
+          <label class="flex flex-col gap-1"><span class="text-label-md">Đơn vị tính (*)</span>
+            <input id="ft-unit" list="ft-unit-opts" value="${defUnit}" placeholder="VD: m2/tháng, xe/tháng, hộ/tháng" class="rounded border border-light-outline-variant px-3 py-2 text-body-sm">
+            <datalist id="ft-unit-opts">
+              <option value="m2/tháng"><option value="xe/tháng"><option value="hộ/tháng"><option value="m3"><option value="kWh"><option value="tùy tâm">
+            </datalist>
+          </label>
+          <label class="flex flex-col gap-1"><span class="text-label-md">Đơn giá (VNĐ) (*)</span>
+            <input id="ft-price" type="number" min="0" step="500" value="${defPrice}" placeholder="VD: 12000" class="rounded border border-light-outline-variant px-3 py-2 text-right font-mono text-body-sm">
+          </label>
+          <label class="inline-flex items-center gap-2 text-body-sm cursor-pointer pt-1">
+            <input id="ft-mandatory" type="checkbox" ${defMandatory?'checked':''} class="rounded border-light-outline-variant text-royal-blue">
+            <span>Áp dụng bắt buộc khi lập bảng kê</span>
+          </label>
+          <div class="grid grid-cols-2 gap-2.5 pt-2">
+            <button type="button" onclick="submitFeeType('create')" class="py-2 rounded bg-royal-blue text-light-on-primary hover:bg-navy text-label-md">Thêm</button>
+            <button type="button" ${!sel?'disabled':''} onclick="submitFeeType('update', ${sel?.id||0})" class="py-2 rounded bg-navy text-light-on-primary hover:bg-royal-blue disabled:opacity-40 text-label-md">Cập nhật</button>
+            <button type="button" ${!sel?'disabled':''} onclick="toggleFeeTypeActive(${sel?.id||0})" class="py-2 rounded ${sel && !sel.active ? 'bg-teal-700 text-white hover:bg-teal-800' : 'bg-amber-600 text-white hover:bg-amber-700'} disabled:opacity-40 text-label-md">${sel && !sel.active ? 'Khôi phục' : 'Tạm ngưng'}</button>
+            <button type="button" ${!sel?'disabled':''} onclick="deleteFeeType(${sel?.id||0}, '${sel?.name||''}')" class="py-2 rounded bg-light-error text-light-on-primary hover:opacity-90 disabled:opacity-40 text-label-md">Xóa</button>
+            <button type="button" onclick="clearFeeTypeForm()" class="col-span-2 py-2 rounded border border-light-outline-variant hover:bg-light-surface text-label-md">Làm mới</button>
+          </div>
+        </aside>
+      </div>
     </div>`;
+}
+
+function clearFeeTypeForm() {
+  ftState = { ...ftState, selectedId: null, keyword: '', appliedFilter: 'Tất cả', activeFilter: 'Tất cả' };
+  paintFeeTypes();
+}
+
+function maybePromptRecalculate(processingCount) {
+  if (!processingCount || processingCount <= 0) return;
+  openModal(`
+    <h3 class="font-headline text-headline-sm text-navy">Cập nhật bảng kê đang xử lý</h3>
+    <p class="text-body-md text-light-on-surface-variant">Dữ liệu loại phí vừa thay đổi. Bạn có muốn tính toán lại bảng kê cho <strong>${processingCount}</strong> đợt thu đang xử lý (PROCESSING) không?</p>
+    <div class="flex justify-end gap-2.5 pt-2">
+      <button type="button" onclick="closeModal()" class="px-4 py-2 rounded border border-light-outline-variant text-label-md">Để sau</button>
+      <button type="button" onclick="runRecalculateProcessing()" class="px-4 py-2 rounded bg-royal-blue text-light-on-primary text-label-md">Tính lại ngay</button>
+    </div>`);
+}
+
+async function runRecalculateProcessing() {
+  try {
+    const r = await apiPost('/api/admin/fee-types', { action: 'recalculate' });
+    closeModal();
+    toast(`Đã cập nhật lại ${r.updatedBills || 0} hóa đơn của các đợt thu đang xử lý.`);
+  } catch (e) { toast(e.message, true); }
+}
+
+async function submitFeeType(action, id = 0) {
+  const code = document.getElementById('ft-code').value.trim().toUpperCase();
+  const name = document.getElementById('ft-name').value.trim();
+  const category = document.getElementById('ft-cat').value;
+  const unit = document.getElementById('ft-unit').value.trim();
+  const unitPrice = document.getElementById('ft-price').value.trim();
+  const mandatory = String(document.getElementById('ft-mandatory').checked);
+  if (!code || !name || !unit) {
+    toast('Vui lòng nhập đầy đủ Mã phí, Tên phí và Đơn vị tính.', true);
+    return;
+  }
+  try {
+    const res = await apiPost('/api/admin/fee-types', {
+      action, id: id ? String(id) : '', code, name, category, unit, unitPrice, mandatory
+    });
+    toast(action === 'update' ? `Đã cập nhật loại phí "${name}".` : `Đã thêm loại phí "${name}".`);
+    if (action === 'create') ftState.selectedId = null;
+    await loadFeeTypesAndPaint();
+    maybePromptRecalculate(res.processingCount);
+  } catch (e) { toast(e.message, true); }
+}
+
+async function toggleFeeTypeActive(id) {
+  try {
+    const res = await apiPost('/api/admin/fee-types', { action: 'toggle', id: String(id) });
+    toast(res.active ? 'Đã khôi phục áp dụng khoản phí.' : 'Đã tạm ngưng khoản phí.');
+    await loadFeeTypesAndPaint();
+    maybePromptRecalculate(res.processingCount);
+  } catch (e) { toast(e.message, true); }
+}
+
+async function deleteFeeType(id, name) {
+  openModal(`
+    <h3 class="font-headline text-headline-sm text-light-error">Xác nhận xóa vĩnh viễn</h3>
+    <p class="text-body-md text-light-on-surface-variant">Xóa hẳn khoản phí <strong>${name}</strong> khỏi hệ thống?</p>
+    <div class="flex justify-end gap-2.5 pt-2">
+      <button type="button" onclick="closeModal()" class="px-4 py-2 rounded border border-light-outline-variant text-label-md">Hủy</button>
+      <button type="button" onclick="confirmDeleteFeeType(${id})" class="px-4 py-2 rounded bg-light-error text-light-on-primary text-label-md">Xóa vĩnh viễn</button>
+    </div>`);
+}
+
+async function confirmDeleteFeeType(id) {
+  try {
+    closeModal();
+    const res = await apiPost('/api/admin/fee-types', { action: 'delete', id: String(id) });
+    ftState.selectedId = null;
+    toast('Đã xóa khoản phí khỏi hệ thống.');
+    await loadFeeTypesAndPaint();
+    maybePromptRecalculate(res.processingCount);
+  } catch (e) { toast(e.message, true); }
+}
+
+let resState = { items: [], households: [], keyword: '', status: 'Tất cả' };
+
+async function renderResidents() {
+  const container = document.getElementById('page-container');
+  container.innerHTML = `<div class="p-8 text-center text-light-on-surface-variant">Đang tải Danh sách Cư dân...</div>`;
+  await loadResidentsAndPaint();
+}
+
+async function loadResidentsAndPaint() {
+  const data = await apiGet('/api/admin/residents');
+  resState.items = data.residents || [];
+  resState.households = data.households || [];
+  paintResidents();
+}
+
+function paintResidents() {
+  const key = (resState.keyword || '').trim().toLowerCase();
+  const filtered = resState.items.filter(r => {
+    if (resState.status !== 'Tất cả' && r.status !== resState.status) return false;
+    if (!key) return true;
+    return (r.fullName || '').toLowerCase().includes(key)
+      || (r.roomNumber || '').toLowerCase().includes(key)
+      || (r.idCard || '').toLowerCase().includes(key)
+      || (r.phone || '').toLowerCase().includes(key)
+      || (r.householdCode || '').toLowerCase().includes(key);
+  });
+
+  document.getElementById('page-container').innerHTML = `
+    <div class="flex flex-col gap-5">
+      <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md px-4 py-3 flex flex-wrap items-center gap-3">
+        <div class="relative flex-1 min-w-56 flex items-center">
+          <span class="material-symbols-outlined absolute left-3 text-light-on-surface-variant text-title-md pointer-events-none">search</span>
+          <input id="res-search" value="${resState.keyword}" placeholder="Tìm theo họ tên, phòng, CCCD, SĐT..." oninput="resState.keyword=this.value;paintResidents()"
+            class="w-full rounded border border-light-outline-variant bg-light-surface pl-9 pr-3 py-2 text-body-sm focus:border-royal-blue focus:outline-none">
+        </div>
+        <select onchange="resState.status=this.value;paintResidents()" class="rounded border border-light-outline-variant bg-light-surface pl-3 pr-9 py-2 text-body-sm">
+          <option value="Tất cả" ${resState.status==='Tất cả'?'selected':''}>Trạng thái: Tất cả</option>
+          <option value="Thường trú" ${resState.status==='Thường trú'?'selected':''}>Thường trú</option>
+          <option value="Tạm trú" ${resState.status==='Tạm trú'?'selected':''}>Tạm trú</option>
+          <option value="Tạm vắng" ${resState.status==='Tạm vắng'?'selected':''}>Tạm vắng</option>
+          <option value="Đã chuyển đi" ${resState.status==='Đã chuyển đi'?'selected':''}>Đã chuyển đi</option>
+          <option value="Đã qua đời" ${resState.status==='Đã qua đời'?'selected':''}>Đã qua đời</option>
+        </select>
+        <span class="text-label-md text-light-on-surface-variant">Tổng: ${filtered.length} cư dân</span>
+        <button type="button" onclick="resState.keyword='';resState.status='Tất cả';loadResidentsAndPaint()" class="px-3 py-2 rounded border border-light-outline-variant text-label-md hover:bg-light-surface">Làm mới</button>
+      </div>
+
+      <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-x-auto">
+        <table class="w-full border-collapse text-left">
+          <thead class="bg-light-surface border-b border-light-outline-variant">
+            <tr>
+              <th class="px-4 py-3 text-label-md text-light-on-surface-variant">Họ tên</th>
+              <th class="px-4 py-3 text-label-md text-light-on-surface-variant whitespace-nowrap">Phòng</th>
+              <th class="px-4 py-3 text-label-md text-light-on-surface-variant whitespace-nowrap">Ngày sinh</th>
+              <th class="px-4 py-3 text-label-md text-light-on-surface-variant whitespace-nowrap">Giới tính</th>
+              <th class="px-4 py-3 text-label-md text-light-on-surface-variant">Quan hệ</th>
+              <th class="px-4 py-3 text-label-md text-light-on-surface-variant whitespace-nowrap">CCCD</th>
+              <th class="px-4 py-3 text-label-md text-light-on-surface-variant whitespace-nowrap">SĐT</th>
+              <th class="px-4 py-3 text-label-md text-light-on-surface-variant whitespace-nowrap">Trạng thái</th>
+              <th class="px-4 py-3 text-right text-label-md text-light-on-surface-variant whitespace-nowrap">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-light-outline-variant">
+            ${filtered.map(r => {
+              const stCls = r.status==='Thường trú' ? 'bg-light-success-container text-light-on-success-container'
+                : (r.status==='Tạm trú' || r.status==='Tạm vắng' ? 'bg-light-warning-container text-light-on-warning-container'
+                : 'bg-light-surface-variant text-light-on-surface-variant');
+              return `<tr class="hover:bg-light-surface">
+                <td class="px-4 py-2.5 font-medium">${r.fullName}</td>
+                <td class="px-4 py-2.5 font-mono text-mono-sm text-navy font-semibold whitespace-nowrap">${r.roomNumber||'—'}</td>
+                <td class="px-4 py-2.5 text-body-sm tabular-nums whitespace-nowrap">${r.dob||'—'}</td>
+                <td class="px-4 py-2.5 text-body-sm whitespace-nowrap">${r.gender||'—'}</td>
+                <td class="px-4 py-2.5 text-body-sm">${r.relation||'—'}</td>
+                <td class="px-4 py-2.5 font-mono text-mono-sm whitespace-nowrap">${r.idCard||'—'}</td>
+                <td class="px-4 py-2.5 font-mono text-mono-sm whitespace-nowrap">${r.phone||'—'}</td>
+                <td class="px-4 py-2.5 whitespace-nowrap"><span class="px-2.5 py-0.5 rounded-full ${stCls} text-label-sm">${r.status}</span></td>
+                <td class="px-4 py-2.5 text-right whitespace-nowrap">
+                  <button type="button" onclick="openEditResidentModal(${r.residentId})" class="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-royal-blue/40 bg-light-surface-container-low text-navy hover:bg-light-primary-container/20 text-label-md">
+                    <span class="material-symbols-outlined text-title-sm">edit</span><span>Sửa</span>
+                  </button>
+                </td>
+              </tr>`;
+            }).join('') || '<tr><td colspan="9" class="p-8 text-center text-light-on-surface-variant">Chưa có cư dân nào khớp điều kiện.</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+function openEditResidentModal(residentId) {
+  const r = resState.items.find(x => x.residentId === residentId);
+  if (!r) return;
+  openModal(`
+    <div class="flex justify-between items-center border-b border-light-outline-variant pb-3">
+      <h3 class="font-headline text-headline-sm text-navy">Sửa thông tin cư dân — ${r.fullName}</h3>
+      <button type="button" onclick="closeModal()">✕</button>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <label class="flex flex-col gap-1 sm:col-span-2"><span class="text-label-md">Họ và tên (*)</span>
+        <input id="m-res-name" value="${r.fullName||''}" class="rounded border border-light-outline-variant px-3 py-2 text-body-sm">
+      </label>
+      <label class="flex flex-col gap-1"><span class="text-label-md">Ngày sinh (*)</span>
+        <input id="m-res-dob" type="date" value="${r.dob||''}" class="rounded border border-light-outline-variant px-3 py-2 text-body-sm">
+      </label>
+      <label class="flex flex-col gap-1"><span class="text-label-md">Giới tính</span>
+        <select id="m-res-gender" class="rounded border border-light-outline-variant px-3 py-2 text-body-sm">
+          <option ${r.gender==='Nam'?'selected':''}>Nam</option>
+          <option ${r.gender==='Nữ'?'selected':''}>Nữ</option>
+          <option ${r.gender==='Khác'?'selected':''}>Khác</option>
+        </select>
+      </label>
+      <label class="flex flex-col gap-1"><span class="text-label-md">Số CCCD/CMND</span>
+        <input id="m-res-cccd" value="${r.idCard||''}" class="rounded border border-light-outline-variant px-3 py-2 text-body-sm font-mono">
+      </label>
+      <label class="flex flex-col gap-1"><span class="text-label-md">Số điện thoại</span>
+        <input id="m-res-phone" value="${r.phone||''}" class="rounded border border-light-outline-variant px-3 py-2 text-body-sm font-mono">
+      </label>
+      <label class="flex flex-col gap-1"><span class="text-label-md">Quan hệ với chủ hộ (*)</span>
+        <input id="m-res-rel" value="${r.relation||''}" placeholder="Chủ hộ / Vợ / Con..." class="rounded border border-light-outline-variant px-3 py-2 text-body-sm">
+      </label>
+      <label class="flex flex-col gap-1"><span class="text-label-md">Trạng thái cư trú</span>
+        <select id="m-res-status" class="rounded border border-light-outline-variant px-3 py-2 text-body-sm">
+          <option ${r.status==='Thường trú'?'selected':''}>Thường trú</option>
+          <option ${r.status==='Tạm trú'?'selected':''}>Tạm trú</option>
+          <option ${r.status==='Tạm vắng'?'selected':''}>Tạm vắng</option>
+          <option ${r.status==='Đã chuyển đi'?'selected':''}>Đã chuyển đi</option>
+          <option ${r.status==='Đã qua đời'?'selected':''}>Đã qua đời</option>
+        </select>
+      </label>
+      <label class="flex flex-col gap-1"><span class="text-label-md">Sổ hộ khẩu / Phòng</span>
+        <select id="m-res-hh" class="rounded border border-light-outline-variant px-3 py-2 text-body-sm">
+          <option value="">— Giữ nguyên —</option>
+          ${resState.households.map(h => `<option value="${h.householdId}" ${h.householdId===r.householdId?'selected':''}>${h.roomNumber||'—'} · ${h.householdCode}</option>`).join('')}
+        </select>
+      </label>
+      <label class="flex flex-col gap-1"><span class="text-label-md">Nghề nghiệp</span>
+        <input id="m-res-occ" value="${r.occupation||''}" class="rounded border border-light-outline-variant px-3 py-2 text-body-sm">
+      </label>
+      <label class="flex flex-col gap-1 sm:col-span-2"><span class="text-label-md">Quê quán</span>
+        <input id="m-res-home" value="${r.hometown||''}" class="rounded border border-light-outline-variant px-3 py-2 text-body-sm">
+      </label>
+    </div>
+    <div class="flex justify-end gap-2 pt-2">
+      <button type="button" onclick="closeModal()" class="px-4 py-2 rounded border border-light-outline-variant text-label-md">Hủy</button>
+      <button type="button" onclick="submitEditResident(${r.residentId})" class="px-4 py-2 rounded bg-royal-blue text-light-on-primary hover:bg-navy text-label-md">Lưu thay đổi</button>
+    </div>`);
+}
+
+async function submitEditResident(residentId) {
+  const fullName = document.getElementById('m-res-name').value.trim();
+  const dob = document.getElementById('m-res-dob').value;
+  const relation = document.getElementById('m-res-rel').value.trim();
+  if (!fullName || !dob || !relation) {
+    toast('Vui lòng nhập đầy đủ Họ tên, Ngày sinh và Quan hệ với chủ hộ.', true);
+    return;
+  }
+  try {
+    await apiPost('/api/admin/residents', {
+      residentId: String(residentId),
+      fullName,
+      dob,
+      gender: document.getElementById('m-res-gender').value,
+      idCard: document.getElementById('m-res-cccd').value,
+      phone: document.getElementById('m-res-phone').value,
+      relation,
+      status: document.getElementById('m-res-status').value,
+      householdId: document.getElementById('m-res-hh').value,
+      occupation: document.getElementById('m-res-occ').value,
+      hometown: document.getElementById('m-res-home').value
+    });
+    closeModal();
+    toast('Đã cập nhật thông tin cư dân');
+    await loadResidentsAndPaint();
+  } catch (e) { toast(e.message, true); }
+}
+
+let demoState = { items: [], keyword: '', changeType: 'Tất cả' };
+
+async function renderDemographics() {
+  const container = document.getElementById('page-container');
+  container.innerHTML = `<div class="p-8 text-center text-light-on-surface-variant">Đang tải Biến động Tạm trú / Tạm vắng / Khai tử...</div>`;
+  await loadDemographicsAndPaint();
+}
+
+async function loadDemographicsAndPaint() {
+  const q = new URLSearchParams({ keyword: demoState.keyword, changeType: demoState.changeType });
+  const data = await apiGet('/api/admin/demographics?' + q.toString());
+  demoState.items = data.changes || [];
+  paintDemographics();
+}
+
+function paintDemographics() {
+  const list = demoState.items;
+  const cntTru = list.filter(x => x.changeType === 'Tạm trú' && !x.cancelled).length;
+  const cntVang = list.filter(x => x.changeType === 'Tạm vắng' && !x.cancelled).length;
+  const cntTu = list.filter(x => x.changeType === 'Khai tử' && !x.cancelled).length;
+
+  document.getElementById('page-container').innerHTML = `
+    <div class="flex flex-col gap-5">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-4 shadow-sm">
+          <span class="text-label-sm text-light-on-surface-variant uppercase">TỔNG BẢN GHI</span>
+          <p class="font-headline text-headline-md text-navy tabular-nums mt-1">${list.length}</p>
+        </article>
+        <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-4 shadow-sm">
+          <span class="text-label-sm text-light-on-surface-variant uppercase">TẠM TRÚ</span>
+          <p class="font-headline text-headline-md text-royal-blue tabular-nums mt-1">${cntTru}</p>
+        </article>
+        <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-4 shadow-sm">
+          <span class="text-label-sm text-light-on-surface-variant uppercase">TẠM VẮNG</span>
+          <p class="font-headline text-headline-md text-light-warning tabular-nums mt-1">${cntVang}</p>
+        </article>
+        <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-4 shadow-sm">
+          <span class="text-label-sm text-light-on-surface-variant uppercase">KHAI TỬ</span>
+          <p class="font-headline text-headline-md text-light-error tabular-nums mt-1">${cntTu}</p>
+        </article>
+      </div>
+
+      <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md px-4 py-3 flex flex-wrap items-center gap-3">
+        <div class="relative flex-1 min-w-56 flex items-center">
+          <span class="material-symbols-outlined absolute left-3 text-light-on-surface-variant text-title-md pointer-events-none">search</span>
+          <input id="demo-admin-q" value="${demoState.keyword}" placeholder="Tìm tên cư dân, phòng, hộ khẩu, lý do..." onkeydown="if(event.key==='Enter'){demoState.keyword=this.value;loadDemographicsAndPaint();}"
+            class="w-full rounded border border-light-outline-variant bg-light-surface pl-9 pr-3 py-2 text-body-sm focus:border-royal-blue focus:outline-none">
+        </div>
+        <select onchange="demoState.changeType=this.value;loadDemographicsAndPaint()" class="rounded border border-light-outline-variant bg-light-surface pl-3 pr-9 py-2 text-body-sm">
+          <option value="Tất cả" ${demoState.changeType==='Tất cả'?'selected':''}>Loại: Tất cả</option>
+          <option value="Tạm trú" ${demoState.changeType==='Tạm trú'?'selected':''}>Tạm trú</option>
+          <option value="Tạm vắng" ${demoState.changeType==='Tạm vắng'?'selected':''}>Tạm vắng</option>
+          <option value="Khai tử" ${demoState.changeType==='Khai tử'?'selected':''}>Khai tử</option>
+          <option value="Chuyển đi" ${demoState.changeType==='Chuyển đi'?'selected':''}>Chuyển đi</option>
+          <option value="Tách hộ" ${demoState.changeType==='Tách hộ'?'selected':''}>Tách hộ</option>
+        </select>
+        <button type="button" onclick="demoState.keyword=document.getElementById('demo-admin-q').value;loadDemographicsAndPaint()" class="px-4 py-2 rounded bg-royal-blue text-light-on-primary text-label-md hover:bg-navy">Lọc</button>
+        <button type="button" onclick="demoState.keyword='';demoState.changeType='Tất cả';loadDemographicsAndPaint()" class="px-3.5 py-2 rounded border border-light-outline-variant text-label-md hover:bg-light-surface">Làm mới</button>
+      </div>
+
+      <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-x-auto">
+        <table class="w-full border-collapse text-left">
+          <thead class="bg-light-surface border-b border-light-outline-variant">
+            <tr>
+              <th class="px-3.5 py-3 text-label-md text-light-on-surface-variant whitespace-nowrap">Mã</th>
+              <th class="px-3.5 py-3 text-label-md text-light-on-surface-variant whitespace-nowrap">Phòng</th>
+              <th class="px-3.5 py-3 text-label-md text-light-on-surface-variant">Nhân khẩu</th>
+              <th class="px-3.5 py-3 text-label-md text-light-on-surface-variant whitespace-nowrap">Loại biến động</th>
+              <th class="px-3.5 py-3 text-label-md text-light-on-surface-variant whitespace-nowrap">Từ ngày</th>
+              <th class="px-3.5 py-3 text-label-md text-light-on-surface-variant whitespace-nowrap">Đến ngày</th>
+              <th class="px-3.5 py-3 text-label-md text-light-on-surface-variant">Địa chỉ / Lý do</th>
+              <th class="px-3.5 py-3 text-label-md text-light-on-surface-variant whitespace-nowrap">Trạng thái</th>
+              <th class="px-3.5 py-3 text-right text-label-md text-light-on-surface-variant whitespace-nowrap">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-light-outline-variant">
+            ${list.map(d => {
+              const typeCls = d.changeType==='Tạm trú' ? 'bg-light-surface-container-low text-navy'
+                : (d.changeType==='Tạm vắng' ? 'bg-light-warning-container text-light-on-warning-container'
+                : (d.changeType==='Khai tử' ? 'bg-light-error-container text-light-on-error-container' : 'bg-light-surface-variant text-light-on-surface-variant'));
+              const rowCls = d.cancelled ? 'bg-red-50/50 text-light-on-surface-variant line-through' : 'hover:bg-light-surface';
+              const detail = [d.destinationAddress, d.reason].filter(Boolean).join(' · ') || '—';
+              return `<tr class="${rowCls}">
+                <td class="px-3.5 py-2.5 font-mono text-mono-sm text-navy font-semibold whitespace-nowrap">#${d.changeId}</td>
+                <td class="px-3.5 py-2.5 font-mono text-mono-sm whitespace-nowrap">${d.roomNumber||'—'}</td>
+                <td class="px-3.5 py-2.5 text-body-sm font-medium">${d.residentName}</td>
+                <td class="px-3.5 py-2.5 whitespace-nowrap"><span class="px-2.5 py-0.5 rounded-full ${typeCls} text-label-sm">${d.changeType}</span></td>
+                <td class="px-3.5 py-2.5 text-body-sm tabular-nums whitespace-nowrap">${d.startDate||'—'}</td>
+                <td class="px-3.5 py-2.5 text-body-sm tabular-nums whitespace-nowrap">${d.endDate||'—'}</td>
+                <td class="px-3.5 py-2.5 text-body-sm">${detail}</td>
+                <td class="px-3.5 py-2.5 whitespace-nowrap"><span class="px-2.5 py-0.5 rounded-full ${d.cancelled?'bg-light-error-container text-light-on-error-container':'bg-light-success-container text-light-on-success-container'} text-label-sm">${d.cancelled?'Đã hủy':'Hiệu lực'}</span></td>
+                <td class="px-3.5 py-2.5 text-right whitespace-nowrap">
+                  <button type="button" onclick="toggleDemographicCancel(${d.changeId}, ${!d.cancelled})"
+                    class="px-2.5 py-1 rounded border border-light-outline-variant hover:bg-light-surface text-label-md">
+                    ${d.cancelled ? 'Khôi phục' : 'Hủy phiếu'}
+                  </button>
+                </td>
+              </tr>`;
+            }).join('') || '<tr><td colspan="9" class="p-8 text-center text-light-on-surface-variant">Chưa có bản ghi tạm trú / tạm vắng / khai tử nào.</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+async function toggleDemographicCancel(changeId, cancelled) {
+  try {
+    await apiPost('/api/admin/demographics', { changeId: String(changeId), cancelled: String(cancelled) });
+    toast(cancelled ? `Đã hủy bản ghi #${changeId}` : `Đã khôi phục bản ghi #${changeId}`);
+    await loadDemographicsAndPaint();
+  } catch (e) { toast(e.message, true); }
 }
 
 let opsState = {

@@ -392,6 +392,7 @@
             <button class="tab-btn" onclick="switchTab('maintenance', this)">Hạng mục Bảo trì &amp; Thông báo</button>
             <button class="tab-btn" onclick="switchTab('service', this)">Phản ánh &amp; Đặt Tiện ích</button>
             <button class="tab-btn" id="btnTabRequests" onclick="switchTab('requests', this)">Yêu cầu &amp; Lịch đã gửi</button>
+            <button class="tab-btn" id="btnTabDemographics" onclick="switchTab('demographics', this)">Khai báo Tạm trú / Vắng</button>
             <button class="tab-btn hidden" id="btnTabPwd" onclick="switchTab('password', this)">Đổi mật khẩu</button>
         </div>
     </nav>
@@ -576,6 +577,54 @@
             </div>
         </section>
 
+        <!-- TAB 5B: KHAI BÁO TẠM TRÚ / TẠM VẮNG / KHAI TỬ -->
+        <section id="tab-demographics" class="hidden">
+            <div class="two-col">
+                <div class="card">
+                    <h3 class="section-heading" style="color:var(--navy)">Khai báo Biến động Nhân khẩu</h3>
+                    <div id="demoHhInfo" style="font-size:12.5px;color:var(--muted);margin-bottom:8px;">Tạm trú · Tạm vắng · Khai tử</div>
+                    <label>Loại khai báo (*)</label>
+                    <select id="demoType" onchange="onDemoFormChange()">
+                        <option value="Tạm trú">Tạm trú</option>
+                        <option value="Tạm vắng">Tạm vắng</option>
+                        <option value="Khai tử">Khai tử</option>
+                    </select>
+                    <label>Nhân khẩu (*)</label>
+                    <select id="demoResident" onchange="onDemoFormChange()"></select>
+                    <div id="demoGuestBox" class="hidden" style="background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:12px;margin-top:8px;">
+                        <div style="font-size:12.5px;font-weight:700;color:var(--navy);margin-bottom:4px;">Thông tin người tạm trú mới</div>
+                        <label>Họ và tên (*)</label><input id="demoGuestName" placeholder="VD: Nguyễn Văn B">
+                        <label>Ngày sinh (*)</label><input id="demoGuestDob" type="date">
+                        <label>Giới tính</label>
+                        <select id="demoGuestGender"><option>Nam</option><option>Nữ</option><option>Khác</option></select>
+                        <label>Số CCCD/CMND</label><input id="demoGuestCccd" placeholder="Tùy chọn">
+                        <label>Số điện thoại</label><input id="demoGuestPhone" placeholder="Tùy chọn">
+                        <label>Quan hệ với chủ hộ</label><input id="demoGuestRel" value="Khách tạm trú">
+                    </div>
+                    <label id="demoStartLbl">Từ ngày (*)</label><input id="demoStart" type="date">
+                    <div id="demoEndWrap">
+                        <label>Đến ngày (*)</label><input id="demoEnd" type="date">
+                    </div>
+                    <label id="demoDestLbl">Địa chỉ / Nơi đến</label><input id="demoDest" placeholder="VD: Nơi thường trú hoặc địa chỉ tạm trú">
+                    <label>Lý do / Ghi chú</label><textarea id="demoReason" rows="2" placeholder="VD: Lưu trú công tác, về quê..."></textarea>
+                    <button class="primary" onclick="submitResidentDemographic()">Gửi khai báo tới Ban Quản lý</button>
+                    <div id="demoMsg" class="msg-box"></div>
+                </div>
+                <div class="card" style="padding:0;overflow:hidden;">
+                    <div style="padding:18px 20px 12px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+                        <h3 class="section-heading" style="margin:0;color:var(--navy)">Lịch sử khai báo của hộ gia đình</h3>
+                        <button type="button" class="sm-btn" onclick="loadResidentDemographics()">Làm mới</button>
+                    </div>
+                    <div style="overflow-x:auto;">
+                        <table>
+                            <thead><tr><th>Nhân khẩu</th><th>Loại</th><th>Thời gian</th><th>Địa chỉ / Lý do</th><th>Trạng thái</th></tr></thead>
+                            <tbody id="demoHistoryBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
         <!-- TAB 5: SƠ ĐỒ BÃI ĐỖ XE HẦM BLUE MOON -->
         <section id="tab-parking" class="hidden">
             <div class="card">
@@ -744,8 +793,99 @@ async function loadResidentDashboard() {
 
     const dt = new Date(); dt.setDate(dt.getDate() + 2);
     document.getElementById('bkDate').value = dt.toISOString().slice(0, 10);
-    await Promise.all([loadTicketsAndBookings(), loadFloorPlanData(apt.floor || 1), loadParkingMapData()]);
+    await Promise.all([loadTicketsAndBookings(), loadResidentDemographics(), loadFloorPlanData(apt.floor || 1), loadParkingMapData()]);
     return true;
+}
+
+let portalDemoData = { householdCode: '', members: [], changes: [] };
+
+async function loadResidentDemographics() {
+    const res = await fetch('/api/resident/demographics', { headers: authHeaders() });
+    if (!res.ok) return;
+    portalDemoData = await res.json();
+    const tabBtn = document.getElementById('btnTabDemographics');
+    if (tabBtn) tabBtn.textContent = `Khai báo Tạm trú / Vắng (${(portalDemoData.changes || []).length})`;
+    document.getElementById('demoHhInfo').textContent = portalDemoData.householdCode
+        ? `Sổ hộ khẩu ${portalDemoData.householdCode} · ${(portalDemoData.members || []).length} nhân khẩu`
+        : 'Tạm trú · Tạm vắng · Khai tử';
+
+    const today = new Date().toISOString().slice(0, 10);
+    const next30 = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+    if (!document.getElementById('demoStart').value) document.getElementById('demoStart').value = today;
+    if (!document.getElementById('demoEnd').value) document.getElementById('demoEnd').value = next30;
+
+    onDemoFormChange();
+
+    document.getElementById('demoHistoryBody').innerHTML = (portalDemoData.changes || []).map(c => {
+        const range = c.changeType === 'Khai tử' ? c.startDate : `${c.startDate} → ${c.endDate || '—'}`;
+        const detail = [c.destinationAddress, c.reason].filter(Boolean).join(' · ') || '—';
+        const stCls = c.cancelled ? 'badge-warn' : (c.changeType === 'Khai tử' ? 'badge-warn' : 'badge-ok');
+        const stTxt = c.cancelled ? 'Đã hủy' : 'Đã ghi nhận';
+        return `<tr>
+            <td><strong>${c.residentName}</strong></td>
+            <td><span class="badge ${c.changeType==='Tạm trú'?'badge-info':(c.changeType==='Tạm vắng'?'badge-maint':'badge-warn')}">${c.changeType}</span></td>
+            <td style="font-size:12.5px;white-space:nowrap;">${range}</td>
+            <td style="font-size:12.5px;">${detail}</td>
+            <td><span class="badge ${stCls}">${stTxt}</span></td>
+        </tr>`;
+    }).join('') || '<tr><td colspan="5">Chưa có khai báo nào.</td></tr>';
+}
+
+function onDemoFormChange() {
+    const type = document.getElementById('demoType').value;
+    const selEl = document.getElementById('demoResident');
+    const prevVal = selEl.value;
+    let opts = (portalDemoData.members || []).map(m =>
+        `<option value="${m.residentId}">${m.fullName} (${m.relation || 'Thành viên'} · ${m.status})</option>`
+    ).join('');
+    if (type === 'Tạm trú') {
+        opts += `<option value="NEW">+ Người mới / Khách tạm trú</option>`;
+    }
+    selEl.innerHTML = opts || `<option value="NEW">+ Người mới / Khách tạm trú</option>`;
+    if ([...selEl.options].some(o => o.value === prevVal)) selEl.value = prevVal;
+
+    const isDeath = type === 'Khai tử';
+    const isNew = selEl.value === 'NEW';
+    document.getElementById('demoEndWrap').classList.toggle('hidden', isDeath);
+    document.getElementById('demoGuestBox').classList.toggle('hidden', !isNew);
+    document.getElementById('demoStartLbl').textContent = isDeath ? 'Ngày mất (*)' : 'Từ ngày (*)';
+    document.getElementById('demoDestLbl').textContent = type === 'Tạm trú' ? 'Địa chỉ thường trú / quê quán' : (type === 'Tạm vắng' ? 'Nơi đến tạm trú' : 'Nơi ghi nhận / Địa điểm');
+}
+
+async function submitResidentDemographic() {
+    const payload = {
+        changeType: document.getElementById('demoType').value,
+        residentId: document.getElementById('demoResident').value,
+        startDate: document.getElementById('demoStart').value,
+        endDate: document.getElementById('demoEnd').value,
+        destinationAddress: document.getElementById('demoDest').value,
+        reason: document.getElementById('demoReason').value,
+        guestName: document.getElementById('demoGuestName').value,
+        guestDob: document.getElementById('demoGuestDob').value,
+        guestGender: document.getElementById('demoGuestGender').value,
+        guestIdCard: document.getElementById('demoGuestCccd').value,
+        guestPhone: document.getElementById('demoGuestPhone').value,
+        guestRelation: document.getElementById('demoGuestRel').value
+    };
+    const res = await fetch('/api/resident/demographics', {
+        method: 'POST', headers: authHeaders(), body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    const box = document.getElementById('demoMsg');
+    box.style.display = 'block';
+    if (res.ok) {
+        box.style.background = '#dcfce7';
+        box.style.color = '#006e2d';
+        box.textContent = 'Đã gửi khai báo thành công! Mã hồ sơ #' + data.changeId;
+        document.getElementById('demoReason').value = '';
+        document.getElementById('demoDest').value = '';
+        document.getElementById('demoGuestName').value = '';
+        await loadResidentDemographics();
+    } else {
+        box.style.background = '#fee2e2';
+        box.style.color = '#bf0715';
+        box.textContent = data.error || 'Lỗi gửi khai báo';
+    }
 }
 
 async function loadParkingMapData() {

@@ -1,13 +1,19 @@
 package com.bluemoon.webadmin;
 
+import com.bluemoon.dao.module4_fee.BillDAO;
+import com.bluemoon.dao.module4_fee.BillDAO.BillRow;
+import com.bluemoon.dao.module4_fee.FeeDAO;
 import com.bluemoon.dao.module5_payment.PaymentDAO;
 import com.bluemoon.dao.module6_operations.AuditLogDAO;
 import com.bluemoon.dao.module6_operations.OperationsDAO;
 import com.bluemoon.dao.module6_operations.ResidentAccountDAO;
 import com.bluemoon.model.module1_auth.User;
+import com.bluemoon.model.module4_fee.FeePeriod;
+import com.bluemoon.model.module4_fee.FeeType;
 import com.bluemoon.model.module5_payment.PaymentReceipt;
 import com.bluemoon.model.module6_operations.OperationsModels.*;
 import com.bluemoon.portal.PortalServer;
+import com.bluemoon.service.module4_fee.FeeCalculationService;
 import com.bluemoon.service.module5_payment.PaymentService;
 import com.bluemoon.service.module5_payment.StatisticService;
 import com.bluemoon.service.module5_payment.StatisticService.Granularity;
@@ -20,7 +26,12 @@ import com.bluemoon.util.PermissionUtils.Feature;
 import com.bluemoon.util.QrCodeGenerator;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigDecimal;
@@ -74,6 +85,9 @@ public final class AdminWebServer {
     private final OperationsDAO operationsDAO = new OperationsDAO();
     private final AuditLogDAO auditLogDAO = new AuditLogDAO();
     private final ResidentAccountDAO residentAccountDAO = new ResidentAccountDAO();
+    private final FeeDAO feeDAO = new FeeDAO();
+    private final BillDAO billDAO = new BillDAO();
+    private final FeeCalculationService feeCalculationService = new FeeCalculationService();
     private final PaymentDAO paymentDAO = new PaymentDAO(DbConfigHelper::openConnection);
     private final PaymentService paymentService = new PaymentService(paymentDAO);
     private final StatisticService statisticService = new StatisticService(paymentDAO);
@@ -137,9 +151,13 @@ public final class AdminWebServer {
         server.createContext("/api/admin/households/members", this::handleHouseholdMembers);
         server.createContext("/api/admin/households", this::handleHouseholds);
         server.createContext("/api/admin/residents", this::handleResidents);
+        server.createContext("/api/admin/demographics", this::handleDemographics);
         server.createContext("/api/admin/fee-types", this::handleFeeTypes);
         server.createContext("/api/admin/fee-periods/status", this::handleFeePeriodStatus);
         server.createContext("/api/admin/fee-periods", this::handleFeePeriods);
+        server.createContext("/api/admin/billing-list/generate", this::handleBillingGenerate);
+        server.createContext("/api/admin/billing-list/export", this::handleBillingExport);
+        server.createContext("/api/admin/billing-list", this::handleBillingList);
         server.createContext("/api/admin/operations/feedback", this::handleOperationFeedback);
         server.createContext("/api/admin/operations/booking", this::handleOperationBooking);
         server.createContext("/api/admin/operations/maintenance", this::handleOperationMaintenance);
@@ -870,63 +888,353 @@ public final class AdminWebServer {
     private void handleResidents(HttpExchange ex) throws IOException {
         User u = requireFeature(ex, Feature.RESIDENT_MANAGEMENT);
         if (u == null) return;
-        String sql = """
-                SELECT r.resident_id, r.full_name, r.dob, r.gender, r.id_card, r.phone, r.status,
-                       r.relation_with_owner, a.room_number, h.household_code
-                  FROM residents r
-                  LEFT JOIN households h ON h.household_id = r.household_id
-                  LEFT JOIN apartments a ON a.apartment_id = h.apartment_id
-                 ORDER BY r.resident_id ASC""";
-        try (Connection conn = DbConfigHelper.openConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+        try (Connection conn = DbConfigHelper.openConnection()) {
+            if ("POST".equalsIgnoreCase(ex.getRequestMethod())) {
+                Map<String, String> body = parseFlatJson(readBody(ex));
+                int residentId = Integer.parseInt(body.getOrDefault("residentId", "0"));
+                String fullName = body.getOrDefault("fullName", "").trim();
+                String dobRaw = body.getOrDefault("dob", "").trim();
+                String gender = body.getOrDefault("gender", "Nam").trim();
+                String idCard = body.getOrDefault("idCard", "").trim();
+                String relation = body.getOrDefault("relation", "").trim();
+                String phone = body.getOrDefault("phone", "").trim();
+                String hometown = body.getOrDefault("hometown", "").trim();
+                String occupation = body.getOrDefault("occupation", "").trim();
+                String status = body.getOrDefault("status", "Thường trú").trim();
+                String hhRaw = body.getOrDefault("householdId", "").trim();
+
+                if (residentId <= 0 || fullName.isEmpty() || dobRaw.isEmpty() || relation.isEmpty()) {
+                    sendJson(ex, 400, "{\"error\":\"Vui lòng nhập đầy đủ Họ tên, Ngày sinh và Quan hệ với chủ hộ.\"}");
+                    return;
+                }
+                LocalDate dob = LocalDate.parse(dobRaw);
+
+                StringBuilder sqlUpd = new StringBuilder("""
+                        UPDATE residents
+                           SET full_name = ?, dob = ?, gender = ?, id_card = ?,
+                               relation_with_owner = ?, phone = ?, hometown = ?,
+                               occupation = ?, status = ?
+                        """);
+                boolean updateHh = !hhRaw.isEmpty();
+                if (updateHh) {
+                    sqlUpd.append(", household_id = ?");
+                }
+                sqlUpd.append(" WHERE resident_id = ?");
+
+                try (PreparedStatement ps = conn.prepareStatement(sqlUpd.toString())) {
+                    ps.setString(1, fullName);
+                    ps.setDate(2, Date.valueOf(dob));
+                    ps.setString(3, gender);
+                    if (idCard.isEmpty()) ps.setNull(4, java.sql.Types.VARCHAR);
+                    else ps.setString(4, idCard);
+                    ps.setString(5, relation);
+                    ps.setString(6, phone);
+                    ps.setString(7, hometown);
+                    ps.setString(8, occupation);
+                    ps.setString(9, status);
+                    if (updateHh) {
+                        ps.setInt(10, Integer.parseInt(hhRaw));
+                        ps.setInt(11, residentId);
+                    } else {
+                        ps.setInt(10, residentId);
+                    }
+                    int updated = ps.executeUpdate();
+                    if (updated == 0) {
+                        sendJson(ex, 404, "{\"error\":\"Không tìm thấy cư dân.\"}");
+                        return;
+                    }
+                } catch (SQLException sqlEx) {
+                    if ("23505".equals(sqlEx.getSQLState())) {
+                        sendJson(ex, 409, "{\"error\":\"Số CCCD/CMND này đã thuộc về cư dân khác.\"}");
+                        return;
+                    }
+                    throw sqlEx;
+                }
+
+                AuditLogDAO.record(conn, u.getUsername(), u.getRole(), "UPDATE_RESIDENT", "RESIDENT",
+                        String.valueOf(residentId), "Cập nhật thông tin cư dân: " + fullName);
+                sendJson(ex, 200, "{\"ok\":true}");
+                return;
+            }
+
+            String sql = """
+                    SELECT r.resident_id, r.household_id, r.full_name, r.dob, r.gender, r.id_card, r.phone,
+                           r.hometown, r.occupation, r.status, r.relation_with_owner,
+                           a.room_number, h.household_code
+                      FROM residents r
+                      LEFT JOIN households h ON h.household_id = r.household_id
+                      LEFT JOIN apartments a ON a.apartment_id = h.apartment_id
+                     ORDER BY r.resident_id ASC""";
             StringBuilder sb = new StringBuilder("{\"residents\":[");
-            boolean first = true;
-            while (rs.next()) {
-                if (!first) sb.append(',');
-                first = false;
-                Date dob = rs.getDate("dob");
-                sb.append("{\"residentId\":").append(rs.getInt("resident_id"))
-                        .append(",\"fullName\":\"").append(esc(rs.getString("full_name"))).append('"')
-                        .append(",\"dob\":\"").append(dob == null ? "" : dob.toString()).append('"')
-                        .append(",\"gender\":\"").append(esc(rs.getString("gender"))).append('"')
-                        .append(",\"idCard\":\"").append(esc(rs.getString("id_card"))).append('"')
-                        .append(",\"phone\":\"").append(esc(rs.getString("phone"))).append('"')
-                        .append(",\"relation\":\"").append(esc(rs.getString("relation_with_owner"))).append('"')
-                        .append(",\"roomNumber\":\"").append(esc(rs.getString("room_number"))).append('"')
-                        .append(",\"householdCode\":\"").append(esc(rs.getString("household_code"))).append('"')
-                        .append(",\"status\":\"").append(esc(rs.getString("status"))).append("\"}");
+            try (PreparedStatement ps = conn.prepareStatement(sql);
+                 ResultSet rs = ps.executeQuery()) {
+                boolean first = true;
+                while (rs.next()) {
+                    if (!first) sb.append(',');
+                    first = false;
+                    Date dob = rs.getDate("dob");
+                    int hhId = rs.getInt("household_id");
+                    boolean hhNull = rs.wasNull();
+                    sb.append("{\"residentId\":").append(rs.getInt("resident_id"))
+                            .append(",\"householdId\":").append(hhNull ? "null" : hhId)
+                            .append(",\"fullName\":\"").append(esc(rs.getString("full_name"))).append('"')
+                            .append(",\"dob\":\"").append(dob == null ? "" : dob.toString()).append('"')
+                            .append(",\"gender\":\"").append(esc(rs.getString("gender"))).append('"')
+                            .append(",\"idCard\":\"").append(esc(rs.getString("id_card"))).append('"')
+                            .append(",\"phone\":\"").append(esc(rs.getString("phone"))).append('"')
+                            .append(",\"hometown\":\"").append(esc(rs.getString("hometown"))).append('"')
+                            .append(",\"occupation\":\"").append(esc(rs.getString("occupation"))).append('"')
+                            .append(",\"relation\":\"").append(esc(rs.getString("relation_with_owner"))).append('"')
+                            .append(",\"roomNumber\":\"").append(esc(rs.getString("room_number"))).append('"')
+                            .append(",\"householdCode\":\"").append(esc(rs.getString("household_code"))).append('"')
+                            .append(",\"status\":\"").append(esc(rs.getString("status"))).append("\"}");
+                }
+            }
+            sb.append("],\"households\":[");
+            String hhSql = """
+                    SELECT h.household_id, h.household_code, a.room_number
+                      FROM households h
+                      LEFT JOIN apartments a ON a.apartment_id = h.apartment_id
+                     ORDER BY a.room_number, h.household_id""";
+            try (PreparedStatement ps = conn.prepareStatement(hhSql);
+                 ResultSet rs = ps.executeQuery()) {
+                boolean first = true;
+                while (rs.next()) {
+                    if (!first) sb.append(',');
+                    first = false;
+                    sb.append("{\"householdId\":").append(rs.getInt("household_id"))
+                            .append(",\"householdCode\":\"").append(esc(rs.getString("household_code"))).append('"')
+                            .append(",\"roomNumber\":\"").append(esc(rs.getString("room_number"))).append("\"}");
+                }
             }
             sb.append("]}");
             sendJson(ex, 200, sb.toString());
-        } catch (SQLException e) {
-            sendJson(ex, 500, "{\"error\":\"" + esc(e.getMessage()) + "\"}");
+        } catch (Exception e) {
+            sendJson(ex, 400, "{\"error\":\"" + esc(e.getMessage()) + "\"}");
+        }
+    }
+
+    private void handleDemographics(HttpExchange ex) throws IOException {
+        User u = requireFeature(ex, Feature.RESIDENT_MANAGEMENT);
+        if (u == null) return;
+        try (Connection conn = DbConfigHelper.openConnection()) {
+            if ("POST".equalsIgnoreCase(ex.getRequestMethod())) {
+                Map<String, String> body = parseFlatJson(readBody(ex));
+                int changeId = Integer.parseInt(body.getOrDefault("changeId", "0"));
+                boolean cancelled = "true".equalsIgnoreCase(body.getOrDefault("cancelled", "false"));
+                if (changeId <= 0) {
+                    sendJson(ex, 400, "{\"error\":\"Mã hồ sơ không hợp lệ.\"}");
+                    return;
+                }
+                try (PreparedStatement ps = conn.prepareStatement(
+                        "UPDATE demographic_changes SET is_cancelled = ? WHERE change_id = ?")) {
+                    ps.setBoolean(1, cancelled);
+                    ps.setInt(2, changeId);
+                    ps.executeUpdate();
+                }
+                AuditLogDAO.record(conn, u.getUsername(), u.getRole(),
+                        cancelled ? "CANCEL_DEMOGRAPHIC" : "RESTORE_DEMOGRAPHIC",
+                        "DEMOGRAPHIC_CHANGE", String.valueOf(changeId),
+                        (cancelled ? "Hủy bản ghi biến động #" : "Khôi phục bản ghi biến động #") + changeId);
+                sendJson(ex, 200, "{\"ok\":true}");
+                return;
+            }
+
+            Map<String, String> q = parseQuery(ex.getRequestURI().getRawQuery());
+            String keyword = q.getOrDefault("keyword", "").trim().toLowerCase();
+            String changeType = q.getOrDefault("changeType", "").trim();
+            StringBuilder sql = new StringBuilder("""
+                    SELECT dc.change_id, dc.resident_id, r.full_name AS resident_name,
+                           h.household_code, a.room_number, dc.change_type,
+                           dc.start_date, dc.end_date, dc.reason, dc.destination_address,
+                           dc.is_cancelled, dc.created_at
+                      FROM demographic_changes dc
+                      JOIN residents r ON dc.resident_id = r.resident_id
+                      JOIN households h ON dc.household_id = h.household_id
+                      LEFT JOIN apartments a ON h.apartment_id = a.apartment_id
+                     WHERE 1=1
+                    """);
+            List<Object> params = new ArrayList<>();
+            if (!changeType.isEmpty() && !"Tất cả".equals(changeType)) {
+                sql.append(" AND dc.change_type = ?");
+                params.add(changeType);
+            }
+            if (!keyword.isEmpty()) {
+                String like = "%" + keyword + "%";
+                sql.append("""
+                         AND (LOWER(r.full_name) LIKE ?
+                              OR LOWER(COALESCE(a.room_number, '')) LIKE ?
+                              OR LOWER(COALESCE(h.household_code, '')) LIKE ?
+                              OR LOWER(COALESCE(dc.reason, '')) LIKE ?
+                              OR LOWER(COALESCE(dc.destination_address, '')) LIKE ?)
+                        """);
+                for (int i = 0; i < 5; i++) params.add(like);
+            }
+            sql.append(" ORDER BY dc.change_id DESC");
+
+            StringBuilder sb = new StringBuilder("{\"changes\":[");
+            try (PreparedStatement ps = conn.prepareStatement(sql.toString())) {
+                for (int i = 0; i < params.size(); i++) ps.setObject(i + 1, params.get(i));
+                try (ResultSet rs = ps.executeQuery()) {
+                    boolean first = true;
+                    while (rs.next()) {
+                        if (!first) sb.append(',');
+                        first = false;
+                        Date sd = rs.getDate("start_date");
+                        Date ed = rs.getDate("end_date");
+                        java.sql.Timestamp ct = rs.getTimestamp("created_at");
+                        sb.append("{\"changeId\":").append(rs.getInt("change_id"))
+                                .append(",\"residentId\":").append(rs.getInt("resident_id"))
+                                .append(",\"residentName\":\"").append(esc(rs.getString("resident_name"))).append('"')
+                                .append(",\"householdCode\":\"").append(esc(rs.getString("household_code"))).append('"')
+                                .append(",\"roomNumber\":\"").append(esc(rs.getString("room_number"))).append('"')
+                                .append(",\"changeType\":\"").append(esc(rs.getString("change_type"))).append('"')
+                                .append(",\"startDate\":\"").append(sd == null ? "" : sd.toString()).append('"')
+                                .append(",\"endDate\":\"").append(ed == null ? "" : ed.toString()).append('"')
+                                .append(",\"reason\":\"").append(esc(rs.getString("reason"))).append('"')
+                                .append(",\"destinationAddress\":\"").append(esc(rs.getString("destination_address"))).append('"')
+                                .append(",\"cancelled\":").append(rs.getBoolean("is_cancelled"))
+                                .append(",\"createdAt\":\"").append(ct == null ? "" : DT_FMT.format(ct.toLocalDateTime())).append("\"}");
+                    }
+                }
+            }
+            sb.append("]}");
+            sendJson(ex, 200, sb.toString());
+        } catch (Exception e) {
+            sendJson(ex, 400, "{\"error\":\"" + esc(e.getMessage()) + "\"}");
         }
     }
 
     private void handleFeeTypes(HttpExchange ex) throws IOException {
         User u = requireFeature(ex, Feature.FEE_MANAGEMENT);
         if (u == null) return;
-        String sql = "SELECT fee_type_id, fee_code, fee_name, fee_category, calculation_unit, default_unit_price, is_mandatory, COALESCE(is_active, TRUE) AS is_active FROM fee_types ORDER BY fee_type_id";
-        try (Connection conn = DbConfigHelper.openConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+        try {
+            if ("POST".equalsIgnoreCase(ex.getRequestMethod())) {
+                Map<String, String> body = parseFlatJson(readBody(ex));
+                String action = body.getOrDefault("action", "create").trim();
+
+                if ("recalculate".equals(action)) {
+                    int updated = feeCalculationService.recalculateAllProcessingPeriods();
+                    try (Connection conn = DbConfigHelper.openConnection()) {
+                        AuditLogDAO.record(conn, u.getUsername(), u.getRole(), "RECALCULATE_PROCESSING_BILLS", "FEE_PERIOD",
+                                String.valueOf(updated), "Tính lại " + updated + " hóa đơn cho các đợt thu PROCESSING");
+                    }
+                    sendJson(ex, 200, "{\"ok\":true,\"updatedBills\":" + updated + "}");
+                    return;
+                }
+
+                if ("toggle".equals(action)) {
+                    int id = Integer.parseInt(body.getOrDefault("id", "0"));
+                    FeeType target = feeDAO.findAllFeeTypes().stream()
+                            .filter(f -> f.getId() == id).findFirst().orElse(null);
+                    if (target == null) {
+                        sendJson(ex, 404, "{\"error\":\"Không tìm thấy loại phí.\"}");
+                        return;
+                    }
+                    boolean nextActive = !target.isActive();
+                    if (nextActive) feeDAO.restoreFeeType(id);
+                    else feeDAO.deleteFeeType(id);
+                    try (Connection conn = DbConfigHelper.openConnection()) {
+                        AuditLogDAO.record(conn, u.getUsername(), u.getRole(), nextActive ? "RESTORE_FEE_TYPE" : "PAUSE_FEE_TYPE",
+                                "FEE_TYPE", target.getCode(), (nextActive ? "Khôi phục " : "Tạm ngưng ") + target.getName());
+                    }
+                    int processingCount = feeCalculationService.findProcessingPeriods().size();
+                    sendJson(ex, 200, "{\"ok\":true,\"active\":" + nextActive + ",\"processingCount\":" + processingCount + "}");
+                    return;
+                }
+
+                if ("delete".equals(action)) {
+                    int id = Integer.parseInt(body.getOrDefault("id", "0"));
+                    FeeType target = feeDAO.findAllFeeTypes().stream()
+                            .filter(f -> f.getId() == id).findFirst().orElse(null);
+                    if (target == null) {
+                        sendJson(ex, 404, "{\"error\":\"Không tìm thấy loại phí.\"}");
+                        return;
+                    }
+                    if (feeDAO.isFeeTypeInUse(id)) {
+                        sendJson(ex, 409, "{\"error\":\"Khoản phí \\\"" + esc(target.getName()) + "\\\" đã phát sinh trong hóa đơn. Vui lòng dùng Tạm ngưng để ngừng tính vào hóa đơn mới.\"}");
+                        return;
+                    }
+                    feeDAO.hardDeleteFeeType(id);
+                    try (Connection conn = DbConfigHelper.openConnection()) {
+                        AuditLogDAO.record(conn, u.getUsername(), u.getRole(), "DELETE_FEE_TYPE",
+                                "FEE_TYPE", target.getCode(), "Xóa vĩnh viễn loại phí " + target.getName());
+                    }
+                    int processingCount = feeCalculationService.findProcessingPeriods().size();
+                    sendJson(ex, 200, "{\"ok\":true,\"processingCount\":" + processingCount + "}");
+                    return;
+                }
+
+                String code = body.getOrDefault("code", "").trim().toUpperCase(java.util.Locale.ROOT);
+                String name = body.getOrDefault("name", "").trim();
+                String category = body.getOrDefault("category", "Bắt buộc").trim();
+                String unit = body.getOrDefault("unit", "").trim();
+                String priceRaw = body.getOrDefault("unitPrice", "0").replace(",", "").trim();
+                boolean mandatory = "true".equalsIgnoreCase(body.getOrDefault("mandatory", "true"));
+                if (code.isEmpty() || name.isEmpty() || unit.isEmpty()) {
+                    sendJson(ex, 400, "{\"error\":\"Vui lòng nhập đầy đủ Mã phí, Tên phí và Đơn vị tính.\"}");
+                    return;
+                }
+                BigDecimal price = priceRaw.isEmpty() ? BigDecimal.ZERO : new BigDecimal(priceRaw);
+                if (price.signum() < 0) {
+                    sendJson(ex, 400, "{\"error\":\"Đơn giá phải lớn hơn hoặc bằng 0.\"}");
+                    return;
+                }
+
+                FeeType fee = new FeeType();
+                fee.setCode(code);
+                fee.setName(name);
+                fee.setCategory(category);
+                fee.setCalculationUnit(unit);
+                fee.setUnitPrice(price);
+                fee.setMandatory(mandatory);
+
+                if ("update".equals(action)) {
+                    int id = Integer.parseInt(body.getOrDefault("id", "0"));
+                    fee.setId(id);
+                    if (feeDAO.existsFeeCode(code, id)) {
+                        sendJson(ex, 409, "{\"error\":\"Mã phí \\\"" + esc(code) + "\\\" đã thuộc về khoản phí khác.\"}");
+                        return;
+                    }
+                    feeDAO.updateFeeType(fee);
+                    try (Connection conn = DbConfigHelper.openConnection()) {
+                        AuditLogDAO.record(conn, u.getUsername(), u.getRole(), "UPDATE_FEE_TYPE",
+                                "FEE_TYPE", code, "Cập nhật loại phí " + name + " (" + price + " đ)");
+                    }
+                } else {
+                    if (feeDAO.existsFeeCode(code, null)) {
+                        sendJson(ex, 409, "{\"error\":\"Mã phí \\\"" + esc(code) + "\\\" đã tồn tại.\"}");
+                        return;
+                    }
+                    feeDAO.insertFeeType(fee);
+                    try (Connection conn = DbConfigHelper.openConnection()) {
+                        AuditLogDAO.record(conn, u.getUsername(), u.getRole(), "CREATE_FEE_TYPE",
+                                "FEE_TYPE", code, "Thêm loại phí mới: " + name + " (" + price + " đ)");
+                    }
+                }
+                int processingCount = feeCalculationService.findProcessingPeriods().size();
+                sendJson(ex, 200, "{\"ok\":true,\"processingCount\":" + processingCount + "}");
+                return;
+            }
+
+            List<FeeType> list = feeDAO.findAllFeeTypes();
             StringBuilder sb = new StringBuilder("{\"feeTypes\":[");
-            boolean first = true;
-            while (rs.next()) {
-                if (!first) sb.append(',');
-                first = false;
-                sb.append("{\"id\":").append(rs.getInt("fee_type_id"))
-                        .append(",\"code\":\"").append(esc(rs.getString("fee_code"))).append('"')
-                        .append(",\"name\":\"").append(esc(rs.getString("fee_name"))).append('"')
-                        .append(",\"category\":\"").append(esc(rs.getString("fee_category"))).append('"')
-                        .append(",\"unit\":\"").append(esc(rs.getString("calculation_unit"))).append('"')
-                        .append(",\"unitPrice\":").append(num(rs.getBigDecimal("default_unit_price")))
-                        .append(",\"mandatory\":").append(rs.getBoolean("is_mandatory"))
-                        .append(",\"active\":").append(rs.getBoolean("is_active")).append('}');
+            for (int i = 0; i < list.size(); i++) {
+                FeeType f = list.get(i);
+                if (i > 0) sb.append(',');
+                sb.append("{\"id\":").append(f.getId())
+                        .append(",\"code\":\"").append(esc(f.getCode())).append('"')
+                        .append(",\"name\":\"").append(esc(f.getName())).append('"')
+                        .append(",\"category\":\"").append(esc(f.getCategory())).append('"')
+                        .append(",\"unit\":\"").append(esc(f.getCalculationUnit())).append('"')
+                        .append(",\"unitPrice\":").append(num(f.getUnitPrice()))
+                        .append(",\"mandatory\":").append(f.isMandatory())
+                        .append(",\"active\":").append(f.isActive()).append('}');
             }
             sb.append("]}");
             sendJson(ex, 200, sb.toString());
+        } catch (NumberFormatException e) {
+            sendJson(ex, 400, "{\"error\":\"Đơn giá hoặc mã loại phí không hợp lệ.\"}");
         } catch (SQLException e) {
             sendJson(ex, 500, "{\"error\":\"" + esc(e.getMessage()) + "\"}");
         }
@@ -939,34 +1247,65 @@ public final class AdminWebServer {
             if ("POST".equalsIgnoreCase(ex.getRequestMethod())) {
                 Map<String, String> body = parseFlatJson(readBody(ex));
                 String name = body.getOrDefault("name", "").trim();
-                int month = Integer.parseInt(body.getOrDefault("month", "1"));
-                int year = Integer.parseInt(body.getOrDefault("year", "2026"));
-                LocalDate due = LocalDate.parse(body.getOrDefault("dueDate", LocalDate.now().plusDays(15).toString()));
-                String status = body.getOrDefault("status", "PROCESSING");
-                String idStr = body.getOrDefault("id", "");
-                if (idStr.isEmpty()) {
-                    String sql = "INSERT INTO fee_periods (month, year, period_name, due_date, status) VALUES (?, ?, ?, ?, ?)";
-                    try (PreparedStatement ps = conn.prepareStatement(sql)) {
-                        ps.setInt(1, month);
-                        ps.setInt(2, year);
-                        ps.setString(3, name);
-                        ps.setDate(4, Date.valueOf(due));
-                        ps.setString(5, status);
-                        ps.executeUpdate();
-                    }
-                } else {
-                    String sql = "UPDATE fee_periods SET month=?, year=?, period_name=?, due_date=?, status=? WHERE fee_period_id=?";
-                    try (PreparedStatement ps = conn.prepareStatement(sql)) {
-                        ps.setInt(1, month);
-                        ps.setInt(2, year);
-                        ps.setString(3, name);
-                        ps.setDate(4, Date.valueOf(due));
-                        ps.setString(5, status);
-                        ps.setInt(6, Integer.parseInt(idStr));
-                        ps.executeUpdate();
-                    }
+                String monthRaw = body.getOrDefault("month", "").trim();
+                String yearRaw = body.getOrDefault("year", "").trim();
+                String dueRaw = body.getOrDefault("dueDate", "").trim();
+                String status = body.getOrDefault("status", "PROCESSING").trim();
+                String idStr = body.getOrDefault("id", "").trim();
+
+                if (name.isEmpty()) {
+                    sendJson(ex, 400, "{\"error\":\"Vui lòng nhập Tên đợt thu.\"}");
+                    return;
                 }
-                sendJson(ex, 200, "{\"ok\":true}");
+                int month = monthRaw.isEmpty() ? LocalDate.now().getMonthValue() : Integer.parseInt(monthRaw);
+                int year = yearRaw.isEmpty() ? LocalDate.now().getYear() : Integer.parseInt(yearRaw);
+                if (month < 1 || month > 12 || year < 2000) {
+                    sendJson(ex, 400, "{\"error\":\"Tháng phải từ 1–12 và Năm phải >= 2000.\"}");
+                    return;
+                }
+                LocalDate due = dueRaw.isEmpty() ? LocalDate.now().plusDays(15) : LocalDate.parse(dueRaw);
+                if (status.isEmpty()) status = "PROCESSING";
+
+                int savedId;
+                try {
+                    if (idStr.isEmpty()) {
+                        String sql = "INSERT INTO fee_periods (month, year, period_name, due_date, status) VALUES (?, ?, ?, ?, ?) RETURNING fee_period_id";
+                        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                            ps.setInt(1, month);
+                            ps.setInt(2, year);
+                            ps.setString(3, name);
+                            ps.setDate(4, Date.valueOf(due));
+                            ps.setString(5, status);
+                            try (ResultSet rs = ps.executeQuery()) {
+                                rs.next();
+                                savedId = rs.getInt(1);
+                            }
+                        }
+                        AuditLogDAO.record(conn, u.getUsername(), u.getRole(), "CREATE_FEE_PERIOD", "FEE_PERIOD",
+                                String.valueOf(savedId), "Tạo đợt thu mới: " + name + " (" + month + "/" + year + ")");
+                    } else {
+                        savedId = Integer.parseInt(idStr);
+                        String sql = "UPDATE fee_periods SET month=?, year=?, period_name=?, due_date=?, status=? WHERE fee_period_id=?";
+                        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                            ps.setInt(1, month);
+                            ps.setInt(2, year);
+                            ps.setString(3, name);
+                            ps.setDate(4, Date.valueOf(due));
+                            ps.setString(5, status);
+                            ps.setInt(6, savedId);
+                            ps.executeUpdate();
+                        }
+                        AuditLogDAO.record(conn, u.getUsername(), u.getRole(), "UPDATE_FEE_PERIOD", "FEE_PERIOD",
+                                String.valueOf(savedId), "Cập nhật đợt thu: " + name);
+                    }
+                } catch (SQLException sqlEx) {
+                    if ("23505".equals(sqlEx.getSQLState())) {
+                        sendJson(ex, 409, "{\"error\":\"Đợt thu Tháng " + month + "/" + year + " đã tồn tại.\"}");
+                        return;
+                    }
+                    throw sqlEx;
+                }
+                sendJson(ex, 200, "{\"ok\":true,\"id\":" + savedId + "}");
                 return;
             }
             String sql = "SELECT fee_period_id, month, year, period_name, due_date, status FROM fee_periods ORDER BY year DESC, month DESC";
@@ -1009,6 +1348,157 @@ public final class AdminWebServer {
             sendJson(ex, 200, "{\"ok\":true}");
         } catch (Exception e) {
             sendJson(ex, 400, "{\"error\":\"" + esc(e.getMessage()) + "\"}");
+        }
+    }
+
+    private void handleBillingList(HttpExchange ex) throws IOException {
+        User u = requireFeature(ex, Feature.FEE_MANAGEMENT);
+        if (u == null) return;
+        Map<String, String> q = parseQuery(ex.getRequestURI().getRawQuery());
+        int reqPeriodId = 0;
+        try {
+            if (!q.getOrDefault("periodId", "").isBlank()) {
+                reqPeriodId = Integer.parseInt(q.get("periodId").trim());
+            }
+        } catch (NumberFormatException ignored) {}
+        try {
+            feeCalculationService.autoCloseExpiredPeriods();
+            List<FeePeriod> periods = feeDAO.findAllPeriods();
+            int selId = reqPeriodId;
+            FeePeriod selected = periods.stream()
+                    .filter(p -> p.getId() == selId)
+                    .findFirst()
+                    .orElse(periods.isEmpty() ? null : periods.get(0));
+            List<BillRow> rows = selected == null ? List.of() : billDAO.findByPeriod(selected.getId());
+
+            StringBuilder sb = new StringBuilder("{\"selectedPeriodId\":");
+            sb.append(selected == null ? "null" : selected.getId()).append(",\"periods\":[");
+            for (int i = 0; i < periods.size(); i++) {
+                FeePeriod p = periods.get(i);
+                if (i > 0) sb.append(',');
+                sb.append("{\"id\":").append(p.getId())
+                        .append(",\"month\":").append(p.getMonth())
+                        .append(",\"year\":").append(p.getYear())
+                        .append(",\"name\":\"").append(esc(p.getName())).append('"')
+                        .append(",\"dueDate\":\"").append(p.getDueDate() == null ? "" : p.getDueDate().toString()).append('"')
+                        .append(",\"status\":\"").append(esc(p.getStatus())).append("\"}");
+            }
+            sb.append("],\"rows\":[");
+            for (int i = 0; i < rows.size(); i++) {
+                BillRow r = rows.get(i);
+                if (i > 0) sb.append(',');
+                sb.append("{\"billId\":").append(r.billId())
+                        .append(",\"roomNumber\":\"").append(esc(r.roomNumber())).append('"')
+                        .append(",\"ownerName\":\"").append(esc(r.ownerName())).append('"')
+                        .append(",\"area\":").append(num(r.area()))
+                        .append(",\"motorbikes\":").append(r.motorbikes())
+                        .append(",\"cars\":").append(r.cars())
+                        .append(",\"managementFee\":").append(num(r.managementFee()))
+                        .append(",\"serviceFee\":").append(num(r.serviceFee()))
+                        .append(",\"total\":").append(num(r.total()))
+                        .append(",\"status\":\"").append(esc(r.status())).append("\"}");
+            }
+            sb.append("]}");
+            sendJson(ex, 200, sb.toString());
+        } catch (SQLException e) {
+            sendJson(ex, 500, "{\"error\":\"" + esc(e.getMessage()) + "\"}");
+        }
+    }
+
+    private void handleBillingGenerate(HttpExchange ex) throws IOException {
+        if (!"POST".equalsIgnoreCase(ex.getRequestMethod())) {
+            sendJson(ex, 405, "{\"error\":\"Method not allowed\"}");
+            return;
+        }
+        User u = requireFeature(ex, Feature.FEE_MANAGEMENT);
+        if (u == null) return;
+        try {
+            Map<String, String> body = parseFlatJson(readBody(ex));
+            int periodId = Integer.parseInt(body.getOrDefault("periodId", "0"));
+            FeePeriod period = feeDAO.findAllPeriods().stream()
+                    .filter(p -> p.getId() == periodId)
+                    .findFirst().orElse(null);
+            if (period == null) {
+                sendJson(ex, 404, "{\"error\":\"Không tìm thấy đợt thu phí.\"}");
+                return;
+            }
+            int created = feeCalculationService.generateBills(period);
+            try (Connection conn = DbConfigHelper.openConnection()) {
+                AuditLogDAO.record(conn, u.getUsername(), u.getRole(), "GENERATE_BILLING_LIST", "FEE_PERIOD",
+                        String.valueOf(period.getId()), "Lập bảng kê Web Admin (" + created + " hóa đơn) cho " + period.getName());
+            }
+            sendJson(ex, 200, "{\"ok\":true,\"created\":" + created + ",\"status\":\"" + esc(period.getStatus()) + "\"}");
+        } catch (IllegalStateException | NumberFormatException e) {
+            sendJson(ex, 400, "{\"error\":\"" + esc(e.getMessage()) + "\"}");
+        } catch (SQLException e) {
+            sendJson(ex, 500, "{\"error\":\"" + esc(e.getMessage()) + "\"}");
+        }
+    }
+
+    private void handleBillingExport(HttpExchange ex) throws IOException {
+        User u = requireFeature(ex, Feature.FEE_MANAGEMENT);
+        if (u == null) return;
+        Map<String, String> q = parseQuery(ex.getRequestURI().getRawQuery());
+        int periodId;
+        try {
+            periodId = Integer.parseInt(q.getOrDefault("periodId", "0"));
+        } catch (NumberFormatException e) {
+            sendJson(ex, 400, "{\"error\":\"Mã đợt thu không hợp lệ.\"}");
+            return;
+        }
+        String keyword = q.getOrDefault("keyword", "").trim().toLowerCase();
+        try {
+            FeePeriod period = feeDAO.findAllPeriods().stream()
+                    .filter(p -> p.getId() == periodId)
+                    .findFirst().orElse(null);
+            if (period == null) {
+                sendJson(ex, 404, "{\"error\":\"Không tìm thấy đợt thu phí.\"}");
+                return;
+            }
+            List<BillRow> rows = billDAO.findByPeriod(periodId).stream()
+                    .filter(r -> keyword.isEmpty()
+                            || (r.roomNumber() != null && r.roomNumber().toLowerCase().contains(keyword))
+                            || (r.ownerName() != null && r.ownerName().toLowerCase().contains(keyword)))
+                    .toList();
+
+            byte[] xlsx;
+            try (Workbook wb = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+                Sheet sheet = wb.createSheet("Bảng kê thu tiền");
+                sheet.createRow(0).createCell(0).setCellValue("BẢNG KÊ THU TIỀN - " + period.getName());
+                Row header = sheet.createRow(2);
+                String[] cols = {"Căn hộ", "Chủ hộ", "Diện tích (m2)", "Xe máy", "Ô tô",
+                        "Tiền quản lý", "Tiền dịch vụ", "Tổng phải nộp", "Trạng thái"};
+                for (int i = 0; i < cols.length; i++) {
+                    header.createCell(i).setCellValue(cols[i]);
+                }
+                int idx = 3;
+                for (BillRow r : rows) {
+                    Row row = sheet.createRow(idx++);
+                    row.createCell(0).setCellValue(r.roomNumber() == null ? "" : r.roomNumber());
+                    row.createCell(1).setCellValue(r.ownerName() == null ? "" : r.ownerName());
+                    row.createCell(2).setCellValue(r.area() == null ? 0.0 : r.area().doubleValue());
+                    row.createCell(3).setCellValue(r.motorbikes());
+                    row.createCell(4).setCellValue(r.cars());
+                    row.createCell(5).setCellValue(r.managementFee() == null ? 0.0 : r.managementFee().doubleValue());
+                    row.createCell(6).setCellValue(r.serviceFee() == null ? 0.0 : r.serviceFee().doubleValue());
+                    row.createCell(7).setCellValue(r.total() == null ? 0.0 : r.total().doubleValue());
+                    row.createCell(8).setCellValue(r.status() == null ? "" : r.status());
+                }
+                for (int i = 0; i < cols.length; i++) {
+                    sheet.autoSizeColumn(i);
+                }
+                wb.write(out);
+                xlsx = out.toByteArray();
+            }
+
+            String filename = String.format("bang-ke-%02d-%d.xlsx", period.getMonth(), period.getYear());
+            ex.getResponseHeaders().set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+            ex.getResponseHeaders().set("Content-Disposition", "attachment; filename=\"" + filename + "\"");
+            ex.sendResponseHeaders(200, xlsx.length);
+            ex.getResponseBody().write(xlsx);
+            ex.close();
+        } catch (SQLException e) {
+            sendJson(ex, 500, "{\"error\":\"" + esc(e.getMessage()) + "\"}");
         }
     }
 
