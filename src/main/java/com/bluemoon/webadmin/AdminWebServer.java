@@ -24,6 +24,7 @@ import com.bluemoon.util.PaymentPdfExporter;
 import com.bluemoon.util.PermissionUtils;
 import com.bluemoon.util.PermissionUtils.Feature;
 import com.bluemoon.util.QrCodeGenerator;
+import com.bluemoon.util.SensitiveDataUtils;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import org.apache.poi.ss.usermodel.Row;
@@ -55,6 +56,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -81,6 +83,7 @@ public final class AdminWebServer {
 
     private final Map<String, User> sessions = new ConcurrentHashMap<>();
     private final Map<String, User> ssoTokens = new ConcurrentHashMap<>();
+    private final Set<String> unlockedIdCardTokens = ConcurrentHashMap.newKeySet();
 
     private final OperationsDAO operationsDAO = new OperationsDAO();
     private final AuditLogDAO auditLogDAO = new AuditLogDAO();
@@ -150,6 +153,7 @@ public final class AdminWebServer {
         server.createContext("/api/admin/apartments", this::handleApartments);
         server.createContext("/api/admin/households/members", this::handleHouseholdMembers);
         server.createContext("/api/admin/households", this::handleHouseholds);
+        server.createContext("/api/admin/residents/idcard-visibility", this::handleIdCardVisibility);
         server.createContext("/api/admin/residents", this::handleResidents);
         server.createContext("/api/admin/demographics", this::handleDemographics);
         server.createContext("/api/admin/fee-types", this::handleFeeTypes);
@@ -179,6 +183,7 @@ public final class AdminWebServer {
         }
         sessions.clear();
         ssoTokens.clear();
+        unlockedIdCardTokens.clear();
     }
 
     private void handleRoot(HttpExchange ex) throws IOException {
@@ -252,14 +257,78 @@ public final class AdminWebServer {
 
     private void handleLogout(HttpExchange ex) throws IOException {
         String token = extractToken(ex);
-        if (token != null) sessions.remove(token);
+        if (token != null) {
+            sessions.remove(token);
+            unlockedIdCardTokens.remove(token);
+        }
         ex.getResponseHeaders().add("Set-Cookie", COOKIE_NAME + "=; Path=/; Max-Age=0; HttpOnly");
         sendJson(ex, 200, "{\"ok\":true}");
+    }
+
+    private boolean isIdCardUnlocked(HttpExchange ex) {
+        String token = extractToken(ex);
+        return token != null && unlockedIdCardTokens.contains(token);
+    }
+
+    private String formatIdCardForResponse(HttpExchange ex, String rawIdCard) {
+        if (rawIdCard == null || rawIdCard.isBlank()) {
+            return "";
+        }
+        return isIdCardUnlocked(ex) ? rawIdCard.trim() : SensitiveDataUtils.maskIdCard(rawIdCard);
+    }
+
+    private void handleIdCardVisibility(HttpExchange ex) throws IOException {
+        User u = requireAuth(ex);
+        if (u == null) return;
+        if (!PermissionUtils.canAccess(u, Feature.RESIDENT_MANAGEMENT)
+                && !PermissionUtils.canAccess(u, Feature.HOUSEHOLD_MANAGEMENT)) {
+            sendJson(ex, 403, "{\"error\":\"Bạn không có quyền truy cập chức năng này.\"}");
+            return;
+        }
+        if (!"POST".equalsIgnoreCase(ex.getRequestMethod())) {
+            sendJson(ex, 405, "{\"error\":\"Method not allowed\"}");
+            return;
+        }
+        String token = extractToken(ex);
+        if (token == null) {
+            sendJson(ex, 401, "{\"error\":\"Phiên đăng nhập không hợp lệ.\"}");
+            return;
+        }
+        Map<String, String> body = parseFlatJson(readBody(ex));
+        boolean show = "true".equalsIgnoreCase(body.getOrDefault("show", "false"));
+        if (!show) {
+            unlockedIdCardTokens.remove(token);
+            sendJson(ex, 200, "{\"unlocked\":false}");
+            return;
+        }
+        String password = body.getOrDefault("password", "");
+        if (password.isEmpty()) {
+            sendJson(ex, 400, "{\"error\":\"Vui lòng nhập mật khẩu xác thực.\"}");
+            return;
+        }
+        try (Connection conn = DbConfigHelper.openConnection()) {
+            Optional<User> dbUser = findUserByUsername(conn, u.getUsername());
+            String hash = dbUser.map(User::getPasswordHash).orElse(u.getPasswordHash());
+            if (hash == null || !PasswordUtils.verifyPassword(password, hash)) {
+                sendJson(ex, 401, "{\"error\":\"Mật khẩu xác thực không đúng, không thể hiển thị CCCD.\"}");
+                return;
+            }
+            unlockedIdCardTokens.add(token);
+            AuditLogDAO.record(conn, u.getUsername(), u.getRole(), "VIEW_ID_CARD", "SECURITY",
+                    u.getUsername(), "Xác thực mật khẩu để xem số CCCD đầy đủ trên Web Admin");
+            sendJson(ex, 200, "{\"unlocked\":true}");
+        } catch (SQLException e) {
+            sendJson(ex, 500, "{\"error\":\"" + esc(e.getMessage()) + "\"}");
+        }
     }
 
     private void handleMe(HttpExchange ex) throws IOException {
         User u = requireAuth(ex);
         if (u == null) return;
+        String token = extractToken(ex);
+        if (token != null) {
+            unlockedIdCardTokens.remove(token);
+        }
         sendJson(ex, 200, "{\"user\":" + userJson(u)
                 + ",\"portalRunning\":" + PortalServer.getInstance().isRunning()
                 + ",\"portalUrl\":\"" + esc(PortalServer.getInstance().getBaseUrl()) + "\"}");
@@ -829,7 +898,8 @@ public final class AdminWebServer {
         try (Connection conn = DbConfigHelper.openConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
-            StringBuilder sb = new StringBuilder("{\"households\":[");
+            boolean unlocked = isIdCardUnlocked(ex);
+            StringBuilder sb = new StringBuilder("{\"idCardUnlocked\":").append(unlocked).append(",\"households\":[");
             boolean first = true;
             while (rs.next()) {
                 if (!first) sb.append(',');
@@ -839,7 +909,7 @@ public final class AdminWebServer {
                         .append(",\"householdCode\":\"").append(esc(rs.getString("household_code"))).append('"')
                         .append(",\"roomNumber\":\"").append(esc(rs.getString("room_number"))).append('"')
                         .append(",\"ownerName\":\"").append(esc(rs.getString("owner_name"))).append('"')
-                        .append(",\"ownerCccd\":\"").append(esc(rs.getString("owner_cccd"))).append('"')
+                        .append(",\"ownerCccd\":\"").append(esc(formatIdCardForResponse(ex, rs.getString("owner_cccd")))).append('"')
                         .append(",\"dateIssued\":\"").append(d == null ? "" : d.toString()).append('"')
                         .append(",\"status\":\"").append(esc(rs.getString("status"))).append('"')
                         .append(",\"memberCount\":").append(rs.getInt("member_count")).append('}');
@@ -862,7 +932,8 @@ public final class AdminWebServer {
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, hid);
             try (ResultSet rs = ps.executeQuery()) {
-                StringBuilder sb = new StringBuilder("{\"members\":[");
+                boolean unlocked = isIdCardUnlocked(ex);
+                StringBuilder sb = new StringBuilder("{\"idCardUnlocked\":").append(unlocked).append(",\"members\":[");
                 boolean first = true;
                 while (rs.next()) {
                     if (!first) sb.append(',');
@@ -872,7 +943,7 @@ public final class AdminWebServer {
                             .append(",\"fullName\":\"").append(esc(rs.getString("full_name"))).append('"')
                             .append(",\"dob\":\"").append(dob == null ? "" : dob.toString()).append('"')
                             .append(",\"gender\":\"").append(esc(rs.getString("gender"))).append('"')
-                            .append(",\"idCard\":\"").append(esc(rs.getString("id_card"))).append('"')
+                            .append(",\"idCard\":\"").append(esc(formatIdCardForResponse(ex, rs.getString("id_card")))).append('"')
                             .append(",\"relation\":\"").append(esc(rs.getString("relation_with_owner"))).append('"')
                             .append(",\"phone\":\"").append(esc(rs.getString("phone"))).append('"')
                             .append(",\"status\":\"").append(esc(rs.getString("status"))).append("\"}");
@@ -903,18 +974,83 @@ public final class AdminWebServer {
                 String status = body.getOrDefault("status", "Thường trú").trim();
                 String hhRaw = body.getOrDefault("householdId", "").trim();
 
-                if (residentId <= 0 || fullName.isEmpty() || dobRaw.isEmpty() || relation.isEmpty()) {
+                if (fullName.isEmpty() || dobRaw.isEmpty() || relation.isEmpty()) {
                     sendJson(ex, 400, "{\"error\":\"Vui lòng nhập đầy đủ Họ tên, Ngày sinh và Quan hệ với chủ hộ.\"}");
                     return;
                 }
                 LocalDate dob = LocalDate.parse(dobRaw);
+                if (dob.isAfter(LocalDate.now())) {
+                    sendJson(ex, 400, "{\"error\":\"Ngày sinh không được lớn hơn ngày hiện tại.\"}");
+                    return;
+                }
+                if (!"Nam".equals(gender) && !"Nữ".equals(gender) && !"Khác".equals(gender)) {
+                    sendJson(ex, 400, "{\"error\":\"Giới tính phải là Nam, Nữ hoặc Khác.\"}");
+                    return;
+                }
+                if (!"Thường trú".equals(status) && !"Tạm trú".equals(status)
+                        && !"Tạm vắng".equals(status) && !"Đã chuyển đi".equals(status)
+                        && !"Đã qua đời".equals(status)) {
+                    sendJson(ex, 400, "{\"error\":\"Trạng thái cư trú không hợp lệ.\"}");
+                    return;
+                }
+                boolean keepExistingIdCard = residentId > 0
+                        && ("true".equalsIgnoreCase(body.getOrDefault("keepIdCard", "false"))
+                        || (!isIdCardUnlocked(ex) && idCard.contains("*")));
+                if (!keepExistingIdCard && !idCard.isEmpty() && !idCard.matches("\\d{9}|\\d{12}")) {
+                    sendJson(ex, 400, "{\"error\":\"Số CCCD/CMND phải gồm 9 hoặc 12 chữ số.\"}");
+                    return;
+                }
+                if (!phone.isEmpty() && !phone.matches("[0-9+\\-\\s]{8,15}")) {
+                    sendJson(ex, 400, "{\"error\":\"Số điện thoại không đúng định dạng (8-15 ký tự số).\"}");
+                    return;
+                }
+
+                if (residentId <= 0) {
+                    String sqlIns = """
+                            INSERT INTO residents (household_id, full_name, dob, gender, id_card,
+                                                   relation_with_owner, phone, hometown, occupation, status)
+                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                            RETURNING resident_id""";
+                    int newId;
+                    try (PreparedStatement ps = conn.prepareStatement(sqlIns)) {
+                        if (hhRaw.isEmpty()) ps.setNull(1, java.sql.Types.INTEGER);
+                        else ps.setInt(1, Integer.parseInt(hhRaw));
+                        ps.setString(2, fullName);
+                        ps.setDate(3, Date.valueOf(dob));
+                        ps.setString(4, gender);
+                        if (idCard.isEmpty()) ps.setNull(5, java.sql.Types.VARCHAR);
+                        else ps.setString(5, idCard);
+                        ps.setString(6, relation);
+                        ps.setString(7, phone);
+                        ps.setString(8, hometown);
+                        ps.setString(9, occupation);
+                        ps.setString(10, status);
+                        try (ResultSet rs = ps.executeQuery()) {
+                            rs.next();
+                            newId = rs.getInt(1);
+                        }
+                    } catch (SQLException sqlEx) {
+                        if ("23505".equals(sqlEx.getSQLState())) {
+                            sendJson(ex, 409, "{\"error\":\"Số CCCD/CMND này đã thuộc về cư dân khác.\"}");
+                            return;
+                        }
+                        throw sqlEx;
+                    }
+                    AuditLogDAO.record(conn, u.getUsername(), u.getRole(), "CREATE_RESIDENT", "RESIDENT",
+                            String.valueOf(newId), "Thêm mới cư dân: " + fullName);
+                    sendJson(ex, 200, "{\"ok\":true,\"residentId\":" + newId + "}");
+                    return;
+                }
 
                 StringBuilder sqlUpd = new StringBuilder("""
                         UPDATE residents
-                           SET full_name = ?, dob = ?, gender = ?, id_card = ?,
+                           SET full_name = ?, dob = ?, gender = ?,
                                relation_with_owner = ?, phone = ?, hometown = ?,
                                occupation = ?, status = ?
                         """);
+                if (!keepExistingIdCard) {
+                    sqlUpd.append(", id_card = ?");
+                }
                 boolean updateHh = !hhRaw.isEmpty();
                 if (updateHh) {
                     sqlUpd.append(", household_id = ?");
@@ -922,22 +1058,23 @@ public final class AdminWebServer {
                 sqlUpd.append(" WHERE resident_id = ?");
 
                 try (PreparedStatement ps = conn.prepareStatement(sqlUpd.toString())) {
-                    ps.setString(1, fullName);
-                    ps.setDate(2, Date.valueOf(dob));
-                    ps.setString(3, gender);
-                    if (idCard.isEmpty()) ps.setNull(4, java.sql.Types.VARCHAR);
-                    else ps.setString(4, idCard);
-                    ps.setString(5, relation);
-                    ps.setString(6, phone);
-                    ps.setString(7, hometown);
-                    ps.setString(8, occupation);
-                    ps.setString(9, status);
-                    if (updateHh) {
-                        ps.setInt(10, Integer.parseInt(hhRaw));
-                        ps.setInt(11, residentId);
-                    } else {
-                        ps.setInt(10, residentId);
+                    int idx = 1;
+                    ps.setString(idx++, fullName);
+                    ps.setDate(idx++, Date.valueOf(dob));
+                    ps.setString(idx++, gender);
+                    ps.setString(idx++, relation);
+                    ps.setString(idx++, phone);
+                    ps.setString(idx++, hometown);
+                    ps.setString(idx++, occupation);
+                    ps.setString(idx++, status);
+                    if (!keepExistingIdCard) {
+                        if (idCard.isEmpty()) ps.setNull(idx++, java.sql.Types.VARCHAR);
+                        else ps.setString(idx++, idCard);
                     }
+                    if (updateHh) {
+                        ps.setInt(idx++, Integer.parseInt(hhRaw));
+                    }
+                    ps.setInt(idx, residentId);
                     int updated = ps.executeUpdate();
                     if (updated == 0) {
                         sendJson(ex, 404, "{\"error\":\"Không tìm thấy cư dân.\"}");
@@ -965,7 +1102,8 @@ public final class AdminWebServer {
                       LEFT JOIN households h ON h.household_id = r.household_id
                       LEFT JOIN apartments a ON a.apartment_id = h.apartment_id
                      ORDER BY r.resident_id ASC""";
-            StringBuilder sb = new StringBuilder("{\"residents\":[");
+            boolean unlocked = isIdCardUnlocked(ex);
+            StringBuilder sb = new StringBuilder("{\"idCardUnlocked\":").append(unlocked).append(",\"residents\":[");
             try (PreparedStatement ps = conn.prepareStatement(sql);
                  ResultSet rs = ps.executeQuery()) {
                 boolean first = true;
@@ -980,7 +1118,7 @@ public final class AdminWebServer {
                             .append(",\"fullName\":\"").append(esc(rs.getString("full_name"))).append('"')
                             .append(",\"dob\":\"").append(dob == null ? "" : dob.toString()).append('"')
                             .append(",\"gender\":\"").append(esc(rs.getString("gender"))).append('"')
-                            .append(",\"idCard\":\"").append(esc(rs.getString("id_card"))).append('"')
+                            .append(",\"idCard\":\"").append(esc(formatIdCardForResponse(ex, rs.getString("id_card")))).append('"')
                             .append(",\"phone\":\"").append(esc(rs.getString("phone"))).append('"')
                             .append(",\"hometown\":\"").append(esc(rs.getString("hometown"))).append('"')
                             .append(",\"occupation\":\"").append(esc(rs.getString("occupation"))).append('"')
@@ -992,10 +1130,10 @@ public final class AdminWebServer {
             }
             sb.append("],\"households\":[");
             String hhSql = """
-                    SELECT h.household_id, h.household_code, a.room_number
+                    SELECT h.household_id, h.household_code, h.status, a.room_number
                       FROM households h
                       LEFT JOIN apartments a ON a.apartment_id = h.apartment_id
-                     ORDER BY a.room_number, h.household_id""";
+                     ORDER BY CASE WHEN h.status = 'ACTIVE' THEN 0 ELSE 1 END, a.room_number, h.household_id""";
             try (PreparedStatement ps = conn.prepareStatement(hhSql);
                  ResultSet rs = ps.executeQuery()) {
                 boolean first = true;
@@ -1004,6 +1142,7 @@ public final class AdminWebServer {
                     first = false;
                     sb.append("{\"householdId\":").append(rs.getInt("household_id"))
                             .append(",\"householdCode\":\"").append(esc(rs.getString("household_code"))).append('"')
+                            .append(",\"status\":\"").append(esc(rs.getString("status"))).append('"')
                             .append(",\"roomNumber\":\"").append(esc(rs.getString("room_number"))).append("\"}");
                 }
             }

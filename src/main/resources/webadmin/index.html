@@ -529,12 +529,19 @@ async function handleLogin(e) {
 async function handleLogout() {
   await fetch('/api/admin/auth/logout', { method: 'POST', headers: apiHeaders() });
   authToken = '';
+  resState.idCardUnlocked = false;
+  hhIdCardUnlocked = false;
   localStorage.removeItem('bm_admin_token');
   sessionStorage.removeItem('bm_admin_token');
   showLogin();
 }
 
 function navigate(route) {
+  if (route !== 'residents' && route !== 'households' && (resState.idCardUnlocked || hhIdCardUnlocked)) {
+    resState.idCardUnlocked = false;
+    hhIdCardUnlocked = false;
+    apiPost('/api/admin/residents/idcard-visibility', { show: 'false' }).catch(() => {});
+  }
   currentRoute = route;
   const meta = ROUTES[route] || ROUTES['command-center'];
   document.getElementById('topbar-section').textContent = meta.section;
@@ -1876,9 +1883,11 @@ async function submitNewApartment(apartmentId = null) {
 
 /* ==================== VIEW 5: HOUSEHOLDS (STITCH qu_n_l_s_h_kh_u) ==================== */
 let hhSearch = '';
+let hhIdCardUnlocked = false;
 async function renderHouseholds() {
   const container = document.getElementById('page-container');
   const data = await apiGet('/api/admin/households');
+  hhIdCardUnlocked = !!data.idCardUnlocked;
   const list = (data.households || []).filter(h =>
     !hhSearch || h.householdCode.toLowerCase().includes(hhSearch.toLowerCase()) ||
     h.roomNumber.toLowerCase().includes(hhSearch.toLowerCase()) ||
@@ -1887,9 +1896,13 @@ async function renderHouseholds() {
 
   container.innerHTML = `
     <div class="flex flex-col gap-5">
-      <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md px-4 py-3 flex items-center justify-between gap-3">
-        <input value="${hhSearch}" oninput="hhSearch=this.value;renderHouseholds()" placeholder="Tìm theo mã hộ, chủ hộ hoặc số phòng..." class="flex-1 rounded border border-light-outline-variant px-3 py-2 text-body-sm">
+      <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <input value="${hhSearch}" oninput="hhSearch=this.value;renderHouseholds()" placeholder="Tìm theo mã hộ, chủ hộ hoặc số phòng..." class="flex-1 min-w-56 rounded border border-light-outline-variant px-3 py-2 text-body-sm">
         <span class="text-label-md text-light-on-surface-variant">Tổng số: ${list.length} hộ</span>
+        <button type="button" onclick="toggleWebIdCardVisibility(${hhIdCardUnlocked}, 'households')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded border ${hhIdCardUnlocked ? 'border-amber-500/50 bg-amber-50 text-amber-800' : 'border-light-outline-variant hover:bg-light-surface'} text-label-md">
+          <span class="material-symbols-outlined text-title-sm">${hhIdCardUnlocked ? 'visibility_off' : 'visibility'}</span>
+          <span>${hhIdCardUnlocked ? 'Ẩn CCCD' : 'Hiện CCCD'}</span>
+        </button>
       </div>
 
       <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden">
@@ -1912,7 +1925,7 @@ async function renderHouseholds() {
                 <td class="px-4 py-3 font-mono text-mono-sm text-navy font-semibold">${h.householdCode}</td>
                 <td class="px-4 py-3 font-mono text-mono-sm">${h.roomNumber}</td>
                 <td class="px-4 py-3 text-body-md">${h.ownerName || '—'}</td>
-                <td class="px-4 py-3 font-mono text-mono-sm text-light-on-surface-variant">${h.ownerCccd || '—'}</td>
+                <td class="px-4 py-3 font-mono text-mono-sm text-light-on-surface-variant cursor-pointer" title="${hhIdCardUnlocked ? 'Bấm để ẩn CCCD' : 'Bấm để xác thực mật khẩu xem CCCD'}" onclick="toggleWebIdCardVisibility(${hhIdCardUnlocked}, 'households')">${h.ownerCccd || '—'}</td>
                 <td class="px-4 py-3 text-right font-mono text-mono-sm tabular-nums">${h.memberCount}</td>
                 <td class="px-4 py-3 text-body-sm tabular-nums">${h.dateIssued || '—'}</td>
                 <td class="px-4 py-3"><span class="px-2.5 py-0.5 rounded-full bg-light-success-container text-light-on-success-container text-label-sm">${h.status}</span></td>
@@ -1926,17 +1939,24 @@ async function renderHouseholds() {
 
 async function viewHouseholdMembers(hid, code) {
   const data = await apiGet('/api/admin/households/members?householdId=' + hid);
+  const unlocked = !!data.idCardUnlocked;
   openModal(`
     <div class="flex justify-between items-center border-b border-light-outline-variant pb-3">
       <h3 class="font-headline text-headline-sm text-navy">Thành viên Sổ hộ khẩu ${code}</h3>
-      <button onclick="closeModal()">✕</button>
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="toggleWebIdCardVisibility(${unlocked}, 'householdMembers', {hid:${hid}, code:'${code}'})" class="inline-flex items-center gap-1 px-2.5 py-1 rounded border ${unlocked ? 'border-amber-500/50 bg-amber-50 text-amber-800' : 'border-light-outline-variant hover:bg-light-surface'} text-label-sm">
+          <span class="material-symbols-outlined text-title-sm">${unlocked ? 'visibility_off' : 'visibility'}</span>
+          <span>${unlocked ? 'Ẩn CCCD' : 'Hiện CCCD'}</span>
+        </button>
+        <button onclick="closeModal()">✕</button>
+      </div>
     </div>
     <table class="w-full border-collapse text-left text-body-sm">
       <thead class="bg-light-surface border-b border-light-outline-variant">
         <tr><th class="p-2.5">Họ tên</th><th class="p-2.5">Quan hệ</th><th class="p-2.5">CCCD</th><th class="p-2.5">Trạng thái</th></tr>
       </thead>
       <tbody class="divide-y divide-light-outline-variant">
-        ${(data.members||[]).map(m => `<tr><td class="p-2.5 font-medium">${m.fullName}</td><td class="p-2.5">${m.relation||'—'}</td><td class="p-2.5 font-mono">${m.idCard||'—'}</td><td class="p-2.5">${m.status}</td></tr>`).join('')}
+        ${(data.members||[]).map(m => `<tr><td class="p-2.5 font-medium">${m.fullName}</td><td class="p-2.5">${m.relation||'—'}</td><td class="p-2.5 font-mono cursor-pointer" title="${unlocked ? 'Bấm để ẩn CCCD' : 'Bấm để xác thực mật khẩu xem CCCD'}" onclick="toggleWebIdCardVisibility(${unlocked}, 'householdMembers', {hid:${hid}, code:'${code}'})">${m.idCard||'—'}</td><td class="p-2.5">${m.status}</td></tr>`).join('')}
       </tbody>
     </table>
     <div class="flex justify-end"><button onclick="closeModal()" class="px-4 py-2 rounded border border-light-outline-variant text-label-md">Đóng</button></div>`);
@@ -2412,7 +2432,7 @@ async function confirmDeleteFeeType(id) {
   } catch (e) { toast(e.message, true); }
 }
 
-let resState = { items: [], households: [], keyword: '', status: 'Tất cả' };
+let resState = { items: [], households: [], keyword: '', status: 'Tất cả', idCardUnlocked: false };
 
 async function renderResidents() {
   const container = document.getElementById('page-container');
@@ -2424,7 +2444,53 @@ async function loadResidentsAndPaint() {
   const data = await apiGet('/api/admin/residents');
   resState.items = data.residents || [];
   resState.households = data.households || [];
+  resState.idCardUnlocked = !!data.idCardUnlocked;
   paintResidents();
+}
+
+function toggleWebIdCardVisibility(currentlyUnlocked, source, extra = null) {
+  if (currentlyUnlocked) {
+    apiPost('/api/admin/residents/idcard-visibility', { show: 'false' }).then(async () => {
+      toast('Đã che số CCCD');
+      if (source === 'households') await renderHouseholds();
+      else if (source === 'householdMembers' && extra) { await renderHouseholds(); await viewHouseholdMembers(extra.hid, extra.code); }
+      else if (source === 'editResident' && extra) { await loadResidentsAndPaint(); openEditResidentModal(extra.residentId); }
+      else await loadResidentsAndPaint();
+    }).catch(e => toast(e.message, true));
+    return;
+  }
+  openModal(`
+    <div class="flex justify-between items-center border-b border-light-outline-variant pb-3">
+      <h3 class="font-headline text-headline-sm text-navy">Xác thực bảo mật</h3>
+      <button type="button" onclick="closeModal()">✕</button>
+    </div>
+    <p class="text-body-sm text-light-on-surface-variant">Vui lòng nhập mật khẩu tài khoản quản trị đang đăng nhập để hiển thị số CCCD đầy đủ.</p>
+    <label class="flex flex-col gap-1">
+      <span class="text-label-md">Mật khẩu xác thực (*)</span>
+      <input id="m-cccd-pass" type="password" placeholder="Nhập mật khẩu..." onkeydown="if(event.key==='Enter') submitIdCardUnlock('${source}', ${extra ? JSON.stringify(extra).replace(/"/g, '&quot;') : 'null'})" class="rounded border border-light-outline-variant px-3 py-2 text-body-sm">
+    </label>
+    <div class="flex justify-end gap-2 pt-2">
+      <button type="button" onclick="closeModal()" class="px-4 py-2 rounded border border-light-outline-variant text-label-md">Hủy</button>
+      <button type="button" onclick="submitIdCardUnlock('${source}', ${extra ? JSON.stringify(extra).replace(/"/g, '&quot;') : 'null'})" class="px-4 py-2 rounded bg-royal-blue text-light-on-primary hover:bg-navy text-label-md">Xác nhận</button>
+    </div>`);
+  setTimeout(() => document.getElementById('m-cccd-pass')?.focus(), 50);
+}
+
+async function submitIdCardUnlock(source, extra) {
+  const password = document.getElementById('m-cccd-pass')?.value || '';
+  if (!password) {
+    toast('Vui lòng nhập mật khẩu xác thực.', true);
+    return;
+  }
+  try {
+    await apiPost('/api/admin/residents/idcard-visibility', { show: 'true', password });
+    closeModal();
+    toast('Đã mở khóa hiển thị số CCCD');
+    if (source === 'households') await renderHouseholds();
+    else if (source === 'householdMembers' && extra) { await renderHouseholds(); await viewHouseholdMembers(extra.hid, extra.code); }
+    else if (source === 'editResident' && extra) { await loadResidentsAndPaint(); openEditResidentModal(extra.residentId); }
+    else await loadResidentsAndPaint();
+  } catch (e) { toast(e.message, true); }
 }
 
 function paintResidents() {
@@ -2456,6 +2522,13 @@ function paintResidents() {
           <option value="Đã qua đời" ${resState.status==='Đã qua đời'?'selected':''}>Đã qua đời</option>
         </select>
         <span class="text-label-md text-light-on-surface-variant">Tổng: ${filtered.length} cư dân</span>
+        <button type="button" onclick="toggleWebIdCardVisibility(${resState.idCardUnlocked}, 'residents')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded border ${resState.idCardUnlocked ? 'border-amber-500/50 bg-amber-50 text-amber-800' : 'border-light-outline-variant hover:bg-light-surface'} text-label-md">
+          <span class="material-symbols-outlined text-title-sm">${resState.idCardUnlocked ? 'visibility_off' : 'visibility'}</span>
+          <span>${resState.idCardUnlocked ? 'Ẩn CCCD' : 'Hiện CCCD'}</span>
+        </button>
+        <button type="button" onclick="openAddResidentModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-royal-blue text-light-on-primary hover:bg-navy text-label-md">
+          <span class="material-symbols-outlined text-title-sm">person_add</span><span>+ Thêm cư dân</span>
+        </button>
         <button type="button" onclick="resState.keyword='';resState.status='Tất cả';loadResidentsAndPaint()" class="px-3 py-2 rounded border border-light-outline-variant text-label-md hover:bg-light-surface">Làm mới</button>
       </div>
 
@@ -2485,7 +2558,7 @@ function paintResidents() {
                 <td class="px-4 py-2.5 text-body-sm tabular-nums whitespace-nowrap">${r.dob||'—'}</td>
                 <td class="px-4 py-2.5 text-body-sm whitespace-nowrap">${r.gender||'—'}</td>
                 <td class="px-4 py-2.5 text-body-sm">${r.relation||'—'}</td>
-                <td class="px-4 py-2.5 font-mono text-mono-sm whitespace-nowrap">${r.idCard||'—'}</td>
+                <td class="px-4 py-2.5 font-mono text-mono-sm whitespace-nowrap cursor-pointer" title="${resState.idCardUnlocked ? 'Bấm để ẩn CCCD' : 'Bấm để xác thực mật khẩu xem CCCD'}" onclick="toggleWebIdCardVisibility(${resState.idCardUnlocked}, 'residents')">${r.idCard||'—'}</td>
                 <td class="px-4 py-2.5 font-mono text-mono-sm whitespace-nowrap">${r.phone||'—'}</td>
                 <td class="px-4 py-2.5 whitespace-nowrap"><span class="px-2.5 py-0.5 rounded-full ${stCls} text-label-sm">${r.status}</span></td>
                 <td class="px-4 py-2.5 text-right whitespace-nowrap">
@@ -2501,66 +2574,80 @@ function paintResidents() {
     </div>`;
 }
 
+function openAddResidentModal() {
+  openResidentFormModal(null);
+}
+
 function openEditResidentModal(residentId) {
   const r = resState.items.find(x => x.residentId === residentId);
   if (!r) return;
+  openResidentFormModal(r);
+}
+
+function openResidentFormModal(r) {
+  const isEdit = !!r;
+  const esc = (v) => String(v || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+  const data = r || {
+    residentId: 0, fullName: '', dob: '', gender: 'Nam', idCard: '',
+    phone: '', relation: 'Thành viên', status: 'Thường trú', householdId: '', occupation: '', hometown: ''
+  };
   openModal(`
     <div class="flex justify-between items-center border-b border-light-outline-variant pb-3">
-      <h3 class="font-headline text-headline-sm text-navy">Sửa thông tin cư dân — ${r.fullName}</h3>
+      <h3 class="font-headline text-headline-sm text-navy">${isEdit ? 'Sửa thông tin cư dân — ' + esc(data.fullName) : 'Thêm cư dân mới'}</h3>
       <button type="button" onclick="closeModal()">✕</button>
     </div>
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <label class="flex flex-col gap-1 sm:col-span-2"><span class="text-label-md">Họ và tên (*)</span>
-        <input id="m-res-name" value="${r.fullName||''}" class="rounded border border-light-outline-variant px-3 py-2 text-body-sm">
+        <input id="m-res-name" value="${esc(data.fullName)}" placeholder="VD: Nguyễn Văn An" class="rounded border border-light-outline-variant px-3 py-2 text-body-sm">
       </label>
       <label class="flex flex-col gap-1"><span class="text-label-md">Ngày sinh (*)</span>
-        <input id="m-res-dob" type="date" value="${r.dob||''}" class="rounded border border-light-outline-variant px-3 py-2 text-body-sm">
+        <input id="m-res-dob" type="date" value="${esc(data.dob)}" class="rounded border border-light-outline-variant px-3 py-2 text-body-sm">
       </label>
       <label class="flex flex-col gap-1"><span class="text-label-md">Giới tính</span>
         <select id="m-res-gender" class="rounded border border-light-outline-variant px-3 py-2 text-body-sm">
-          <option ${r.gender==='Nam'?'selected':''}>Nam</option>
-          <option ${r.gender==='Nữ'?'selected':''}>Nữ</option>
-          <option ${r.gender==='Khác'?'selected':''}>Khác</option>
+          <option ${data.gender==='Nam'?'selected':''}>Nam</option>
+          <option ${data.gender==='Nữ'?'selected':''}>Nữ</option>
+          <option ${data.gender==='Khác'?'selected':''}>Khác</option>
         </select>
       </label>
-      <label class="flex flex-col gap-1"><span class="text-label-md">Số CCCD/CMND</span>
-        <input id="m-res-cccd" value="${r.idCard||''}" class="rounded border border-light-outline-variant px-3 py-2 text-body-sm font-mono">
+      <label class="flex flex-col gap-1"><span class="text-label-md flex items-center justify-between gap-2"><span>Số CCCD/CMND</span>${isEdit && !resState.idCardUnlocked && data.idCard ? `<button type="button" onclick="toggleWebIdCardVisibility(false, 'editResident', {residentId:${data.residentId}})" class="text-label-sm text-royal-blue hover:underline">Mở khóa để sửa</button>` : ''}</span>
+        <input id="m-res-cccd" value="${esc(data.idCard)}" ${isEdit && !resState.idCardUnlocked && data.idCard ? 'readonly data-keep-cccd="1"' : ''} placeholder="9 hoặc 12 chữ số" class="rounded border border-light-outline-variant ${isEdit && !resState.idCardUnlocked && data.idCard ? 'bg-light-surface text-light-on-surface-variant cursor-not-allowed' : ''} px-3 py-2 text-body-sm font-mono">
       </label>
       <label class="flex flex-col gap-1"><span class="text-label-md">Số điện thoại</span>
-        <input id="m-res-phone" value="${r.phone||''}" class="rounded border border-light-outline-variant px-3 py-2 text-body-sm font-mono">
+        <input id="m-res-phone" value="${esc(data.phone)}" placeholder="VD: 0912345678" class="rounded border border-light-outline-variant px-3 py-2 text-body-sm font-mono">
       </label>
       <label class="flex flex-col gap-1"><span class="text-label-md">Quan hệ với chủ hộ (*)</span>
-        <input id="m-res-rel" value="${r.relation||''}" placeholder="Chủ hộ / Vợ / Con..." class="rounded border border-light-outline-variant px-3 py-2 text-body-sm">
+        <input id="m-res-rel" value="${esc(data.relation)}" placeholder="Chủ hộ / Vợ / Con / Thành viên..." class="rounded border border-light-outline-variant px-3 py-2 text-body-sm">
       </label>
       <label class="flex flex-col gap-1"><span class="text-label-md">Trạng thái cư trú</span>
         <select id="m-res-status" class="rounded border border-light-outline-variant px-3 py-2 text-body-sm">
-          <option ${r.status==='Thường trú'?'selected':''}>Thường trú</option>
-          <option ${r.status==='Tạm trú'?'selected':''}>Tạm trú</option>
-          <option ${r.status==='Tạm vắng'?'selected':''}>Tạm vắng</option>
-          <option ${r.status==='Đã chuyển đi'?'selected':''}>Đã chuyển đi</option>
-          <option ${r.status==='Đã qua đời'?'selected':''}>Đã qua đời</option>
+          <option ${data.status==='Thường trú'?'selected':''}>Thường trú</option>
+          <option ${data.status==='Tạm trú'?'selected':''}>Tạm trú</option>
+          <option ${data.status==='Tạm vắng'?'selected':''}>Tạm vắng</option>
+          <option ${data.status==='Đã chuyển đi'?'selected':''}>Đã chuyển đi</option>
+          <option ${data.status==='Đã qua đời'?'selected':''}>Đã qua đời</option>
         </select>
       </label>
       <label class="flex flex-col gap-1"><span class="text-label-md">Sổ hộ khẩu / Phòng</span>
         <select id="m-res-hh" class="rounded border border-light-outline-variant px-3 py-2 text-body-sm">
-          <option value="">— Giữ nguyên —</option>
-          ${resState.households.map(h => `<option value="${h.householdId}" ${h.householdId===r.householdId?'selected':''}>${h.roomNumber||'—'} · ${h.householdCode}</option>`).join('')}
+          <option value="">${isEdit ? '— Giữ nguyên —' : '— Chưa gắn hộ khẩu —'}</option>
+          ${resState.households.map(h => `<option value="${h.householdId}" ${h.householdId===data.householdId?'selected':''}>${esc(h.roomNumber||'—')} · ${esc(h.householdCode)}${h.status && h.status!=='ACTIVE' ? ' (' + esc(h.status) + ')' : ''}</option>`).join('')}
         </select>
       </label>
       <label class="flex flex-col gap-1"><span class="text-label-md">Nghề nghiệp</span>
-        <input id="m-res-occ" value="${r.occupation||''}" class="rounded border border-light-outline-variant px-3 py-2 text-body-sm">
+        <input id="m-res-occ" value="${esc(data.occupation)}" placeholder="VD: Kỹ sư, Sinh viên..." class="rounded border border-light-outline-variant px-3 py-2 text-body-sm">
       </label>
       <label class="flex flex-col gap-1 sm:col-span-2"><span class="text-label-md">Quê quán</span>
-        <input id="m-res-home" value="${r.hometown||''}" class="rounded border border-light-outline-variant px-3 py-2 text-body-sm">
+        <input id="m-res-home" value="${esc(data.hometown)}" placeholder="VD: Hà Nội" class="rounded border border-light-outline-variant px-3 py-2 text-body-sm">
       </label>
     </div>
     <div class="flex justify-end gap-2 pt-2">
       <button type="button" onclick="closeModal()" class="px-4 py-2 rounded border border-light-outline-variant text-label-md">Hủy</button>
-      <button type="button" onclick="submitEditResident(${r.residentId})" class="px-4 py-2 rounded bg-royal-blue text-light-on-primary hover:bg-navy text-label-md">Lưu thay đổi</button>
+      <button type="button" onclick="submitResidentForm(${isEdit ? data.residentId : 0})" class="px-4 py-2 rounded bg-royal-blue text-light-on-primary hover:bg-navy text-label-md">${isEdit ? 'Lưu thay đổi' : 'Thêm cư dân'}</button>
     </div>`);
 }
 
-async function submitEditResident(residentId) {
+async function submitResidentForm(residentId) {
   const fullName = document.getElementById('m-res-name').value.trim();
   const dob = document.getElementById('m-res-dob').value;
   const relation = document.getElementById('m-res-rel').value.trim();
@@ -2570,11 +2657,12 @@ async function submitEditResident(residentId) {
   }
   try {
     await apiPost('/api/admin/residents', {
-      residentId: String(residentId),
+      residentId: String(residentId || 0),
       fullName,
       dob,
       gender: document.getElementById('m-res-gender').value,
       idCard: document.getElementById('m-res-cccd').value,
+      keepIdCard: document.getElementById('m-res-cccd').dataset.keepCccd === '1' ? 'true' : 'false',
       phone: document.getElementById('m-res-phone').value,
       relation,
       status: document.getElementById('m-res-status').value,
@@ -2583,7 +2671,7 @@ async function submitEditResident(residentId) {
       hometown: document.getElementById('m-res-home').value
     });
     closeModal();
-    toast('Đã cập nhật thông tin cư dân');
+    toast(residentId > 0 ? 'Đã cập nhật thông tin cư dân' : 'Đã thêm cư dân mới');
     await loadResidentsAndPaint();
   } catch (e) { toast(e.message, true); }
 }

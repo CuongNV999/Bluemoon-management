@@ -82,6 +82,7 @@ class AdminWebServerTest {
                 "/api/admin/statistics",
                 "/api/admin/apartments",
                 "/api/admin/households",
+                "/api/admin/residents",
                 "/api/admin/fee-periods",
                 "/api/admin/vietqr?room=P101&amount=1500000"
         };
@@ -92,6 +93,18 @@ class AdminWebServerTest {
                             .GET().build(),
                     HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             assertEquals(200, res.statusCode(), "Failed endpoint " + ep + ": " + res.body());
+            if ("/api/admin/residents".equals(ep) || "/api/admin/households".equals(ep)) {
+                assertTrue(res.body().contains("\"idCardUnlocked\":false"), "Expected masked CCCD by default on " + ep);
+            }
         }
+
+        HttpResponse<String> badUnlock = client.send(
+                HttpRequest.newBuilder(URI.create(base + "/api/admin/residents/idcard-visibility"))
+                        .header("Authorization", "Bearer " + token)
+                        .header("Content-Type", "application/json")
+                        .POST(HttpRequest.BodyPublishers.ofString("{\"show\":\"true\",\"password\":\"wrong-pass-xyz\"}"))
+                        .build(),
+                HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        assertEquals(401, badUnlock.statusCode());
     }
 }
