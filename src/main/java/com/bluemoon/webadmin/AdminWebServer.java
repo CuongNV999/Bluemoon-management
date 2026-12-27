@@ -152,8 +152,10 @@ public final class AdminWebServer {
         server.createContext("/api/admin/statistics", this::handleStatistics);
         server.createContext("/api/admin/apartments", this::handleApartments);
         server.createContext("/api/admin/households/members", this::handleHouseholdMembers);
+        server.createContext("/api/admin/households/history", this::handleHouseholdHistory);
         server.createContext("/api/admin/households", this::handleHouseholds);
         server.createContext("/api/admin/residents/idcard-visibility", this::handleIdCardVisibility);
+        server.createContext("/api/admin/residents/export", this::handleResidentsExport);
         server.createContext("/api/admin/residents", this::handleResidents);
         server.createContext("/api/admin/demographics", this::handleDemographics);
         server.createContext("/api/admin/fee-types", this::handleFeeTypes);
@@ -887,38 +889,767 @@ public final class AdminWebServer {
     private void handleHouseholds(HttpExchange ex) throws IOException {
         User u = requireFeature(ex, Feature.HOUSEHOLD_MANAGEMENT);
         if (u == null) return;
-        String sql = """
-                SELECT h.household_id, h.household_code, a.room_number, r.full_name AS owner_name,
-                       r.id_card AS owner_cccd, h.date_issued, h.status,
-                       (SELECT COUNT(*) FROM residents res WHERE res.household_id = h.household_id) AS member_count
-                  FROM households h
-                  JOIN apartments a ON a.apartment_id = h.apartment_id
-                  LEFT JOIN residents r ON r.resident_id = h.owner_resident_id
-                 ORDER BY h.household_id ASC""";
-        try (Connection conn = DbConfigHelper.openConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+        try (Connection conn = DbConfigHelper.openConnection()) {
+            ensureHouseholdHistoryTable(conn);
+
+            if ("POST".equalsIgnoreCase(ex.getRequestMethod())) {
+                Map<String, String> body = parseFlatJson(readBody(ex));
+                String action = body.getOrDefault("action", "").trim();
+                boolean prevAuto = conn.getAutoCommit();
+                conn.setAutoCommit(false);
+                try {
+                    if ("create".equals(action)) {
+                        String code = body.getOrDefault("householdCode", "").trim().toUpperCase();
+                        int apartmentId = Integer.parseInt(body.getOrDefault("apartmentId", "0"));
+                        String dateRaw = body.getOrDefault("dateIssued", "").trim();
+                        String status = body.getOrDefault("status", "ACTIVE").trim().toUpperCase();
+                        int ownerResidentId = Integer.parseInt(body.getOrDefault("ownerResidentId", "0"));
+
+                        if (code.isEmpty() || !code.startsWith("HK-")) {
+                            throw new IllegalArgumentException("Mã sổ hộ khẩu phải bắt đầu bằng \"HK-\" (ví dụ: HK-P601).");
+                        }
+                        if (apartmentId <= 0) {
+                            throw new IllegalArgumentException("Vui lòng chọn căn hộ hợp lệ.");
+                        }
+                        if (!"ACTIVE".equals(status) && !"MOVED".equals(status) && !"TRANSFERRED".equals(status)) {
+                            throw new IllegalArgumentException("Trạng thái hộ khẩu không hợp lệ.");
+                        }
+                        if ("ACTIVE".equals(status)) {
+                            ensureApartmentHasNoActiveHousehold(conn, apartmentId);
+                        }
+                        LocalDate issued = dateRaw.isEmpty() ? LocalDate.now() : LocalDate.parse(dateRaw);
+
+                        Integer finalOwnerId = null;
+                        if (ownerResidentId > 0) {
+                            try (PreparedStatement ps = conn.prepareStatement(
+                                    "SELECT household_id FROM residents WHERE resident_id = ?")) {
+                                ps.setInt(1, ownerResidentId);
+                                try (ResultSet rs = ps.executeQuery()) {
+                                    if (!rs.next()) {
+                                        throw new IllegalArgumentException("Không tìm thấy nhân khẩu được chọn làm chủ hộ.");
+                                    }
+                                    int curHh = rs.getInt("household_id");
+                                    if (!rs.wasNull() && curHh > 0) {
+                                        throw new IllegalStateException("Nhân khẩu này đang thuộc hộ khẩu khác, hãy dùng chức năng Tách hộ hoặc Chuyển khẩu.");
+                                    }
+                                }
+                            }
+                            finalOwnerId = ownerResidentId;
+                        }
+
+                        int newId;
+                        try (PreparedStatement ps = conn.prepareStatement(
+                                "INSERT INTO households (household_code, apartment_id, owner_resident_id, date_issued, status) VALUES (?, ?, ?, ?, ?) RETURNING household_id")) {
+                            ps.setString(1, code);
+                            ps.setInt(2, apartmentId);
+                            if (finalOwnerId == null) ps.setNull(3, java.sql.Types.INTEGER);
+                            else ps.setInt(3, finalOwnerId);
+                            ps.setDate(4, Date.valueOf(issued));
+                            ps.setString(5, status);
+                            try (ResultSet rs = ps.executeQuery()) {
+                                rs.next();
+                                newId = rs.getInt(1);
+                            }
+                        } catch (SQLException sqlEx) {
+                            if ("23505".equals(sqlEx.getSQLState())) {
+                                throw new IllegalStateException("Mã sổ hộ khẩu \"" + code + "\" đã tồn tại.");
+                            }
+                            throw sqlEx;
+                        }
+
+                        if (finalOwnerId != null) {
+                            try (PreparedStatement ps = conn.prepareStatement(
+                                    "UPDATE residents SET household_id = ?, relation_with_owner = 'Chủ hộ' WHERE resident_id = ?")) {
+                                ps.setInt(1, newId);
+                                ps.setInt(2, finalOwnerId);
+                                ps.executeUpdate();
+                            }
+                            if ("ACTIVE".equals(status)) {
+                                try (PreparedStatement ps = conn.prepareStatement(
+                                        "UPDATE apartments SET status = 'OCCUPIED' WHERE apartment_id = ?")) {
+                                    ps.setInt(1, apartmentId);
+                                    ps.executeUpdate();
+                                }
+                            }
+                        }
+
+                        insertHouseholdHistory(conn, newId, code, "CREATE",
+                                "Lập mới sổ hộ khẩu " + code + " tại căn hộ ID " + apartmentId);
+                        AuditLogDAO.record(conn, u.getUsername(), u.getRole(), "CREATE_HOUSEHOLD", "HOUSEHOLD",
+                                code, "Lập sổ hộ khẩu mới " + code);
+                        conn.commit();
+                        sendJson(ex, 201, "{\"ok\":true,\"householdId\":" + newId + "}");
+                        return;
+                    }
+
+                    if ("split".equals(action)) {
+                        int sourceId = Integer.parseInt(body.getOrDefault("sourceHouseholdId", "0"));
+                        String newCode = body.getOrDefault("newHouseholdCode", "").trim().toUpperCase();
+                        int targetApartmentId = Integer.parseInt(body.getOrDefault("targetApartmentId", "0"));
+                        String splitDateRaw = body.getOrDefault("splitDate", "").trim();
+                        int newOwnerId = Integer.parseInt(body.getOrDefault("newOwnerResidentId", "0"));
+                        List<Integer> movingIds = parseIntList(body.getOrDefault("movingIds", ""));
+                        Map<Integer, String> relMap = parseRelationPairs(body.getOrDefault("relations", ""));
+
+                        if (sourceId <= 0) throw new IllegalArgumentException("Sổ hộ khẩu nguồn không hợp lệ.");
+                        if (newCode.isEmpty() || !newCode.startsWith("HK-")) {
+                            throw new IllegalArgumentException("Mã sổ hộ khẩu mới phải bắt đầu bằng \"HK-\" (ví dụ: HK-P604).");
+                        }
+                        if (targetApartmentId <= 0) throw new IllegalArgumentException("Vui lòng chọn căn hộ đích.");
+                        if (movingIds.isEmpty()) throw new IllegalArgumentException("Phải chọn ít nhất một thành viên để tách hộ.");
+                        if (!movingIds.contains(newOwnerId)) {
+                            throw new IllegalArgumentException("Chủ hộ mới phải nằm trong danh sách thành viên được tách.");
+                        }
+
+                        String sourceCode = requireHouseholdCode(conn, sourceId);
+                        ensureApartmentHasNoActiveHousehold(conn, targetApartmentId);
+                        verifyResidentsBelongToHousehold(conn, movingIds, sourceId);
+
+                        LocalDate splitDate = splitDateRaw.isEmpty() ? LocalDate.now() : LocalDate.parse(splitDateRaw);
+                        int newHouseholdId;
+                        try (PreparedStatement ps = conn.prepareStatement(
+                                "INSERT INTO households (household_code, apartment_id, owner_resident_id, date_issued, status) VALUES (?, ?, ?, ?, 'ACTIVE') RETURNING household_id")) {
+                            ps.setString(1, newCode);
+                            ps.setInt(2, targetApartmentId);
+                            ps.setInt(3, newOwnerId);
+                            ps.setDate(4, Date.valueOf(splitDate));
+                            try (ResultSet rs = ps.executeQuery()) {
+                                rs.next();
+                                newHouseholdId = rs.getInt(1);
+                            }
+                        } catch (SQLException sqlEx) {
+                            if ("23505".equals(sqlEx.getSQLState())) {
+                                throw new IllegalStateException("Mã sổ hộ khẩu \"" + newCode + "\" đã tồn tại.");
+                            }
+                            throw sqlEx;
+                        }
+
+                        try (PreparedStatement ps = conn.prepareStatement(
+                                "UPDATE residents SET household_id = ?, relation_with_owner = ? WHERE resident_id = ?")) {
+                            for (Integer rid : movingIds) {
+                                String rel = rid == newOwnerId ? "Chủ hộ" : relMap.getOrDefault(rid, "Thành viên");
+                                ps.setInt(1, newHouseholdId);
+                                ps.setString(2, rel.isBlank() ? "Thành viên" : rel);
+                                ps.setInt(3, rid);
+                                ps.executeUpdate();
+                            }
+                        }
+
+                        try (PreparedStatement ps = conn.prepareStatement(
+                                "UPDATE apartments SET status = 'OCCUPIED' WHERE apartment_id = ?")) {
+                            ps.setInt(1, targetApartmentId);
+                            ps.executeUpdate();
+                        }
+
+                        try (PreparedStatement ps = conn.prepareStatement(
+                                "INSERT INTO demographic_changes (resident_id, household_id, change_type, start_date, reason) VALUES (?, ?, 'Tách hộ', ?, ?)")) {
+                            ps.setInt(1, newOwnerId);
+                            ps.setInt(2, sourceId);
+                            ps.setDate(3, Date.valueOf(splitDate));
+                            ps.setString(4, "Tách " + movingIds.size() + " thành viên sang sổ " + newCode);
+                            ps.executeUpdate();
+                        }
+
+                        clearOwnerIfMoved(conn, sourceId, movingIds);
+                        closeHouseholdIfEmpty(conn, sourceId, "TRANSFERRED");
+
+                        insertHouseholdHistory(conn, newHouseholdId, newCode, "SPLIT",
+                                "Tách " + movingIds.size() + " thành viên từ hộ " + sourceCode + " thành sổ mới " + newCode);
+                        insertHouseholdHistory(conn, sourceId, sourceCode, "SPLIT",
+                                "Tách " + movingIds.size() + " thành viên sang hộ " + newCode);
+                        AuditLogDAO.record(conn, u.getUsername(), u.getRole(), "SPLIT_HOUSEHOLD", "HOUSEHOLD",
+                                newCode, "Tách " + movingIds.size() + " thành viên từ " + sourceCode + " sang " + newCode);
+                        conn.commit();
+                        sendJson(ex, 200, "{\"ok\":true,\"householdId\":" + newHouseholdId + "}");
+                        return;
+                    }
+
+                    if ("move-apartment".equals(action)) {
+                        int householdId = Integer.parseInt(body.getOrDefault("householdId", "0"));
+                        int targetApartmentId = Integer.parseInt(body.getOrDefault("targetApartmentId", "0"));
+                        if (householdId <= 0 || targetApartmentId <= 0) {
+                            throw new IllegalArgumentException("Vui lòng chọn sổ hộ khẩu và căn hộ đích hợp lệ.");
+                        }
+                        String hhCode;
+                        int oldAptId;
+                        String hhStatus;
+                        try (PreparedStatement ps = conn.prepareStatement(
+                                "SELECT household_code, apartment_id, status FROM households WHERE household_id = ?")) {
+                            ps.setInt(1, householdId);
+                            try (ResultSet rs = ps.executeQuery()) {
+                                if (!rs.next()) throw new IllegalArgumentException("Không tìm thấy sổ hộ khẩu.");
+                                hhCode = rs.getString("household_code");
+                                oldAptId = rs.getInt("apartment_id");
+                                hhStatus = rs.getString("status");
+                            }
+                        }
+                        if (!"ACTIVE".equalsIgnoreCase(hhStatus)) {
+                            throw new IllegalStateException("Chỉ có thể chuyển căn hộ cho sổ hộ khẩu đang ACTIVE.");
+                        }
+                        if (oldAptId == targetApartmentId) {
+                            throw new IllegalArgumentException("Căn hộ đích trùng với căn hộ hiện tại.");
+                        }
+                        ensureNoUnpaidInvoices(conn, householdId, "chuyển căn hộ");
+                        ensureApartmentHasNoActiveHousehold(conn, targetApartmentId);
+
+                        try (PreparedStatement ps = conn.prepareStatement(
+                                "UPDATE households SET apartment_id = ? WHERE household_id = ?")) {
+                            ps.setInt(1, targetApartmentId);
+                            ps.setInt(2, householdId);
+                            ps.executeUpdate();
+                        }
+                        syncApartmentVacantIfNoActiveHousehold(conn, oldAptId);
+                        try (PreparedStatement ps = conn.prepareStatement(
+                                "UPDATE apartments SET status = 'OCCUPIED' WHERE apartment_id = ?")) {
+                            ps.setInt(1, targetApartmentId);
+                            ps.executeUpdate();
+                        }
+
+                        insertHouseholdHistory(conn, householdId, hhCode, "TRANSFER",
+                                "Chuyển hộ khẩu " + hhCode + " sang căn hộ ID " + targetApartmentId);
+                        AuditLogDAO.record(conn, u.getUsername(), u.getRole(), "TRANSFER_HOUSEHOLD_APARTMENT", "HOUSEHOLD",
+                                hhCode, "Chuyển hộ " + hhCode + " sang căn hộ mới");
+                        conn.commit();
+                        sendJson(ex, 200, "{\"ok\":true}");
+                        return;
+                    }
+
+                    if ("move".equals(action)) {
+                        int householdId = Integer.parseInt(body.getOrDefault("householdId", "0"));
+                        String dest = body.getOrDefault("destinationAddress", "").trim();
+                        if (householdId <= 0) throw new IllegalArgumentException("Mã sổ hộ khẩu không hợp lệ.");
+
+                        String hhCode;
+                        String hhStatus;
+                        Integer aptId = null;
+                        Integer ownerId = null;
+                        try (PreparedStatement ps = conn.prepareStatement(
+                                "SELECT household_code, status, apartment_id, owner_resident_id FROM households WHERE household_id = ?")) {
+                            ps.setInt(1, householdId);
+                            try (ResultSet rs = ps.executeQuery()) {
+                                if (!rs.next()) throw new IllegalArgumentException("Không tìm thấy sổ hộ khẩu.");
+                                hhCode = rs.getString("household_code");
+                                hhStatus = rs.getString("status");
+                                int a = rs.getInt("apartment_id");
+                                if (!rs.wasNull() && a > 0) aptId = a;
+                                int o = rs.getInt("owner_resident_id");
+                                if (!rs.wasNull() && o > 0) ownerId = o;
+                            }
+                        }
+                        if (!"ACTIVE".equalsIgnoreCase(hhStatus)) {
+                            throw new IllegalStateException("Chỉ có thể đánh dấu chuyển đi cho sổ hộ khẩu đang ACTIVE.");
+                        }
+                        ensureNoUnpaidInvoices(conn, householdId, "chuyển đi");
+
+                        if (ownerId != null) {
+                            try (PreparedStatement ps = conn.prepareStatement(
+                                    "INSERT INTO demographic_changes (resident_id, household_id, change_type, start_date, destination_address, reason) VALUES (?, ?, 'Chuyển đi', ?, ?, ?)")) {
+                                ps.setInt(1, ownerId);
+                                ps.setInt(2, householdId);
+                                ps.setDate(3, Date.valueOf(LocalDate.now()));
+                                if (dest.isEmpty()) ps.setNull(4, java.sql.Types.VARCHAR);
+                                else ps.setString(4, dest);
+                                ps.setString(5, "Chuyển cả hộ khẩu " + hhCode + " ra khỏi chung cư");
+                                ps.executeUpdate();
+                            }
+                        }
+
+                        try (PreparedStatement ps = conn.prepareStatement(
+                                "UPDATE residents SET household_id = NULL, relation_with_owner = 'Khác', status = 'Đã chuyển đi' WHERE household_id = ?")) {
+                            ps.setInt(1, householdId);
+                            ps.executeUpdate();
+                        }
+                        try (PreparedStatement ps = conn.prepareStatement(
+                                "UPDATE households SET status = 'MOVED', owner_resident_id = NULL WHERE household_id = ?")) {
+                            ps.setInt(1, householdId);
+                            ps.executeUpdate();
+                        }
+                        if (aptId != null) {
+                            syncApartmentVacantIfNoActiveHousehold(conn, aptId);
+                        }
+                        insertHouseholdHistory(conn, householdId, hhCode, "MOVE",
+                                "Đánh dấu hộ khẩu " + hhCode + " chuyển đi (MOVED)" + (dest.isEmpty() ? "" : " tới: " + dest));
+                        AuditLogDAO.record(conn, u.getUsername(), u.getRole(), "MOVE_HOUSEHOLD", "HOUSEHOLD",
+                                hhCode, "Chuyển đi hộ khẩu " + hhCode);
+                        conn.commit();
+                        sendJson(ex, 200, "{\"ok\":true}");
+                        return;
+                    }
+
+                    if ("merge".equals(action)) {
+                        int sourceId = Integer.parseInt(body.getOrDefault("sourceHouseholdId", "0"));
+                        int targetId = Integer.parseInt(body.getOrDefault("targetHouseholdId", "0"));
+                        if (sourceId <= 0 || targetId <= 0) {
+                            throw new IllegalArgumentException("Mã sổ hộ khẩu nguồn/đích không hợp lệ.");
+                        }
+                        if (sourceId == targetId) {
+                            throw new IllegalArgumentException("Không thể nhập hộ khẩu vào chính nó.");
+                        }
+                        String sourceCode = requireHouseholdCode(conn, sourceId);
+                        String targetCode = requireHouseholdCode(conn, targetId);
+                        ensureNoUnpaidInvoices(conn, sourceId, "nhập hộ");
+
+                        List<Integer> memberIds = new ArrayList<>();
+                        try (PreparedStatement ps = conn.prepareStatement(
+                                "SELECT resident_id FROM residents WHERE household_id = ? ORDER BY resident_id")) {
+                            ps.setInt(1, sourceId);
+                            try (ResultSet rs = ps.executeQuery()) {
+                                while (rs.next()) memberIds.add(rs.getInt(1));
+                            }
+                        }
+                        if (memberIds.isEmpty()) {
+                            throw new IllegalStateException("Hộ khẩu nguồn không có thành viên nào để nhập.");
+                        }
+
+                        try (PreparedStatement ps = conn.prepareStatement(
+                                "UPDATE residents SET household_id = ?, relation_with_owner = 'Thành viên' WHERE resident_id = ?")) {
+                            for (Integer rid : memberIds) {
+                                ps.setInt(1, targetId);
+                                ps.setInt(2, rid);
+                                ps.executeUpdate();
+                            }
+                        }
+                        reopenHouseholdIfHasMembers(conn, targetId, memberIds.get(0));
+                        clearOwnerIfMoved(conn, sourceId, memberIds);
+                        closeHouseholdIfEmpty(conn, sourceId, "TRANSFERRED");
+
+                        insertHouseholdHistory(conn, sourceId, sourceCode, "MERGE",
+                                "Nhập " + memberIds.size() + " thành viên sang hộ " + targetCode);
+                        insertHouseholdHistory(conn, targetId, targetCode, "MERGE",
+                                "Nhận " + memberIds.size() + " thành viên từ hộ " + sourceCode);
+                        AuditLogDAO.record(conn, u.getUsername(), u.getRole(), "MERGE_HOUSEHOLD", "HOUSEHOLD",
+                                sourceCode + "->" + targetCode, "Nhập hộ " + sourceCode + " vào " + targetCode);
+                        conn.commit();
+                        sendJson(ex, 200, "{\"ok\":true}");
+                        return;
+                    }
+
+                    if ("transfer-members".equals(action)) {
+                        int sourceId = Integer.parseInt(body.getOrDefault("sourceHouseholdId", "0"));
+                        int targetId = Integer.parseInt(body.getOrDefault("targetHouseholdId", "0"));
+                        List<Integer> movingIds = parseIntList(body.getOrDefault("movingIds", ""));
+                        String newStatus = body.getOrDefault("newStatus", "").trim();
+                        if (sourceId <= 0 || targetId <= 0 || sourceId == targetId) {
+                            throw new IllegalArgumentException("Sổ hộ khẩu nguồn và đích phải hợp lệ và khác nhau.");
+                        }
+                        if (movingIds.isEmpty()) {
+                            throw new IllegalArgumentException("Vui lòng chọn ít nhất một nhân khẩu để chuyển khẩu.");
+                        }
+                        String sourceCode = requireHouseholdCode(conn, sourceId);
+                        String targetCode = requireHouseholdCode(conn, targetId);
+                        verifyResidentsBelongToHousehold(conn, movingIds, sourceId);
+
+                        try (PreparedStatement ps = conn.prepareStatement(
+                                "UPDATE residents SET household_id = ?, relation_with_owner = 'Thành viên' WHERE resident_id = ?")) {
+                            for (Integer rid : movingIds) {
+                                ps.setInt(1, targetId);
+                                ps.setInt(2, rid);
+                                ps.executeUpdate();
+                            }
+                        }
+                        if (!newStatus.isEmpty()) {
+                            try (PreparedStatement ps = conn.prepareStatement(
+                                    "UPDATE residents SET status = ? WHERE resident_id = ?")) {
+                                for (Integer rid : movingIds) {
+                                    ps.setString(1, newStatus);
+                                    ps.setInt(2, rid);
+                                    ps.executeUpdate();
+                                }
+                            }
+                        }
+                        reopenHouseholdIfHasMembers(conn, targetId, movingIds.get(0));
+                        clearOwnerIfMoved(conn, sourceId, movingIds);
+                        closeHouseholdIfEmpty(conn, sourceId, "TRANSFERRED");
+
+                        insertHouseholdHistory(conn, sourceId, sourceCode, "TRANSFER",
+                                "Chuyển khẩu " + movingIds.size() + " nhân khẩu sang hộ " + targetCode);
+                        insertHouseholdHistory(conn, targetId, targetCode, "TRANSFER",
+                                "Tiếp nhận " + movingIds.size() + " nhân khẩu từ hộ " + sourceCode);
+                        AuditLogDAO.record(conn, u.getUsername(), u.getRole(), "TRANSFER_RESIDENTS", "HOUSEHOLD",
+                                targetCode, "Chuyển khẩu " + movingIds.size() + " nhân khẩu từ " + sourceCode + " sang " + targetCode);
+                        conn.commit();
+                        sendJson(ex, 200, "{\"ok\":true}");
+                        return;
+                    }
+
+                    if ("delete".equals(action)) {
+                        int householdId = Integer.parseInt(body.getOrDefault("householdId", "0"));
+                        if (householdId <= 0) throw new IllegalArgumentException("Mã sổ hộ khẩu không hợp lệ.");
+                        String hhCode;
+                        String hhStatus;
+                        try (PreparedStatement ps = conn.prepareStatement(
+                                "SELECT household_code, status FROM households WHERE household_id = ?")) {
+                            ps.setInt(1, householdId);
+                            try (ResultSet rs = ps.executeQuery()) {
+                                if (!rs.next()) throw new IllegalArgumentException("Không tìm thấy sổ hộ khẩu.");
+                                hhCode = rs.getString("household_code");
+                                hhStatus = rs.getString("status");
+                            }
+                        }
+                        if (!"MOVED".equalsIgnoreCase(hhStatus) && !"TRANSFERRED".equalsIgnoreCase(hhStatus)) {
+                            throw new IllegalStateException("Chỉ được phép xóa sổ hộ khẩu ở trạng thái MOVED hoặc TRANSFERRED.");
+                        }
+                        try (PreparedStatement ps = conn.prepareStatement(
+                                "SELECT COUNT(*) FROM residents WHERE household_id = ?")) {
+                            ps.setInt(1, householdId);
+                            try (ResultSet rs = ps.executeQuery()) {
+                                if (rs.next() && rs.getInt(1) > 0) {
+                                    throw new IllegalStateException("Không thể xóa vì sổ hộ khẩu vẫn còn thành viên.");
+                                }
+                            }
+                        }
+                        ensureNoUnpaidInvoices(conn, householdId, "xóa sổ hộ khẩu");
+                        insertHouseholdHistory(conn, householdId, hhCode, "DELETE",
+                                "Xóa vĩnh viễn sổ hộ khẩu " + hhCode + " ở trạng thái " + hhStatus);
+                        try (PreparedStatement ps = conn.prepareStatement("DELETE FROM households WHERE household_id = ?")) {
+                            ps.setInt(1, householdId);
+                            ps.executeUpdate();
+                        }
+                        AuditLogDAO.record(conn, u.getUsername(), u.getRole(), "DELETE_HOUSEHOLD", "HOUSEHOLD",
+                                hhCode, "Xóa sổ hộ khẩu " + hhCode);
+                        conn.commit();
+                        sendJson(ex, 200, "{\"ok\":true}");
+                        return;
+                    }
+
+                    throw new IllegalArgumentException("Hành động hộ khẩu không hợp lệ.");
+                } catch (Exception txEx) {
+                    try {
+                        conn.rollback();
+                    } catch (SQLException ignored) {
+                    }
+                    int status = (txEx instanceof IllegalStateException && txEx.getMessage() != null
+                            && txEx.getMessage().contains("đã tồn tại")) ? 409 : 400;
+                    sendJson(ex, status, "{\"error\":\"" + esc(txEx.getMessage()) + "\"}");
+                    return;
+                } finally {
+                    try {
+                        conn.setAutoCommit(prevAuto);
+                    } catch (SQLException ignored) {
+                    }
+                }
+            }
+
+            String sql = """
+                    SELECT h.household_id, h.household_code, h.apartment_id, a.room_number,
+                           h.owner_resident_id, r.full_name AS owner_name,
+                           r.id_card AS owner_cccd, h.date_issued, h.status,
+                           (SELECT COUNT(*) FROM residents res WHERE res.household_id = h.household_id) AS member_count
+                      FROM households h
+                      JOIN apartments a ON a.apartment_id = h.apartment_id
+                      LEFT JOIN residents r ON r.resident_id = h.owner_resident_id
+                     ORDER BY h.household_id ASC""";
             boolean unlocked = isIdCardUnlocked(ex);
             StringBuilder sb = new StringBuilder("{\"idCardUnlocked\":").append(unlocked).append(",\"households\":[");
-            boolean first = true;
-            while (rs.next()) {
-                if (!first) sb.append(',');
-                first = false;
-                Date d = rs.getDate("date_issued");
-                sb.append("{\"householdId\":").append(rs.getInt("household_id"))
-                        .append(",\"householdCode\":\"").append(esc(rs.getString("household_code"))).append('"')
-                        .append(",\"roomNumber\":\"").append(esc(rs.getString("room_number"))).append('"')
-                        .append(",\"ownerName\":\"").append(esc(rs.getString("owner_name"))).append('"')
-                        .append(",\"ownerCccd\":\"").append(esc(formatIdCardForResponse(ex, rs.getString("owner_cccd")))).append('"')
-                        .append(",\"dateIssued\":\"").append(d == null ? "" : d.toString()).append('"')
-                        .append(",\"status\":\"").append(esc(rs.getString("status"))).append('"')
-                        .append(",\"memberCount\":").append(rs.getInt("member_count")).append('}');
+            try (PreparedStatement ps = conn.prepareStatement(sql);
+                 ResultSet rs = ps.executeQuery()) {
+                boolean first = true;
+                while (rs.next()) {
+                    if (!first) sb.append(',');
+                    first = false;
+                    Date d = rs.getDate("date_issued");
+                    int ownerId = rs.getInt("owner_resident_id");
+                    boolean ownerNull = rs.wasNull();
+                    sb.append("{\"householdId\":").append(rs.getInt("household_id"))
+                            .append(",\"householdCode\":\"").append(esc(rs.getString("household_code"))).append('"')
+                            .append(",\"apartmentId\":").append(rs.getInt("apartment_id"))
+                            .append(",\"roomNumber\":\"").append(esc(rs.getString("room_number"))).append('"')
+                            .append(",\"ownerResidentId\":").append(ownerNull ? "null" : ownerId)
+                            .append(",\"ownerName\":\"").append(esc(rs.getString("owner_name"))).append('"')
+                            .append(",\"ownerCccd\":\"").append(esc(formatIdCardForResponse(ex, rs.getString("owner_cccd")))).append('"')
+                            .append(",\"dateIssued\":\"").append(d == null ? "" : d.toString()).append('"')
+                            .append(",\"status\":\"").append(esc(rs.getString("status"))).append('"')
+                            .append(",\"memberCount\":").append(rs.getInt("member_count")).append('}');
+                }
+            }
+            sb.append("],\"apartments\":[");
+            String aptSql = """
+                    SELECT a.apartment_id, a.room_number, a.floor, a.status,
+                           EXISTS(SELECT 1 FROM households h WHERE h.apartment_id = a.apartment_id AND h.status = 'ACTIVE') AS has_active
+                      FROM apartments a
+                     ORDER BY a.floor, a.room_number""";
+            try (PreparedStatement ps = conn.prepareStatement(aptSql);
+                 ResultSet rs = ps.executeQuery()) {
+                boolean first = true;
+                while (rs.next()) {
+                    if (!first) sb.append(',');
+                    first = false;
+                    sb.append("{\"apartmentId\":").append(rs.getInt("apartment_id"))
+                            .append(",\"roomNumber\":\"").append(esc(rs.getString("room_number"))).append('"')
+                            .append(",\"floor\":").append(rs.getInt("floor"))
+                            .append(",\"status\":\"").append(esc(rs.getString("status"))).append('"')
+                            .append(",\"hasActiveHousehold\":").append(rs.getBoolean("has_active")).append('}');
+                }
+            }
+            sb.append("],\"unassignedResidents\":[");
+            String unSql = """
+                    SELECT resident_id, full_name, dob, status
+                      FROM residents
+                     WHERE household_id IS NULL AND status <> 'Đã qua đời'
+                     ORDER BY resident_id DESC""";
+            try (PreparedStatement ps = conn.prepareStatement(unSql);
+                 ResultSet rs = ps.executeQuery()) {
+                boolean first = true;
+                while (rs.next()) {
+                    if (!first) sb.append(',');
+                    first = false;
+                    Date dob = rs.getDate("dob");
+                    sb.append("{\"residentId\":").append(rs.getInt("resident_id"))
+                            .append(",\"fullName\":\"").append(esc(rs.getString("full_name"))).append('"')
+                            .append(",\"dob\":\"").append(dob == null ? "" : dob.toString()).append('"')
+                            .append(",\"status\":\"").append(esc(rs.getString("status"))).append("\"}");
+                }
             }
             sb.append("]}");
             sendJson(ex, 200, sb.toString());
         } catch (SQLException e) {
             sendJson(ex, 500, "{\"error\":\"" + esc(e.getMessage()) + "\"}");
         }
+    }
+
+    private void handleHouseholdHistory(HttpExchange ex) throws IOException {
+        User u = requireFeature(ex, Feature.HOUSEHOLD_MANAGEMENT);
+        if (u == null) return;
+        Map<String, String> q = parseQuery(ex.getRequestURI().getRawQuery());
+        int hid = Integer.parseInt(q.getOrDefault("householdId", "0"));
+        try (Connection conn = DbConfigHelper.openConnection()) {
+            ensureHouseholdHistoryTable(conn);
+            StringBuilder sb = new StringBuilder("{\"history\":[");
+            try (PreparedStatement ps = conn.prepareStatement(
+                    "SELECT action_type, description, created_at FROM household_history WHERE household_id = ? ORDER BY created_at DESC, history_id DESC")) {
+                ps.setInt(1, hid);
+                try (ResultSet rs = ps.executeQuery()) {
+                    boolean first = true;
+                    while (rs.next()) {
+                        if (!first) sb.append(',');
+                        first = false;
+                        java.sql.Timestamp ts = rs.getTimestamp("created_at");
+                        sb.append("{\"actionType\":\"").append(esc(rs.getString("action_type"))).append('"')
+                                .append(",\"description\":\"").append(esc(rs.getString("description"))).append('"')
+                                .append(",\"createdAt\":\"").append(ts == null ? "" : esc(DT_FMT.format(ts.toLocalDateTime()))).append("\"}");
+                    }
+                }
+            }
+            sb.append("]}");
+            sendJson(ex, 200, sb.toString());
+        } catch (SQLException e) {
+            sendJson(ex, 500, "{\"error\":\"" + esc(e.getMessage()) + "\"}");
+        }
+    }
+
+    private static void ensureHouseholdHistoryTable(Connection conn) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement("""
+                CREATE TABLE IF NOT EXISTS household_history (
+                    history_id SERIAL PRIMARY KEY,
+                    household_id INT NOT NULL,
+                    household_code VARCHAR(50) NOT NULL,
+                    action_type VARCHAR(50) NOT NULL,
+                    description TEXT,
+                    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+                )""")) {
+            ps.executeUpdate();
+        }
+    }
+
+    private static void insertHouseholdHistory(Connection conn, int householdId, String code,
+                                               String actionType, String description) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement(
+                "INSERT INTO household_history (household_id, household_code, action_type, description) VALUES (?, ?, ?, ?)")) {
+            ps.setInt(1, householdId);
+            ps.setString(2, code);
+            ps.setString(3, actionType);
+            ps.setString(4, description);
+            ps.executeUpdate();
+        }
+    }
+
+    private static String requireHouseholdCode(Connection conn, int householdId) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement("SELECT household_code FROM households WHERE household_id = ?")) {
+            ps.setInt(1, householdId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) return rs.getString(1);
+            }
+        }
+        throw new IllegalArgumentException("Không tìm thấy sổ hộ khẩu (ID: " + householdId + ").");
+    }
+
+    private static void ensureApartmentHasNoActiveHousehold(Connection conn, int apartmentId) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement(
+                "SELECT household_code FROM households WHERE apartment_id = ? AND status = 'ACTIVE'")) {
+            ps.setInt(1, apartmentId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    throw new IllegalStateException("Căn hộ này đã có sổ hộ khẩu đang hoạt động ("
+                            + rs.getString(1) + "). Không thể lập thêm hộ khẩu mới!");
+                }
+            }
+        }
+    }
+
+    private static void ensureNoUnpaidInvoices(Connection conn, int householdId, String actionLabel) throws SQLException {
+        String sql = """
+                SELECT COUNT(*)
+                  FROM bills b
+                  JOIN households h ON h.apartment_id = b.apartment_id
+                 WHERE h.household_id = ?
+                   AND (COALESCE(b.debt_amount, 0) > 0
+                        OR COALESCE(b.payment_status, '') NOT IN ('Đã nộp', 'PAID'))""";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, householdId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next() && rs.getInt(1) > 0) {
+                    throw new IllegalStateException("Hộ khẩu hiện còn " + rs.getInt(1)
+                            + " hóa đơn chưa thanh toán. Vui lòng tất toán công nợ trước khi " + actionLabel + "!");
+                }
+            }
+        }
+    }
+
+    private static void verifyResidentsBelongToHousehold(Connection conn, List<Integer> residentIds, int householdId)
+            throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement(
+                "SELECT household_id FROM residents WHERE resident_id = ?")) {
+            for (Integer rid : residentIds) {
+                ps.setInt(1, rid);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (!rs.next() || rs.getInt(1) != householdId) {
+                        throw new IllegalArgumentException("Nhân khẩu ID " + rid + " không thuộc hộ khẩu nguồn.");
+                    }
+                }
+            }
+        }
+    }
+
+    private static void clearOwnerIfMoved(Connection conn, int householdId, List<Integer> movedIds) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement(
+                "UPDATE households SET owner_resident_id = NULL WHERE household_id = ? AND owner_resident_id = ?")) {
+            for (Integer rid : movedIds) {
+                ps.setInt(1, householdId);
+                ps.setInt(2, rid);
+                ps.executeUpdate();
+            }
+        }
+    }
+
+    private static void reopenHouseholdIfHasMembers(Connection conn, int targetHouseholdId, int fallbackOwnerId)
+            throws SQLException {
+        String status = null;
+        Integer apartmentId = null;
+        Integer ownerId = null;
+        try (PreparedStatement ps = conn.prepareStatement(
+                "SELECT status, apartment_id, owner_resident_id FROM households WHERE household_id = ?")) {
+            ps.setInt(1, targetHouseholdId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    status = rs.getString("status");
+                    int a = rs.getInt("apartment_id");
+                    if (!rs.wasNull() && a > 0) apartmentId = a;
+                    int o = rs.getInt("owner_resident_id");
+                    if (!rs.wasNull() && o > 0) ownerId = o;
+                }
+            }
+        }
+        boolean needActivate = status != null && !"ACTIVE".equalsIgnoreCase(status);
+        boolean needOwner = ownerId == null && fallbackOwnerId > 0;
+        if (needActivate && apartmentId != null) {
+            ensureApartmentHasNoActiveHousehold(conn, apartmentId);
+        }
+        if (needActivate || needOwner) {
+            try (PreparedStatement ps = conn.prepareStatement(
+                    "UPDATE households SET status = 'ACTIVE', owner_resident_id = ? WHERE household_id = ?")) {
+                Integer finalOwner = ownerId != null ? ownerId : (fallbackOwnerId > 0 ? fallbackOwnerId : null);
+                if (finalOwner != null) ps.setInt(1, finalOwner);
+                else ps.setNull(1, java.sql.Types.INTEGER);
+                ps.setInt(2, targetHouseholdId);
+                ps.executeUpdate();
+            }
+            if (needOwner) {
+                try (PreparedStatement ps = conn.prepareStatement(
+                        "UPDATE residents SET relation_with_owner = 'Chủ hộ' WHERE resident_id = ?")) {
+                    ps.setInt(1, fallbackOwnerId);
+                    ps.executeUpdate();
+                }
+            }
+        }
+        if (apartmentId != null && needActivate) {
+            try (PreparedStatement ps = conn.prepareStatement(
+                    "UPDATE apartments SET status = 'OCCUPIED' WHERE apartment_id = ?")) {
+                ps.setInt(1, apartmentId);
+                ps.executeUpdate();
+            }
+        }
+    }
+
+    private static void closeHouseholdIfEmpty(Connection conn, int householdId, String newStatus) throws SQLException {
+        int remaining = 0;
+        try (PreparedStatement ps = conn.prepareStatement("SELECT COUNT(*) FROM residents WHERE household_id = ?")) {
+            ps.setInt(1, householdId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) remaining = rs.getInt(1);
+            }
+        }
+        if (remaining > 0) return;
+
+        Integer aptId = null;
+        try (PreparedStatement ps = conn.prepareStatement("SELECT apartment_id FROM households WHERE household_id = ?")) {
+            ps.setInt(1, householdId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    int a = rs.getInt(1);
+                    if (!rs.wasNull() && a > 0) aptId = a;
+                }
+            }
+        }
+        try (PreparedStatement ps = conn.prepareStatement(
+                "UPDATE households SET status = ?, owner_resident_id = NULL WHERE household_id = ?")) {
+            ps.setString(1, newStatus);
+            ps.setInt(2, householdId);
+            ps.executeUpdate();
+        }
+        if (aptId != null) {
+            syncApartmentVacantIfNoActiveHousehold(conn, aptId);
+        }
+    }
+
+    private static void syncApartmentVacantIfNoActiveHousehold(Connection conn, int apartmentId) throws SQLException {
+        int activeCount = 0;
+        try (PreparedStatement ps = conn.prepareStatement(
+                "SELECT COUNT(*) FROM households WHERE apartment_id = ? AND status = 'ACTIVE'")) {
+            ps.setInt(1, apartmentId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) activeCount = rs.getInt(1);
+            }
+        }
+        if (activeCount == 0) {
+            try (PreparedStatement ps = conn.prepareStatement(
+                    "UPDATE apartments SET status = 'VACANT' WHERE apartment_id = ?")) {
+                ps.setInt(1, apartmentId);
+                ps.executeUpdate();
+            }
+        }
+    }
+
+    private static List<Integer> parseIntList(String csv) {
+        List<Integer> list = new ArrayList<>();
+        if (csv == null || csv.isBlank()) return list;
+        for (String part : csv.split(",")) {
+            String t = part.trim();
+            if (!t.isEmpty()) list.add(Integer.parseInt(t));
+        }
+        return list;
+    }
+
+    private static Map<Integer, String> parseRelationPairs(String raw) {
+        Map<Integer, String> map = new HashMap<>();
+        if (raw == null || raw.isBlank()) return map;
+        for (String pair : raw.split("\\|")) {
+            int colon = pair.indexOf(':');
+            if (colon > 0) {
+                int id = Integer.parseInt(pair.substring(0, colon).trim());
+                map.put(id, pair.substring(colon + 1).trim());
+            }
+        }
+        return map;
     }
 
     private void handleHouseholdMembers(HttpExchange ex) throws IOException {
@@ -1151,6 +1882,135 @@ public final class AdminWebServer {
         } catch (Exception e) {
             sendJson(ex, 400, "{\"error\":\"" + esc(e.getMessage()) + "\"}");
         }
+    }
+
+    private void handleResidentsExport(HttpExchange ex) throws IOException {
+        User u = requireFeature(ex, Feature.RESIDENT_MANAGEMENT);
+        if (u == null) return;
+        Map<String, String> q = parseQuery(ex.getRequestURI().getRawQuery());
+        String keyword = q.getOrDefault("keyword", "").trim().toLowerCase();
+        String statusFilter = q.getOrDefault("status", "Tất cả").trim();
+
+        String sql = """
+                SELECT r.resident_id, r.full_name, a.room_number, h.household_code, r.dob, r.gender,
+                       r.relation_with_owner, r.id_card, r.phone, r.occupation, r.hometown, r.status
+                  FROM residents r
+                  LEFT JOIN households h ON h.household_id = r.household_id
+                  LEFT JOIN apartments a ON a.apartment_id = h.apartment_id
+                 ORDER BY r.resident_id ASC""";
+
+        try (Connection conn = DbConfigHelper.openConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            byte[] xlsx;
+            int exported = 0;
+            try (Workbook wb = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+                Sheet sheet = wb.createSheet("Danh sách Cư dân");
+                org.apache.poi.ss.usermodel.Font titleFont = wb.createFont();
+                titleFont.setBold(true);
+                titleFont.setFontHeightInPoints((short) 13);
+                org.apache.poi.ss.usermodel.CellStyle titleStyle = wb.createCellStyle();
+                titleStyle.setFont(titleFont);
+
+                Row titleRow = sheet.createRow(0);
+                org.apache.poi.ss.usermodel.Cell titleCell = titleRow.createCell(0);
+                titleCell.setCellValue("DANH SÁCH THÔNG TIN CƯ DÂN CHUNG CƯ BLUE MOON");
+                titleCell.setCellStyle(titleStyle);
+
+                sheet.createRow(1).createCell(0).setCellValue(
+                        "Ngày xuất: " + DATE_FMT.format(LocalDate.now())
+                                + "  |  Trạng thái lọc: " + statusFilter
+                                + (keyword.isEmpty() ? "" : "  |  Từ khóa: " + keyword));
+
+                org.apache.poi.ss.usermodel.Font hFont = wb.createFont();
+                hFont.setBold(true);
+                hFont.setColor(org.apache.poi.ss.usermodel.IndexedColors.WHITE.getIndex());
+                org.apache.poi.ss.usermodel.CellStyle hStyle = wb.createCellStyle();
+                hStyle.setFont(hFont);
+                hStyle.setFillForegroundColor(org.apache.poi.ss.usermodel.IndexedColors.DARK_BLUE.getIndex());
+                hStyle.setFillPattern(org.apache.poi.ss.usermodel.FillPatternType.SOLID_FOREGROUND);
+
+                Row header = sheet.createRow(3);
+                String[] cols = {"ID", "Họ và tên", "Phòng", "Mã hộ khẩu", "Ngày sinh", "Giới tính",
+                        "Quan hệ với chủ hộ", "CCCD/CMND", "Số điện thoại", "Nghề nghiệp", "Quê quán", "Trạng thái"};
+                for (int i = 0; i < cols.length; i++) {
+                    org.apache.poi.ss.usermodel.Cell c = header.createCell(i);
+                    c.setCellValue(cols[i]);
+                    c.setCellStyle(hStyle);
+                }
+
+                int rowIdx = 4;
+                while (rs.next()) {
+                    String st = rs.getString("status");
+                    if (!"Tất cả".equals(statusFilter) && !statusFilter.equals(st)) {
+                        continue;
+                    }
+                    String fullName = rs.getString("full_name");
+                    String room = rs.getString("room_number");
+                    String hhCode = rs.getString("household_code");
+                    String maskedCccd = formatIdCardForResponse(ex, rs.getString("id_card"));
+                    String phone = rs.getString("phone");
+
+                    if (!keyword.isEmpty()) {
+                        boolean match = containsIgnoreCase(fullName, keyword)
+                                || containsIgnoreCase(room, keyword)
+                                || containsIgnoreCase(maskedCccd, keyword)
+                                || containsIgnoreCase(phone, keyword)
+                                || containsIgnoreCase(hhCode, keyword);
+                        if (!match) continue;
+                    }
+
+                    Date dob = rs.getDate("dob");
+                    Row row = sheet.createRow(rowIdx++);
+                    row.createCell(0).setCellValue(rs.getInt("resident_id"));
+                    row.createCell(1).setCellValue(safeExcelText(fullName));
+                    row.createCell(2).setCellValue(safeExcelText(room));
+                    row.createCell(3).setCellValue(safeExcelText(hhCode));
+                    row.createCell(4).setCellValue(dob == null ? "" : dob.toString());
+                    row.createCell(5).setCellValue(safeExcelText(rs.getString("gender")));
+                    row.createCell(6).setCellValue(safeExcelText(rs.getString("relation_with_owner")));
+                    row.createCell(7).setCellValue(safeExcelText(maskedCccd));
+                    row.createCell(8).setCellValue(safeExcelText(phone));
+                    row.createCell(9).setCellValue(safeExcelText(rs.getString("occupation")));
+                    row.createCell(10).setCellValue(safeExcelText(rs.getString("hometown")));
+                    row.createCell(11).setCellValue(safeExcelText(st));
+                    exported++;
+                }
+                sheet.createFreezePane(0, 4);
+                for (int i = 0; i < cols.length; i++) {
+                    sheet.autoSizeColumn(i);
+                }
+                wb.write(out);
+                xlsx = out.toByteArray();
+            }
+
+            AuditLogDAO.record(conn, u.getUsername(), u.getRole(), "EXPORT_RESIDENTS_EXCEL", "RESIDENT",
+                    statusFilter, "Xuất Excel danh sách cư dân (" + exported + " bản ghi)");
+
+            String filename = "DanhSachCuDan_" + LocalDate.now() + ".xlsx";
+            ex.getResponseHeaders().set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+            ex.getResponseHeaders().set("Content-Disposition", "attachment; filename=\"" + filename + "\"");
+            ex.sendResponseHeaders(200, xlsx.length);
+            ex.getResponseBody().write(xlsx);
+            ex.close();
+        } catch (SQLException e) {
+            sendJson(ex, 500, "{\"error\":\"" + esc(e.getMessage()) + "\"}");
+        }
+    }
+
+    private static boolean containsIgnoreCase(String value, String needleLower) {
+        return value != null && value.toLowerCase().contains(needleLower);
+    }
+
+    private static String safeExcelText(String value) {
+        if (value == null) return "";
+        if (!value.isEmpty()) {
+            char first = value.charAt(0);
+            if (first == '=' || first == '+' || first == '-' || first == '@' || first == '\t' || first == '\r') {
+                return "'" + value;
+            }
+        }
+        return value;
     }
 
     private void handleDemographics(HttpExchange ex) throws IOException {
@@ -1982,25 +2842,196 @@ public final class AdminWebServer {
     private void handleUsers(HttpExchange ex) throws IOException {
         User u = requireFeature(ex, Feature.USER_MANAGEMENT);
         if (u == null) return;
-        try (Connection conn = DbConfigHelper.openConnection();
-             PreparedStatement ps = conn.prepareStatement(
-                     "SELECT user_id, username, full_name, role, status, created_at FROM users ORDER BY user_id");
-             ResultSet rs = ps.executeQuery()) {
-            StringBuilder sb = new StringBuilder("{\"users\":[");
-            boolean first = true;
-            while (rs.next()) {
-                if (!first) sb.append(',');
-                first = false;
-                sb.append("{\"userId\":").append(rs.getInt("user_id"))
-                        .append(",\"username\":\"").append(esc(rs.getString("username"))).append('"')
-                        .append(",\"fullName\":\"").append(esc(rs.getString("full_name"))).append('"')
-                        .append(",\"role\":\"").append(esc(rs.getString("role"))).append('"')
-                        .append(",\"status\":\"").append(esc(rs.getString("status"))).append("\"}");
+        try (Connection conn = DbConfigHelper.openConnection()) {
+            if ("POST".equalsIgnoreCase(ex.getRequestMethod())) {
+                Map<String, String> body = parseFlatJson(readBody(ex));
+                String action = body.getOrDefault("action", "").trim();
+                if ("create".equals(action)) {
+                    String username = body.getOrDefault("username", "").trim();
+                    String password = body.getOrDefault("password", "");
+                    String fullName = body.getOrDefault("fullName", "").trim();
+                    String role = body.getOrDefault("role", "").trim();
+                    if (!username.matches("^[A-Za-z0-9_.]{3,50}$")) {
+                        sendJson(ex, 400, "{\"error\":\"Tên đăng nhập gồm 3-50 ký tự: chữ, số, dấu gạch dưới hoặc dấu chấm.\"}");
+                        return;
+                    }
+                    if (password.length() < 6) {
+                        sendJson(ex, 400, "{\"error\":\"Mật khẩu phải có ít nhất 6 ký tự.\"}");
+                        return;
+                    }
+                    if (fullName.isEmpty() || fullName.length() > 100) {
+                        sendJson(ex, 400, "{\"error\":\"Họ tên không được để trống và tối đa 100 ký tự.\"}");
+                        return;
+                    }
+                    if (!User.ROLE_ADMIN.equals(role) && !User.ROLE_ACCOUNTANT.equals(role)
+                            && !User.ROLE_MANAGER.equals(role)) {
+                        sendJson(ex, 400, "{\"error\":\"Vai trò không hợp lệ.\"}");
+                        return;
+                    }
+                    if (findUserByUsername(conn, username).isPresent()) {
+                        sendJson(ex, 409, "{\"error\":\"Tên đăng nhập \\\"" + esc(username) + "\\\" đã tồn tại.\"}");
+                        return;
+                    }
+                    int newId;
+                    try (PreparedStatement ps = conn.prepareStatement(
+                            "INSERT INTO users (username, password_hash, full_name, role, status) VALUES (?, ?, ?, ?, 'ACTIVE') RETURNING user_id")) {
+                        ps.setString(1, username);
+                        ps.setString(2, PasswordUtils.hashPassword(password));
+                        ps.setString(3, fullName);
+                        ps.setString(4, role);
+                        try (ResultSet rs = ps.executeQuery()) {
+                            rs.next();
+                            newId = rs.getInt(1);
+                        }
+                    } catch (SQLException sqlEx) {
+                        if ("23505".equals(sqlEx.getSQLState())) {
+                            sendJson(ex, 409, "{\"error\":\"Tên đăng nhập \\\"" + esc(username) + "\\\" đã tồn tại.\"}");
+                            return;
+                        }
+                        throw sqlEx;
+                    }
+                    AuditLogDAO.record(conn, u.getUsername(), u.getRole(), "CREATE_USER", "USER",
+                            username, "Tạo tài khoản mới: " + username + " (" + PermissionUtils.roleDisplayName(role) + ")");
+                    sendJson(ex, 201, "{\"ok\":true,\"userId\":" + newId + "}");
+                    return;
+                }
+
+                int targetId = Integer.parseInt(body.getOrDefault("userId", "0"));
+                if (targetId <= 0) {
+                    sendJson(ex, 400, "{\"error\":\"Mã tài khoản không hợp lệ.\"}");
+                    return;
+                }
+                User target = findUserById(conn, targetId).orElse(null);
+                if (target == null) {
+                    sendJson(ex, 404, "{\"error\":\"Không tìm thấy tài khoản.\"}");
+                    return;
+                }
+
+                if ("change-role".equals(action)) {
+                    String newRole = body.getOrDefault("role", "").trim();
+                    if (!User.ROLE_ADMIN.equals(newRole) && !User.ROLE_ACCOUNTANT.equals(newRole)
+                            && !User.ROLE_MANAGER.equals(newRole)) {
+                        sendJson(ex, 400, "{\"error\":\"Vai trò không hợp lệ.\"}");
+                        return;
+                    }
+                    if (targetId == u.getUserId()) {
+                        sendJson(ex, 400, "{\"error\":\"Không thể đổi quyền của chính tài khoản đang đăng nhập.\"}");
+                        return;
+                    }
+                    if (newRole.equals(target.getRole())) {
+                        sendJson(ex, 400, "{\"error\":\"Tài khoản đã có quyền này.\"}");
+                        return;
+                    }
+                    if (!User.ROLE_ADMIN.equals(newRole)
+                            && User.ROLE_ADMIN.equals(target.getRole())
+                            && User.STATUS_ACTIVE.equals(target.getStatus())
+                            && countActiveAdmins(conn) <= 1) {
+                        sendJson(ex, 400, "{\"error\":\"Không thể hạ quyền quản trị viên đang hoạt động cuối cùng.\"}");
+                        return;
+                    }
+                    try (PreparedStatement ps = conn.prepareStatement("UPDATE users SET role = ? WHERE user_id = ?")) {
+                        ps.setString(1, newRole);
+                        ps.setInt(2, targetId);
+                        ps.executeUpdate();
+                    }
+                    sessions.values().forEach(s -> {
+                        if (s.getUserId() == targetId) s.setRole(newRole);
+                    });
+                    AuditLogDAO.record(conn, u.getUsername(), u.getRole(), "CHANGE_USER_ROLE", "USER",
+                            target.getUsername(), "Đổi quyền thành " + PermissionUtils.roleDisplayName(newRole));
+                    sendJson(ex, 200, "{\"ok\":true}");
+                    return;
+                }
+
+                if ("toggle-lock".equals(action)) {
+                    boolean locking = User.STATUS_ACTIVE.equals(target.getStatus());
+                    if (locking) {
+                        if (targetId == u.getUserId()) {
+                            sendJson(ex, 400, "{\"error\":\"Không thể khóa chính tài khoản đang đăng nhập.\"}");
+                            return;
+                        }
+                        if (User.ROLE_ADMIN.equals(target.getRole()) && countActiveAdmins(conn) <= 1) {
+                            sendJson(ex, 400, "{\"error\":\"Không thể khóa quản trị viên đang hoạt động cuối cùng.\"}");
+                            return;
+                        }
+                    }
+                    String nextStatus = locking ? User.STATUS_LOCKED : User.STATUS_ACTIVE;
+                    try (PreparedStatement ps = conn.prepareStatement("UPDATE users SET status = ? WHERE user_id = ?")) {
+                        ps.setString(1, nextStatus);
+                        ps.setInt(2, targetId);
+                        ps.executeUpdate();
+                    }
+                    if (locking) {
+                        sessions.entrySet().removeIf(e -> {
+                            boolean match = e.getValue().getUserId() == targetId;
+                            if (match) unlockedIdCardTokens.remove(e.getKey());
+                            return match;
+                        });
+                    }
+                    AuditLogDAO.record(conn, u.getUsername(), u.getRole(),
+                            locking ? "LOCK_USER" : "UNLOCK_USER", "USER",
+                            target.getUsername(), (locking ? "Khóa" : "Mở khóa") + " tài khoản " + target.getUsername());
+                    sendJson(ex, 200, "{\"ok\":true,\"status\":\"" + nextStatus + "\"}");
+                    return;
+                }
+
+                sendJson(ex, 400, "{\"error\":\"Hành động không hợp lệ.\"}");
+                return;
             }
-            sb.append("]}");
-            sendJson(ex, 200, sb.toString());
-        } catch (SQLException e) {
-            sendJson(ex, 500, "{\"error\":\"" + esc(e.getMessage()) + "\"}");
+
+            try (PreparedStatement ps = conn.prepareStatement(
+                    "SELECT user_id, username, full_name, role, status, created_at FROM users ORDER BY user_id ASC");
+                 ResultSet rs = ps.executeQuery()) {
+                StringBuilder sb = new StringBuilder("{\"currentUserId\":").append(u.getUserId()).append(",\"users\":[");
+                boolean first = true;
+                while (rs.next()) {
+                    if (!first) sb.append(',');
+                    first = false;
+                    int uid = rs.getInt("user_id");
+                    String role = rs.getString("role");
+                    String status = rs.getString("status");
+                    java.sql.Timestamp ts = rs.getTimestamp("created_at");
+                    sb.append("{\"userId\":").append(uid)
+                            .append(",\"username\":\"").append(esc(rs.getString("username"))).append('"')
+                            .append(",\"fullName\":\"").append(esc(rs.getString("full_name"))).append('"')
+                            .append(",\"role\":\"").append(esc(role)).append('"')
+                            .append(",\"roleDisplay\":\"").append(esc(PermissionUtils.roleDisplayName(role))).append('"')
+                            .append(",\"status\":\"").append(esc(status)).append('"')
+                            .append(",\"statusDisplay\":\"").append(esc(PermissionUtils.statusDisplayName(status))).append('"')
+                            .append(",\"createdAt\":\"").append(ts == null ? "" : esc(DT_FMT.format(ts.toLocalDateTime()))).append('"')
+                            .append(",\"isSelf\":").append(uid == u.getUserId()).append('}');
+                }
+                sb.append("]}");
+                sendJson(ex, 200, sb.toString());
+            }
+        } catch (Exception e) {
+            sendJson(ex, 400, "{\"error\":\"" + esc(e.getMessage()) + "\"}");
+        }
+    }
+
+    private Optional<User> findUserById(Connection conn, int userId) throws SQLException {
+        String sql = "SELECT user_id, username, password_hash, full_name, role, status FROM users WHERE user_id = ?";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, userId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) return Optional.empty();
+                User u = new User();
+                u.setUserId(rs.getInt("user_id"));
+                u.setUsername(rs.getString("username"));
+                u.setPasswordHash(rs.getString("password_hash"));
+                u.setFullName(rs.getString("full_name"));
+                u.setRole(rs.getString("role"));
+                u.setStatus(rs.getString("status"));
+                return Optional.of(u);
+            }
+        }
+    }
+
+    private int countActiveAdmins(Connection conn) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement(
+                "SELECT COUNT(*) FROM users WHERE role = 'ADMIN' AND status = 'ACTIVE'");
+             ResultSet rs = ps.executeQuery()) {
+            return rs.next() ? rs.getInt(1) : 0;
         }
     }
 
