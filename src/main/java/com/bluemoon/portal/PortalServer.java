@@ -120,6 +120,7 @@ public final class PortalServer {
         server.createContext("/api/resident/bills/detail", this::handleResidentBillDetail);
         server.createContext("/api/resident/bills", this::handleResidentBills);
         server.createContext("/api/resident/maintenance", this::handleResidentMaintenance);
+        server.createContext("/api/resident/floor-plan", this::handleResidentFloorPlan);
         server.createContext("/api/resident/dashboard", this::handleResidentDashboard);
         server.createContext("/api/feedbacks", this::handleFeedbacks);
         server.createContext("/api/bookings", this::handleBookings);
@@ -442,6 +443,40 @@ public final class PortalServer {
         try (Connection conn = DbConfigHelper.openConnection()) {
             List<MaintenanceTask> list = operationsDAO.findMaintenanceTasks(conn);
             sendJson(ex, 200, maintenanceJson(list));
+        } catch (SQLException e) {
+            sendJson(ex, 500, "{\"error\":\"" + esc(e.getMessage()) + "\"}");
+        }
+    }
+
+    /** Trả sơ đồ kiến trúc các tầng cho cư dân; chỉ kèm tên chủ hộ & công nợ cho căn hộ của chính người đăng nhập. */
+    private void handleResidentFloorPlan(HttpExchange ex) throws IOException {
+        ResidentAccount acc = requireAuth(ex);
+        if (acc == null) return;
+        try (Connection conn = DbConfigHelper.openConnection()) {
+            List<FloorApartmentCard> apts = operationsDAO.getFloorMap(conn);
+            List<MaintenanceTask> maint = operationsDAO.findMaintenanceTasks(conn);
+
+            StringBuilder sb = new StringBuilder("{");
+            sb.append("\"myRoom\":\"").append(esc(acc.roomNumber())).append('"')
+                    .append(",\"apartments\":[");
+            for (int i = 0; i < apts.size(); i++) {
+                FloorApartmentCard a = apts.get(i);
+                boolean mine = a.apartmentId() == acc.apartmentId();
+                if (i > 0) sb.append(',');
+                sb.append("{\"roomNumber\":\"").append(esc(a.roomNumber())).append('"')
+                        .append(",\"floor\":").append(a.floor())
+                        .append(",\"areaM2\":").append(a.areaM2())
+                        .append(",\"status\":\"").append(esc(a.apartmentStatus())).append('"')
+                        .append(",\"isMine\":").append(mine);
+                if (mine) {
+                    sb.append(",\"ownerName\":\"").append(esc(acc.fullName())).append('"')
+                            .append(",\"debtAmount\":").append(a.latestDebt() == null ? 0 : a.latestDebt())
+                            .append(",\"paymentStatus\":\"").append(esc(a.paymentStatus() == null ? "Chưa lập HĐ" : a.paymentStatus())).append('"');
+                }
+                sb.append('}');
+            }
+            sb.append("],\"maintenance\":").append(maintenanceJson(maint)).append('}');
+            sendJson(ex, 200, sb.toString());
         } catch (SQLException e) {
             sendJson(ex, 500, "{\"error\":\"" + esc(e.getMessage()) + "\"}");
         }

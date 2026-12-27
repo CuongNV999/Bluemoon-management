@@ -41,7 +41,14 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.Arc;
+import javafx.scene.shape.ArcType;
+import javafx.scene.shape.Line;
+import javafx.scene.shape.Rectangle;
 import javafx.stage.FileChooser;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
@@ -425,57 +432,154 @@ public class ApartmentController {
                 .collect(Collectors.groupingBy(Apartment::getFloor, TreeMap::new, Collectors.toList()));
 
         for (Map.Entry<Integer, List<Apartment>> entry : byFloor.entrySet()) {
-            VBox floorBox = new VBox(8.0);
-            floorBox.getStyleClass().add("card-panel");
-            floorBox.setPadding(new Insets(12));
-
-            Label lblFloor = new Label("Tầng " + entry.getKey() + " (" + entry.getValue().size() + " căn)");
-            lblFloor.setStyle("-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #1e3a8a;");
-
-            FlowPane grid = new FlowPane(10.0, 10.0);
-            for (Apartment apt : entry.getValue()) {
-                grid.getChildren().add(createApartmentCard(apt));
-            }
-
-            floorBox.getChildren().addAll(lblFloor, grid);
-            vboxFloorMap.getChildren().add(floorBox);
+            vboxFloorMap.getChildren().add(buildArchitecturalFloorPlan(entry.getKey(), entry.getValue()));
         }
     }
 
-    private VBox createApartmentCard(Apartment apt) {
-        String status = apt.getStatus() != null ? apt.getStatus().toUpperCase() : "VACANT";
-        String bgColor, borderColor, textColor;
-        switch (status) {
-            case "OCCUPIED" -> {
-                bgColor = "#dcfce7"; borderColor = "#16a34a"; textColor = "#14532d";
-            }
-            case "MAINTENANCE" -> {
-                bgColor = "#ffedd5"; borderColor = "#ea580c"; textColor = "#7c2d12";
-            }
-            default -> {
-                bgColor = "#f1f5f9"; borderColor = "#94a3b8"; textColor = "#334155";
-            }
+    /** Vẽ sơ đồ kiến trúc tòa nhà mô tả từng tầng (dãy Bắc/Nam, hành lang EXIT, thang bộ, PCCC, thang máy và cung cửa). */
+    private VBox buildArchitecturalFloorPlan(int floor, List<Apartment> rooms) {
+        VBox sheet = new VBox(8.0);
+        sheet.setPadding(new Insets(12.0));
+        sheet.setStyle("-fx-background-color: #ffffff; -fx-border-color: #1d4ed8; -fx-border-width: 2; "
+                + "-fx-border-radius: 8; -fx-background-radius: 8;");
+
+        HBox cadHeader = new HBox(10.0);
+        cadHeader.setAlignment(Pos.CENTER_LEFT);
+        Label leftStairLbl = new Label("▲ EXIT STAIRCASE (THANG BỘ TRÁI)");
+        leftStairLbl.setStyle("-fx-text-fill: #dc2626; -fx-font-weight: bold; -fx-font-size: 10.5px;");
+        Region spA = new Region(); HBox.setHgrow(spA, Priority.ALWAYS);
+        Label centerLbl = new Label("PLAN VIEW: TẦNG " + floor + " (" + rooms.size() + " CĂN HỘ)");
+        centerLbl.setStyle("-fx-text-fill: #1d4ed8; -fx-font-weight: bold; -fx-font-size: 12.5px;");
+        Region spB = new Region(); HBox.setHgrow(spB, Priority.ALWAYS);
+        Label rightStairLbl = new Label("▲ EXIT STAIRCASE (THANG BỘ PHẢI)");
+        rightStairLbl.setStyle("-fx-text-fill: #dc2626; -fx-font-weight: bold; -fx-font-size: 10.5px;");
+        cadHeader.getChildren().addAll(leftStairLbl, spA, centerLbl, spB, rightStairLbl);
+
+        int split = (rooms.size() + 1) / 2;
+        List<Apartment> north = rooms.subList(0, split);
+        List<Apartment> south = rooms.subList(split, rooms.size());
+
+        VBox frame = new VBox(0.0);
+        frame.setStyle("-fx-border-color: #1d4ed8; -fx-border-width: 2.2;");
+
+        // Dãy Bắc
+        HBox northRow = new HBox(0.0);
+        northRow.setMinHeight(104.0);
+        northRow.getChildren().add(buildCoreZoneBox("EXIT STAIRS", "FLL · FIRE"));
+        for (Apartment apt : north) {
+            VBox room = createArchitecturalRoom(apt, true);
+            HBox.setHgrow(room, Priority.ALWAYS);
+            northRow.getChildren().add(room);
+        }
+        northRow.getChildren().add(buildCoreZoneBox("THANG MÁY", "SSL · T1 & T2"));
+
+        // Hành lang trung tâm
+        HBox corridor = new HBox(14.0);
+        corridor.setAlignment(Pos.CENTER);
+        corridor.setMinHeight(38.0);
+        corridor.setPadding(new Insets(4, 14, 4, 14));
+        corridor.setStyle("-fx-background-color: #f8fafc; -fx-border-color: #1d4ed8; -fx-border-width: 1.5 0 1.5 0;");
+        Label exitL = new Label("◀ EXIT");
+        exitL.setStyle("-fx-background-color: #1d4ed8; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 3 8; -fx-font-size: 10px;");
+        Region sp1 = new Region(); HBox.setHgrow(sp1, Priority.ALWAYS);
+        Label corrLbl = new Label("HÀNH LANG · CORRIDOR TẦNG " + floor);
+        corrLbl.setStyle("-fx-text-fill: #dc2626; -fx-font-weight: bold; -fx-font-size: 11px;");
+        Label exitMid = new Label("◀  LỐI THOÁT HIỂM  ▶");
+        exitMid.setStyle("-fx-background-color: #15803d; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 3 10; -fx-font-size: 10px;");
+        Region sp2 = new Region(); HBox.setHgrow(sp2, Priority.ALWAYS);
+        Label exitR = new Label("EXIT ▶");
+        exitR.setStyle("-fx-background-color: #1d4ed8; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 3 8; -fx-font-size: 10px;");
+        corridor.getChildren().addAll(exitL, sp1, corrLbl, exitMid, sp2, exitR);
+
+        // Dãy Nam
+        HBox southRow = new HBox(0.0);
+        southRow.setMinHeight(104.0);
+        for (Apartment apt : south) {
+            VBox room = createArchitecturalRoom(apt, false);
+            HBox.setHgrow(room, Priority.ALWAYS);
+            southRow.getChildren().add(room);
         }
 
-        VBox card = new VBox(4.0);
-        card.setAlignment(Pos.CENTER);
-        card.setPrefSize(135, 82);
-        card.setPadding(new Insets(8));
-        card.setStyle("-fx-background-color: " + bgColor + "; -fx-border-color: " + borderColor
-                + "; -fx-border-width: 1.5; -fx-border-radius: 8; -fx-background-radius: 8; -fx-cursor: hand;");
+        frame.getChildren().addAll(northRow, corridor, southRow);
+        sheet.getChildren().addAll(cadHeader, frame);
+        return sheet;
+    }
 
+    private VBox buildCoreZoneBox(String title, String sub) {
+        VBox box = new VBox(4.0);
+        box.setPrefWidth(116.0);
+        box.setMinWidth(106.0);
+        box.setAlignment(Pos.CENTER);
+        box.setPadding(new Insets(6));
+        box.setStyle("-fx-background-color: #f1f5f9; -fx-border-color: #1d4ed8; -fx-border-width: 1;");
+
+        Label t = new Label(title);
+        t.setStyle("-fx-text-fill: #1d4ed8; -fx-font-weight: bold; -fx-font-size: 10.5px;");
+
+        Pane stair = new Pane();
+        stair.setPrefSize(62, 24);
+        stair.setMaxSize(62, 24);
+        Rectangle rect = new Rectangle(0, 0, 62, 24);
+        rect.setFill(Color.WHITE);
+        rect.setStroke(Color.web("#1d4ed8"));
+        rect.setStrokeWidth(1.2);
+        stair.getChildren().add(rect);
+        for (int x = 8; x < 58; x += 7) {
+            Line ln = new Line(x, 2, x, 22);
+            ln.setStroke(Color.web("#1d4ed8"));
+            stair.getChildren().add(ln);
+        }
+
+        Label s = new Label(sub);
+        s.setStyle("-fx-text-fill: #dc2626; -fx-font-weight: bold; -fx-font-size: 10px;");
+        box.getChildren().addAll(t, stair, s);
+        return box;
+    }
+
+    private VBox createArchitecturalRoom(Apartment apt, boolean doorAtBottom) {
+        String status = apt.getStatus() != null ? apt.getStatus().toUpperCase() : "VACANT";
+        String bgColor, tagColor, tagText;
+        switch (status) {
+            case "OCCUPIED" -> { bgColor = "#dcfce7"; tagColor = "#dc2626"; tagText = "OCCUPIED SPACE"; }
+            case "MAINTENANCE" -> { bgColor = "#ffedd5"; tagColor = "#b45309"; tagText = "MAINTENANCE"; }
+            default -> { bgColor = "#f8fafc"; tagColor = "#64748b"; tagText = "VACANT (TRỐNG)"; }
+        }
+
+        VBox room = new VBox(3.0);
+        room.setAlignment(Pos.CENTER);
+        room.setPadding(new Insets(6, 8, 6, 8));
+        room.setStyle("-fx-background-color: " + bgColor + "; -fx-border-color: #1d4ed8; -fx-border-width: 1.2; -fx-cursor: hand;");
+
+        Label lblTag = new Label(tagText);
+        lblTag.setStyle("-fx-font-size: 9.5px; -fx-font-weight: bold; -fx-text-fill: " + tagColor + ";");
         Label lblRoom = new Label(apt.getRoomNumber());
-        lblRoom.setStyle("-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: " + textColor + ";");
+        lblRoom.setStyle("-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #0f172a;");
+        Label lblMeta = new Label(String.format("%.1f m² · %d XM / %d OT",
+                getAreaValue(apt), apt.getMotorbikeCount(), apt.getCarCount()));
+        lblMeta.setStyle("-fx-font-size: 11px; -fx-text-fill: #334155;");
 
-        Label lblArea = new Label(String.format("%.1f m²", getAreaValue(apt)));
-        lblArea.setStyle("-fx-font-size: 11px; -fx-text-fill: " + textColor + ";");
+        Pane doorPane = new Pane();
+        doorPane.setPrefSize(22, 11);
+        doorPane.setMaxSize(22, 11);
+        Arc arc = new Arc(4, doorAtBottom ? 10 : 1, 9, 9, doorAtBottom ? 0 : 270, 90);
+        arc.setType(ArcType.OPEN);
+        arc.setFill(Color.TRANSPARENT);
+        arc.setStroke(Color.web("#1d4ed8"));
+        arc.setStrokeWidth(1.2);
+        Line leaf = new Line(4, doorAtBottom ? 10 : 1, 4, doorAtBottom ? 1 : 10);
+        leaf.setStroke(Color.web("#1d4ed8"));
+        leaf.setStrokeWidth(1.3);
+        doorPane.getChildren().addAll(arc, leaf);
+        StackPane doorWrap = new StackPane(doorPane);
+        doorWrap.setAlignment(Pos.CENTER);
 
-        Label lblSub = new Label(status);
-        lblSub.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: " + textColor + ";");
-
-        card.getChildren().addAll(lblRoom, lblArea, lblSub);
-        card.setOnMouseClicked(e -> showApartmentPopup(apt));
-        return card;
+        if (doorAtBottom) {
+            room.getChildren().addAll(lblTag, lblRoom, lblMeta, doorWrap);
+        } else {
+            room.getChildren().addAll(doorWrap, lblTag, lblRoom, lblMeta);
+        }
+        room.setOnMouseClicked(e -> showApartmentPopup(apt));
+        return room;
     }
 
     private HBox createLegendItem(String bg, String border, String labelText) {

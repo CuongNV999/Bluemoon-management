@@ -221,6 +221,17 @@ class ProFeaturesIntegrationTest {
             assertEquals(200, maintRes.statusCode());
             assertTrue(maintRes.body().contains("Hệ thống bơm tăng áp"));
 
+            // Floor plan endpoint returns building apartments & maintenance, hiding neighbor owners/debts
+            HttpResponse<String> planRes = client.send(
+                    HttpRequest.newBuilder(URI.create(base + "/api/resident/floor-plan"))
+                            .header("Authorization", "Bearer " + token).GET().build(),
+                    HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            assertEquals(200, planRes.statusCode());
+            assertTrue(planRes.body().contains("\"myRoom\":\"P104\""));
+            assertTrue(planRes.body().contains("\"isMine\":true"));
+            assertTrue(planRes.body().contains("\"isMine\":false"));
+            assertFalse(planRes.body().contains("Nguyễn Văn An"), "Không được lộ tên chủ hộ của căn khác");
+
             HttpResponse<String> smartRes = client.send(
                     HttpRequest.newBuilder(URI.create(base + "/api/smart-meters/ingest?periodId=2&type=WATER"))
                             .GET().build(),

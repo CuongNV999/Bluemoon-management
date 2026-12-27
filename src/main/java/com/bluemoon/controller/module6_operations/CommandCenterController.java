@@ -14,6 +14,7 @@ import javafx.fxml.FXML;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
@@ -48,14 +49,7 @@ public class CommandCenterController {
     private static final String ACCOUNT_NO = "1026889999";
     private static final String ACCOUNT_NAME = "BQL CHUNG CU BLUE MOON";
 
-    @FXML private Label lblExpiringCount;
-    @FXML private Label lblVacantSub;
-    @FXML private Label lblTotalDebt;
-    @FXML private Label lblOverdueBuckets;
-    @FXML private Label lblPendingTickets;
-    @FXML private Label lblPendingBookings;
-    @FXML private Label lblMaintenanceDue;
-
+    @FXML private ComboBox<String> floorFilterCombo;
     @FXML private ToggleButton tglResidencyMode;
     @FXML private ToggleButton tglFinanceMode;
     @FXML private Label lblLegend;
@@ -87,6 +81,7 @@ public class CommandCenterController {
     private final OperationsDAO operationsDAO = new OperationsDAO();
     private List<FloorApartmentCard> floorCards = List.of();
     private List<DebtAgingRow> debtRows = List.of();
+    private List<MaintenanceTask> maintenanceTasks = List.of();
     private FloorApartmentCard selectedCard;
 
     @FXML
@@ -119,20 +114,20 @@ public class CommandCenterController {
     @FXML
     public void handleRefresh() {
         try {
-            BriefingSummary summary = operationsDAO.getBriefingSummary();
-            lblExpiringCount.setText(summary.expiringTemporaryCount() + " hồ sơ");
-            lblVacantSub.setText(summary.vacantApartmentCount() + " căn hộ đang trống");
-            lblTotalDebt.setText(CurrencyUtils.formatVnd(summary.totalDebt()));
-            lblOverdueBuckets.setText("1-15d: " + summary.overdue1To15Count()
-                    + " · 16-30d: " + summary.overdue16To30Count()
-                    + " · >30d: " + summary.overdueOver30Count());
-            lblPendingTickets.setText(summary.pendingFeedbackCount() + " phản ánh");
-            lblPendingBookings.setText(summary.pendingBookingCount() + " lịch tiện ích chờ duyệt");
-            lblMaintenanceDue.setText(summary.dueMaintenanceCount() + " hạng mục");
-
             floorCards = operationsDAO.getFloorMap();
             debtRows = operationsDAO.getDebtAging();
+            maintenanceTasks = operationsDAO.findMaintenanceTasks();
             List<ExpiringResidenceRow> expiring = operationsDAO.getExpiringTemporaryResidences(15);
+
+            String prevFloor = floorFilterCombo != null ? floorFilterCombo.getValue() : null;
+            if (floorFilterCombo != null) {
+                List<String> floorOptions = new ArrayList<>();
+                floorOptions.add("Tất cả tầng");
+                floorCards.stream().map(FloorApartmentCard::floor).distinct().sorted()
+                        .forEach(f -> floorOptions.add("Tầng " + f));
+                floorFilterCombo.setItems(FXCollections.observableArrayList(floorOptions));
+                floorFilterCombo.setValue(prevFloor != null && floorOptions.contains(prevFloor) ? prevFloor : "Tất cả tầng");
+            }
 
             debtAgingTable.setItems(FXCollections.observableArrayList(debtRows));
             expiringTable.setItems(FXCollections.observableArrayList(expiring));
@@ -140,6 +135,11 @@ public class CommandCenterController {
         } catch (SQLException e) {
             AlertUtils.showError("Lỗi tải Trung tâm Điều hành", e.getMessage());
         }
+    }
+
+    @FXML
+    private void handleFloorFilter() {
+        renderFloorGrid();
     }
 
     @FXML
@@ -157,34 +157,38 @@ public class CommandCenterController {
     private void renderFloorGrid() {
         boolean finance = tglFinanceMode.isSelected();
         lblLegend.setText(finance
-                ? "Xanh lá: Đã nộp · Cam: Nộp một phần · Đỏ: Chưa nộp / Nợ · Xám: Chưa có HĐ"
+                ? "Xanh lá: Đã nộp · Cam: Nộp một phần · Đỏ: Chưa nộp / Nợ · Xám: Chưa lập HĐ"
                 : "Xanh dương: Đang ở · Xám: Trống · Vàng: Bảo trì");
 
         floorGridContainer.getChildren().clear();
+        String selectedFloorFilter = floorFilterCombo != null ? floorFilterCombo.getValue() : "Tất cả tầng";
         Map<Integer, List<FloorApartmentCard>> byFloor = new LinkedHashMap<>();
         for (FloorApartmentCard c : floorCards) {
+            if (selectedFloorFilter != null && !"Tất cả tầng".equals(selectedFloorFilter)
+                    && !("Tầng " + c.floor()).equals(selectedFloorFilter)) {
+                continue;
+            }
             byFloor.computeIfAbsent(c.floor(), k -> new ArrayList<>()).add(c);
         }
         for (Map.Entry<Integer, List<FloorApartmentCard>> entry : byFloor.entrySet()) {
-            HBox row = new HBox(10.0);
-            row.setAlignment(Pos.CENTER_LEFT);
-            Label floorLbl = new Label("Tầng " + entry.getKey());
-            floorLbl.setMinWidth(62.0);
-            floorLbl.setStyle("-fx-font-weight: bold; -fx-text-fill: #1e3a8a; -fx-font-size: 13px;");
+            VBox floorCard = new VBox(8.0);
+            floorCard.getStyleClass().add("card-panel");
+            floorCard.setPadding(new Insets(12.0));
+            Label floorLbl = new Label("Tầng " + entry.getKey() + " (" + entry.getValue().size() + " căn)");
+            floorLbl.setStyle("-fx-font-weight: bold; -fx-text-fill: #1e3a8a; -fx-font-size: 13.5px;");
 
             FlowPane cardsPane = new FlowPane(10.0, 10.0);
-            HBox.setHgrow(cardsPane, javafx.scene.layout.Priority.ALWAYS);
             for (FloorApartmentCard card : entry.getValue()) {
-                cardsPane.getChildren().add(buildTile(card, finance));
+                cardsPane.getChildren().add(buildSimpleTile(card, finance));
             }
-            row.getChildren().addAll(floorLbl, cardsPane);
-            floorGridContainer.getChildren().add(row);
+            floorCard.getChildren().addAll(floorLbl, cardsPane);
+            floorGridContainer.getChildren().add(floorCard);
         }
     }
 
-    private VBox buildTile(FloorApartmentCard card, boolean financeMode) {
+    private VBox buildSimpleTile(FloorApartmentCard card, boolean financeMode) {
         VBox tile = new VBox(3.0);
-        tile.setPrefWidth(156.0);
+        tile.setPrefWidth(160.0);
         tile.setPadding(new Insets(8, 10, 8, 10));
         tile.getStyleClass().add("floor-tile");
         tile.getStyleClass().add(resolveTileClass(card, financeMode));
@@ -195,8 +199,7 @@ public class CommandCenterController {
         Label top = new Label(card.roomNumber() + " · " + card.areaM2().stripTrailingZeros().toPlainString() + "m²");
         top.setStyle("-fx-font-weight: bold; -fx-text-fill: #0f172a; -fx-font-size: 13px;");
 
-        String midText = card.ownerName() != null ? card.ownerName() : "Chưa có chủ hộ";
-        Label mid = new Label(midText);
+        Label mid = new Label(card.ownerName() != null ? card.ownerName() : "Chưa có chủ hộ");
         mid.setStyle("-fx-text-fill: #334155; -fx-font-size: 11.5px;");
 
         String bottomText = financeMode

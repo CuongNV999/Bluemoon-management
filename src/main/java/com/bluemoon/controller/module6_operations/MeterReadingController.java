@@ -14,8 +14,10 @@ import com.bluemoon.util.SessionManager;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
@@ -32,7 +34,9 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -46,7 +50,11 @@ public class MeterReadingController {
 
     @FXML private ComboBox<FeePeriod> periodCombo;
     @FXML private ComboBox<String> meterTypeCombo;
+    @FXML private CheckBox chkOnlyAnomaly;
+    @FXML private Label lblKpiMeterCount;
+    @FXML private Label lblKpiTotalUsage;
     @FXML private Label lblAnomalySummary;
+    @FXML private Label lblKpiUnsynced;
 
     @FXML private TableView<UtilityMeter> meterTable;
     @FXML private TableColumn<UtilityMeter, String> colRoom;
@@ -66,6 +74,7 @@ public class MeterReadingController {
     private final MeterDAO meterDAO = new MeterDAO();
     private final FeeDAO feeDAO = new FeeDAO();
     private final OperationsDAO operationsDAO = new OperationsDAO();
+    private List<UtilityMeter> loadedRows = List.of();
 
     @FXML
     public void initialize() {
@@ -80,11 +89,43 @@ public class MeterReadingController {
         colCurr.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().currReading()));
         colUsage.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().usageAmount()));
         colAvg3.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().avgPrev3()));
-        colSource.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().recordedBy()));
+        colSource.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(
+                "smart_meter_auto".equals(c.getValue().recordedBy()) ? "Công tơ tự động" : c.getValue().recordedBy()));
         colAlert.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(
-                c.getValue().anomaly() ? "CẢNH BÁO: " + c.getValue().anomalyNote() : "Bình thường"));
+                c.getValue().anomaly() ? "⚠ " + c.getValue().anomalyNote() : "Bình thường"));
         colSynced.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(
                 c.getValue().syncedToBill() ? "Đã áp HĐ" : "Chưa áp"));
+
+        colAlert.setCellFactory(col -> new TableCell<>() {
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setText(null);
+                    setStyle("");
+                } else {
+                    setText(item);
+                    setStyle(item.startsWith("⚠")
+                            ? "-fx-text-fill: #b91c1c; -fx-font-weight: bold;"
+                            : "-fx-text-fill: #15803d; -fx-font-weight: bold;");
+                }
+            }
+        });
+        colSynced.setCellFactory(col -> new TableCell<>() {
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setText(null);
+                    setStyle("");
+                } else {
+                    setText(item);
+                    setStyle("Đã áp HĐ".equals(item)
+                            ? "-fx-text-fill: #1e3a8a; -fx-font-weight: bold;"
+                            : "-fx-text-fill: #d97706; -fx-font-weight: bold;");
+                }
+            }
+        });
 
         meterTable.setRowFactory(tv -> new TableRow<>() {
             @Override
@@ -176,13 +217,38 @@ public class MeterReadingController {
         String type = meterTypeCombo.getValue();
         if (period == null || type == null) return;
         try {
-            List<UtilityMeter> rows = meterDAO.findByPeriodAndType(period.getId(), type);
-            meterTable.setItems(FXCollections.observableArrayList(rows));
-            long anomalies = rows.stream().filter(UtilityMeter::anomaly).count();
-            lblAnomalySummary.setText("Cảnh báo bất thường: " + anomalies + " căn hộ");
+            loadedRows = meterDAO.findByPeriodAndType(period.getId(), type);
+            long anomalies = loadedRows.stream().filter(UtilityMeter::anomaly).count();
+            long unsynced = loadedRows.stream().filter(m -> !m.syncedToBill()).count();
+            BigDecimal totalUsage = loadedRows.stream()
+                    .map(UtilityMeter::usageAmount)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add)
+                    .setScale(1, RoundingMode.HALF_UP);
+            String unit = MeterDAO.TYPE_WATER.equals(type) ? " m³" : " kWh";
+
+            if (lblKpiMeterCount != null) lblKpiMeterCount.setText(loadedRows.size() + " căn hộ");
+            if (lblKpiTotalUsage != null) lblKpiTotalUsage.setText(totalUsage.stripTrailingZeros().toPlainString() + unit);
+            lblAnomalySummary.setText(anomalies + " căn hộ");
+            if (lblKpiUnsynced != null) lblKpiUnsynced.setText(unsynced + " căn hộ");
+
+            handleFilterAnomaly();
         } catch (SQLException e) {
             AlertUtils.showError("Lỗi tải bảng chỉ số", e.getMessage());
         }
+    }
+
+    @FXML
+    private void handleFilterAnomaly() {
+        boolean onlyAnom = chkOnlyAnomaly != null && chkOnlyAnomaly.isSelected();
+        if (!onlyAnom) {
+            meterTable.setItems(FXCollections.observableArrayList(loadedRows));
+            return;
+        }
+        List<UtilityMeter> filtered = new ArrayList<>();
+        for (UtilityMeter m : loadedRows) {
+            if (m.anomaly()) filtered.add(m);
+        }
+        meterTable.setItems(FXCollections.observableArrayList(filtered));
     }
 
     /**
