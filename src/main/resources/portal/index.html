@@ -828,97 +828,103 @@ function renderFloorPlanSvg() {
     const pcccAlert = maint.find(m => m.systemGroup === 'PCCC' && m.status !== 'Hoàn thành');
     const elevAlert = maint.find(m => m.systemGroup === 'Thang máy' && m.status !== 'Hoàn thành');
 
-    const W = 880, H = 415;
-    const split = Math.ceil(rooms.length / 2);
-    const north = rooms.slice(0, split);
-    const south = rooms.slice(split);
+    const sortedRooms = [...rooms].sort((a, b) => String(a.roomNumber || '').localeCompare(String(b.roomNumber || '')));
+    const topCount = Math.min(4, Math.floor(sortedRooms.length / 2));
+    const topHalf = sortedRooms.slice(0, topCount);
+    const bottomWing = sortedRooms.slice(topCount);
+    const leftCount = Math.ceil(topHalf.length / 2);
+    const topLeft = topHalf.slice(0, leftCount);
+    const topRight = topHalf.slice(leftCount);
 
-    const coreW = 135;
-    const northInnerW = W - 40 - coreW * 2;
-    const southInnerW = W - 40;
-    const nw = north.length > 0 ? northInnerW / north.length : northInnerW;
-    const sw = south.length > 0 ? southInnerW / south.length : southInnerW;
-
-    const stairLines = (sx, sy) => {
-        let s = `<rect x="${sx}" y="${sy}" width="68" height="32" fill="#fff" stroke="#1d4ed8" stroke-width="1.3"/>`;
-        for (let k = 8; k < 64; k += 7) {
-            s += `<line x1="${sx+k}" y1="${sy}" x2="${sx+k}" y2="${sy+32}" stroke="#1d4ed8" stroke-width="1"/>`;
-        }
-        return s;
+    const renderUnit = (r, isTop, minH) => {
+        const isMine = !!r.isMine;
+        const borderCol = isMine ? '#1e3a8a' : (r.status === 'MAINTENANCE' ? '#d97706' : (r.status === 'VACANT' ? '#94a3b8' : '#cbd5e1'));
+        const borderStyle = r.status === 'VACANT' && !isMine ? 'dashed' : 'solid';
+        const bg = isMine ? '#eff6ff' : (r.status === 'MAINTENANCE' ? '#fffbeb' : (r.status === 'VACANT' ? '#f8fafc' : '#ffffff'));
+        const badgeBg = isMine ? '#1e3a8a' : (r.status === 'MAINTENANCE' ? '#fef3c7' : (r.status === 'VACANT' ? '#e2e8f0' : '#dcfce7'));
+        const badgeTxt = isMine ? '#ffffff' : (r.status === 'MAINTENANCE' ? '#904d00' : (r.status === 'VACANT' ? '#475569' : '#006e2d'));
+        const badgeLbl = isMine ? 'Căn của bạn' : (r.status === 'MAINTENANCE' ? 'Bảo trì' : (r.status === 'VACANT' ? 'Trống' : 'Đang ở'));
+        const doorArc = isTop
+            ? `<div style="position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:28px;height:14px;border-top:2px solid #93c5fd;border-right:2px solid #93c5fd;border-radius:0 16px 0 0;background:#fff;pointer-events:none;"></div>`
+            : `<div style="position:absolute;top:0;left:50%;transform:translateX(-50%);width:28px;height:14px;border-bottom:2px solid #93c5fd;border-right:2px solid #93c5fd;border-radius:0 0 16px 0;background:#fff;pointer-events:none;"></div>`;
+        const subText = isMine ? `Nợ: ${fmtVnd(r.debtAmount)}` : `${r.areaM2} m²`;
+        return `<button type="button" onclick="inspectPlanRoom('${r.roomNumber}')"
+            style="position:relative;width:100%;min-height:${minH}px;padding:12px 10px ${isTop ? '22px' : '12px'};padding-top:${isTop ? '12px' : '22px'};background:${bg};border:${isMine ? '2.5px' : '1.5px'} ${borderStyle} ${borderCol};border-radius:8px;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;text-align:left;box-shadow:${isMine ? '0 4px 12px rgba(30,58,138,0.14)' : '0 1px 2px rgba(15,23,42,0.04)'};">
+            ${doorArc}
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+                <span style="font-size:15px;font-weight:800;color:#1e3a8a;">${r.roomNumber}</span>
+                <span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:${badgeBg};color:${badgeTxt};">${badgeLbl}</span>
+            </div>
+            <div style="margin-top:8px;">
+                <div style="font-size:12.5px;font-weight:700;color:#0f172a;">${subText}</div>
+                <div style="font-size:11.5px;color:#64748b;margin-top:2px;">${r.areaM2} m² · ${r.isMine ? 'Hồ sơ của bạn' : 'Chung cư BlueMoon'}</div>
+            </div>
+        </button>`;
     };
 
-    const drawRoom = (r, x, y, w, h, isNorth) => {
-        const fill = r.isMine ? '#dbeafe' : (r.status === 'VACANT' ? '#f8fafc' : (r.status === 'MAINTENANCE' ? '#fef3c7' : '#ffffff'));
-        const stroke = r.isMine ? '#1e3a8a' : '#1d4ed8';
-        const swid = r.isMine ? '3' : '2';
-        const tag = r.isMine ? 'CĂN HỘ CỦA BẠN' : (r.status === 'VACANT' ? 'VACANT' : (r.status === 'MAINTENANCE' ? 'MAINTENANCE' : 'OCCUPIED SPACE'));
-        const tagColor = r.isMine ? '#1d4ed8' : (r.status === 'OCCUPIED' ? '#dc2626' : '#64748b');
-        const sub = r.isMine ? `Nợ: ${fmtVnd(r.debtAmount)}` : `${r.areaM2} m²`;
-        const dx = x + w / 2 - 12;
-        const dy = isNorth ? (y + h) : y;
-        const doorSvg = isNorth
-            ? `<line x1="${dx}" y1="${dy}" x2="${dx}" y2="${dy-16}" stroke="#1d4ed8" stroke-width="1.6"/>
-               <path d="M ${dx} ${dy-16} A 16 16 0 0 1 ${dx+16} ${dy}" fill="none" stroke="#1d4ed8" stroke-width="1.2"/>
-               <line x1="${dx}" y1="${dy}" x2="${dx+16}" y2="${dy}" stroke="#fff" stroke-width="3"/>`
-            : `<line x1="${dx}" y1="${dy}" x2="${dx}" y2="${dy+16}" stroke="#1d4ed8" stroke-width="1.6"/>
-               <path d="M ${dx} ${dy+16} A 16 16 0 0 0 ${dx+16} ${dy}" fill="none" stroke="#1d4ed8" stroke-width="1.2"/>
-               <line x1="${dx}" y1="${dy}" x2="${dx+16}" y2="${dy}" stroke="#fff" stroke-width="3"/>`;
+    const pcccBg = pcccAlert ? '#fef3c7' : '#ffffff';
+    const elevBg = elevAlert ? '#fef3c7' : '#ffffff';
 
-        return `<g style="cursor:pointer" onclick="inspectPlanRoom('${r.roomNumber}')">
-            <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" stroke="${stroke}" stroke-width="${swid}"/>
-            <text x="${x + w/2}" y="${y + 34}" text-anchor="middle" font-size="11" font-weight="700" fill="${tagColor}">${tag}</text>
-            <text x="${x + w/2}" y="${y + 62}" text-anchor="middle" font-size="18" font-weight="800" fill="#0f172a">${r.roomNumber}</text>
-            <text x="${x + w/2}" y="${y + 84}" text-anchor="middle" font-size="12" font-weight="600" fill="#334155">${sub}</text>
-            ${doorSvg}
-        </g>`;
-    };
+    document.getElementById('floorPlanSvgWrap').innerHTML = `
+    <div style="background-color:#f8fafc;background-image:linear-gradient(to right,rgba(30,58,138,0.045) 1px,transparent 1px),linear-gradient(to bottom,rgba(30,58,138,0.045) 1px,transparent 1px);background-size:20px 20px;border:1px solid #cbd5e1;border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:680px;">
+        <!-- Top Wing + Central Core -->
+        <div style="display:grid;grid-template-columns:minmax(0,1fr) 260px minmax(0,1fr);gap:10px;align-items:end;">
+            <div style="display:grid;grid-template-columns:repeat(${Math.max(1, topLeft.length)}, minmax(0,1fr));gap:8px;align-items:end;">
+                ${topLeft.map((r, idx) => renderUnit(r, true, idx === 0 && topLeft.length === 2 ? 156 : 142)).join('')}
+            </div>
 
-    const pcccBg = pcccAlert && pcccAlert.status === 'Đang bảo trì' ? '#fef3c7' : '#f8fafc';
-    const elevBg = elevAlert && elevAlert.status === 'Đang bảo trì' ? '#fef3c7' : '#f8fafc';
+            <!-- Building Core -->
+            <div style="display:flex;align-items:stretch;gap:6px;">
+                <div style="width:20px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;color:#2563eb;font-size:9.5px;font-weight:800;">
+                    <span style="writing-mode:vertical-rl;transform:rotate(180deg);letter-spacing:0.06em;">LỐI THOÁT HIỂM</span>
+                    <span>↓</span>
+                </div>
+                <div style="flex:1;background:#eff6ff;border:1.5px solid #93c5fd;border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px;">
+                    <div onclick="inspectCore('PCCC')" style="cursor:pointer;background:${pcccBg};border:1px solid #cbd5e1;border-radius:6px;padding:6px;text-align:center;">
+                        <div style="font-size:10.5px;font-weight:800;color:#1e3a8a;letter-spacing:0.04em;">CẦU THANG BỘ</div>
+                        <div style="font-size:10px;color:#64748b;margin-top:2px;">≡≡≡≡ &nbsp; ≡≡≡≡</div>
+                    </div>
+                    <div onclick="inspectCore('PCCC')" style="cursor:pointer;display:grid;grid-template-columns:1fr 1fr;gap:5px;">
+                        <div style="background:${pcccBg};border:1px solid #cbd5e1;border-radius:5px;padding:5px 3px;text-align:center;font-size:9.5px;font-weight:700;color:#475569;">PHÒNG<br>KỸ THUẬT</div>
+                        <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:5px;padding:5px 3px;text-align:center;font-size:9.5px;font-weight:700;color:#475569;">PHÒNG<br>THU RÁC</div>
+                    </div>
+                    <div onclick="inspectCore('Thang máy')" style="cursor:pointer;display:grid;grid-template-columns:1fr 1fr;gap:5px;">
+                        <div style="background:${elevBg};border:1px solid #93c5fd;border-radius:5px;padding:7px 3px;text-align:center;font-size:9.5px;font-weight:800;color:#1e3a8a;">THANG<br>MÁY 1</div>
+                        <div style="background:${elevBg};border:1px solid #93c5fd;border-radius:5px;padding:7px 3px;text-align:center;font-size:9.5px;font-weight:800;color:#1e3a8a;">THANG<br>MÁY 2</div>
+                    </div>
+                </div>
+                <div style="width:20px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;color:#2563eb;font-size:9.5px;font-weight:800;">
+                    <span style="writing-mode:vertical-rl;letter-spacing:0.06em;">LỐI THOÁT HIỂM</span>
+                    <span>↓</span>
+                </div>
+            </div>
 
-    let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:880px;display:block;margin:auto;">`;
-    svg += `<text x="88" y="24" text-anchor="middle" font-size="11" font-weight="700" fill="#dc2626">EXIT STAIRCASE</text>`;
-    svg += `<text x="${W-88}" y="24" text-anchor="middle" font-size="11" font-weight="700" fill="#dc2626">EXIT STAIRCASE</text>`;
+            <div style="display:grid;grid-template-columns:repeat(${Math.max(1, topRight.length)}, minmax(0,1fr));gap:8px;align-items:end;">
+                ${topRight.map((r, idx) => renderUnit(r, true, idx === topRight.length - 1 && topRight.length === 2 ? 156 : 142)).join('')}
+            </div>
+        </div>
 
-    svg += `<g style="cursor:pointer" onclick="inspectCore('PCCC')">
-        <rect x="20" y="32" width="${coreW}" height="145" fill="${pcccBg}" stroke="#1d4ed8" stroke-width="2"/>
-        ${stairLines(53, 42)}
-        <rect x="30" y="88" width="44" height="32" fill="#fff" stroke="#1d4ed8" stroke-width="1.5"/>
-        <text x="52" y="108" text-anchor="middle" font-size="11" font-weight="700" fill="#dc2626">FIRE</text>
-        <rect x="80" y="88" width="65" height="32" fill="#fff" stroke="#1d4ed8" stroke-width="1.5"/>
-        <text x="112" y="108" text-anchor="middle" font-size="11" font-weight="700" fill="#dc2626">FLL · PCCC</text>
-        <text x="${20+coreW/2}" y="150" text-anchor="middle" font-size="10.5" font-weight="700" fill="${pcccAlert?'#b45309':'#15803d'}">${pcccAlert ? '⚠ ' + pcccAlert.status : 'PCCC Sẵn sàng'}</text>
-    </g>`;
+        <!-- Horizontal Main Corridor -->
+        <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:6px;padding:9px 16px;display:flex;align-items:center;justify-content:space-between;color:#1e3a8a;font-size:11.5px;font-weight:800;letter-spacing:0.08em;">
+            <span style="color:#94a3b8;">▫ ▫</span>
+            <span>──── &nbsp; HÀNH LANG CHUNG · TẦNG ${currentPlanFloor} &nbsp; ────</span>
+            <span style="color:#94a3b8;">▫ ▫</span>
+        </div>
 
-    north.forEach((r, idx) => {
-        svg += drawRoom(r, 20 + coreW + idx * nw, 32, nw, 145, true);
-    });
+        <!-- Bottom Wing -->
+        <div style="display:grid;grid-template-columns:repeat(${Math.max(1, bottomWing.length)}, minmax(0,1fr));gap:8px;align-items:start;">
+            ${bottomWing.map((r, idx) => {
+                const isCorner = idx === 0 || idx === bottomWing.length - 1;
+                return renderUnit(r, false, isCorner ? 148 : 134);
+            }).join('')}
+        </div>
 
-    const rx = W - 20 - coreW;
-    svg += `<g style="cursor:pointer" onclick="inspectCore('Thang máy')">
-        <rect x="${rx}" y="32" width="${coreW}" height="145" fill="${elevBg}" stroke="#1d4ed8" stroke-width="2"/>
-        ${stairLines(rx + 33, 42)}
-        <rect x="${rx+18}" y="88" width="99" height="32" fill="#fff" stroke="#1d4ed8" stroke-width="1.5"/>
-        <text x="${rx+67}" y="108" text-anchor="middle" font-size="11" font-weight="700" fill="#dc2626">SSL · THANG MÁY</text>
-        <text x="${rx+coreW/2}" y="150" text-anchor="middle" font-size="10.5" font-weight="700" fill="${elevAlert?'#b45309':'#15803d'}">${elevAlert ? '⚠ ' + elevAlert.status : 'T1 & T2 Bình thường'}</text>
-    </g>`;
-
-    svg += `<rect x="20" y="177" width="${W-40}" height="52" fill="#f8fafc" stroke="#1d4ed8" stroke-width="2"/>`;
-    svg += `<rect x="54" y="191" width="70" height="24" rx="3" fill="#1d4ed8"/>
-            <text x="89" y="207" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">← EXIT</text>`;
-    svg += `<text x="275" y="207" text-anchor="middle" font-size="12" font-weight="800" fill="#dc2626">CORRIDOR · HÀNH LANG TẦNG ${currentPlanFloor}</text>`;
-    svg += `<rect x="445" y="191" width="128" height="24" rx="3" fill="#15803d"/>
-            <text x="509" y="207" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">← LỐI THOÁT HIỂM →</text>`;
-    svg += `<rect x="${W-124}" y="191" width="70" height="24" rx="3" fill="#1d4ed8"/>
-            <text x="${W-89}" y="207" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">EXIT →</text>`;
-
-    south.forEach((r, idx) => {
-        svg += drawRoom(r, 20 + idx * sw, 229, sw, 145, false);
-    });
-
-    svg += `<text x="20" y="402" font-size="13" font-weight="800" fill="#dc2626" text-decoration="underline">PLAN VIEW: MẶT BẰNG KIẾN TRÚC TẦNG ${currentPlanFloor} — CHUNG CƯ BLUE MOON</text>`;
-    svg += `</svg>`;
-    document.getElementById('floorPlanSvgWrap').innerHTML = svg;
+        <!-- Footer & Compass -->
+        <div style="border-top:1px solid #cbd5e1;padding-top:8px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11px;color:#475569;">
+            <span><strong style="color:#1e3a8a;">MẶT BẰNG TẦNG ĐIỂN HÌNH — TẦNG ${currentPlanFloor}</strong> · Bấm vào ô căn hộ hoặc lõi Thang máy / PCCC để xem chi tiết</span>
+            <span style="background:#fff;border:1px solid #cbd5e1;border-radius:5px;padding:3px 8px;font-weight:800;color:#1e3a8a;">B ↑ N</span>
+        </div>
+    </div>`;
 }
 
 function inspectPlanRoom(roomNo) {
